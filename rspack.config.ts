@@ -1,11 +1,12 @@
 import path from 'path';
 import { rspack } from '@rspack/core';
 import type { Configuration } from '@rspack/core';
+import { production } from './scripts/production';
 
 export default (env: unknown, argv: { mode?: string }): Configuration => {
   const isProduction = argv.mode === 'production';
 
-  return {
+  const config: Configuration = {
     entry: './src/main.ts',
     output: {
       path: path.resolve(__dirname, 'dist'),
@@ -46,32 +47,8 @@ export default (env: unknown, argv: { mode?: string }): Configuration => {
         },
       ],
     },
-    optimization: isProduction
-      ? {
-          minimize: true,
-          minimizer: [
-            new rspack.SwcJsMinimizerRspackPlugin({
-              minimizerOptions: {
-                compress: {
-                  passes: 3,
-                },
-                format: {
-                  comments: false,
-                },
-                mangle: true,
-                ecma: 2022,
-              },
-            }),
-          ],
-          usedExports: true,
-          sideEffects: true,
-          concatenateModules: true,
-        }
-      : {},
     performance: {
       hints: false,
-      maxEntrypointSize: 2 * 1024 * 1024,
-      maxAssetSize: 2 * 1024 * 1024,
     },
     plugins: [
       new rspack.CopyRspackPlugin({
@@ -79,4 +56,13 @@ export default (env: unknown, argv: { mode?: string }): Configuration => {
       }),
     ],
   };
+
+  if (isProduction) {
+    return {
+      ...config,
+      ...production(rspack),
+    };
+  }
+
+  return config;
 };
