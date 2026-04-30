@@ -76,6 +76,7 @@ class Variables {
     this.hairgradients = hairgradients;
     dataUpdate(this.migration);
     this.core.once(':passageend', () => this.optionsCheck());
+    this.core.on(':rest-options', () => this.optionsCheck());
   }
 
   #mapProcessing() {
@@ -130,7 +131,7 @@ class Variables {
 
 (function (maplebirch): void {
   'use strict';
-  void maplebirch.register('var', Object.seal(new Variables(maplebirch)), ['tool']);
+  maplebirch.register('var', Object.seal(new Variables(maplebirch)), ['tool']);
 })(maplebirch);
 
 export default Variables;
