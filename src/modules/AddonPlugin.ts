@@ -4,6 +4,7 @@ import type { TypeOrderItem } from '@scml/types/AddonMod_BeautySelector/BeautySe
 import type { ModZipReader } from '@scml/types/sugarcube-2-ModLoader/ModZipReader';
 import type { SC2DataManager } from '@scml/types/sugarcube-2-ModLoader/SC2DataManager';
 import type { ModUtils } from '@scml/types/sugarcube-2-ModLoader/Utils';
+import type { CryptOptions } from '../services/CredentialVault';
 import type { TraitConfig } from './Frameworks/otherTools';
 import type { ZoneWidgetConfig } from './Frameworks/zonesManager';
 import { Languages, type LanguageCode } from '../constants';
@@ -14,7 +15,6 @@ type FileType = 'Module' | 'Script';
 
 type LanguageConfig = string[] | Partial<Record<string, string | { file: string }>>;
 type AudioConfig = string[];
-
 type RawTraitConfig = {
   title?: string;
   name?: string | (() => string);
@@ -23,14 +23,7 @@ type RawTraitConfig = {
   text?: string | (() => string);
 };
 
-type FrameworkConfig =
-  | {
-      traits: RawTraitConfig[];
-    }
-  | {
-      addto: string;
-      widget: string | ZoneWidgetConfig | [number, string | ZoneWidgetConfig];
-    };
+type FrameworkConfig = { traits: RawTraitConfig[] } | { addto: string; widget: string | ZoneWidgetConfig | [number, string | ZoneWidgetConfig] };
 
 interface Task<T = any> {
   modName: string;
@@ -337,6 +330,7 @@ class AddonPlugin {
   };
   jsFiles: FileItem[] = [];
   moduleFiles: FileItem[] = [];
+
   constructor(readonly core: MaplebirchCore) {
     this.gSC2DataManager = this.core.manager.modSC2DataManager;
     this.gModUtils = this.core.modUtils;
@@ -393,21 +387,19 @@ class AddonPlugin {
     } catch (error: any) {
       this.core.log(`faceStyleImagePaths函数错误: ${error?.message || error}`, 'ERROR');
     }
-
     await this.executeScripts(this.jsFiles, 'Script');
-
     this.processed.script = true;
+  }
+
+  async loadCrypt(options: CryptOptions): Promise<boolean> {
+    return await this.core.credential.loadCrypt(options);
   }
 
   async beforePatchModToGame(): Promise<void> {
     await this.core.trigger(':import');
     await this.dataReplace();
     await this.processInit();
-    try {
-      await this.core.tool.zone.patchModToGame(this, 'before');
-    } catch (error: any) {
-      this.log(`区域数据修改失败: ${error?.message || error}`, 'ERROR');
-    }
+    await this.core.tool.zone.patchModToGame(this, 'before');
   }
 
   async afterPatchModToGame(): Promise<void> {
