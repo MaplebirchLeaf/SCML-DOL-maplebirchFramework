@@ -1,10 +1,14 @@
+##### (v.4.1.7更新日志):
+
+- 修复 `faceStyle` 中 `basehead.png` 的图层，使其0.5.8.10遵守 `basehead.png`，0.5.9.8遵守 `base-head.png`
+
 ##### (v.4.1.6更新日志):
 
 - 优化 **`@scml-maplebirch/types`** 类型包内容，补充并修正框架公开接口、SugarCube/全局对象与部分模块声明，便于模组项目引用。
 - 修复 **桌宠** 显示与渲染问题。
 - 修复 **时间旅行作弊** 跳转后的天气刷新问题，跳转后会重新结算当前天气并触发天气事件刷新，避免日蚀等特殊天空状态不生效。
 - 修复原版 `0.5.10.x` 版本中部分图片路径变化导致的显示异常，更新相关路径兼容处理。
-- `faceStyle` 支持通过 `img/face/<facestyle>/basehead.png` 替换 PC 头部底图，找不到时仍回退到原版 `img/body/base-head.png`。
+- `faceStyle` 支持通过 `img/face/<facestyle>/base-head.png` 替换 PC 头部底图，找不到时仍回退到原版 `img/body/base-head.png`。
 
 ##### (v.4.1.0更新日志):
 
