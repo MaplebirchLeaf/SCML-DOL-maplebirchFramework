@@ -31,6 +31,7 @@ type ClothesSlot = 'head' | 'face' | 'neck' | 'upper' | 'lower' | 'feet' | 'legs
 
 const display = new Map<string, Set<string>>();
 const imageFormats = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp']);
+const portraitPaths = new Map<string, Set<string>>();
 
 // prettier-ignore
 const clothesSlots: ClothesSlot[] = [
@@ -43,25 +44,60 @@ const upperCombatSlots: ClothesSlot[] = ['over_upper', 'upper', 'under_upper'];
 const lowerCombatSlots: ClothesSlot[] = ['over_lower', 'lower', 'under_lower'];
 
 function loadFromMod(modZip: ModZipReader, npcNames: string[]) {
-  if (!modZip || !Array.isArray(npcNames) || npcNames.length === 0) return [];
+  if (!modZip) return [];
+
   const paths: string[] = [];
-  for (const name of npcNames) {
-    const npcName = name.convert('title');
+  const root = 'img/ui/nnpc/';
+  const portrait_npc_name = (folder: string): string => String(folder).replace(/[_-]/g, ' ').convert('title');
+
+  for (const name of npcNames ?? []) {
+    const npcName = portrait_npc_name(name);
     if (!display.has(npcName)) display.set(npcName, new Set());
-    const npcSet = display.get(npcName)!;
-    const folder = `img/ui/nnpc/${npcName.toLowerCase()}/`;
-    for (const filePath in modZip.zip.files) {
-      if (!filePath.startsWith(folder) || filePath === folder) continue;
-      const ext = filePath.split('.').pop()?.toLowerCase();
-      if (!ext || !imageFormats.has(ext)) continue;
-      const fileName = filePath.split('/').pop();
-      const imgName = fileName?.split('.')[0];
-      if (!imgName) continue;
-      npcSet.add(imgName);
-      paths.push(filePath);
-    }
   }
+
+  for (const filePath in modZip.zip.files) {
+    if (!filePath.startsWith(root)) continue;
+
+    const parts = filePath.slice(root.length).split('/').filter(Boolean);
+    if (parts.length < 2) continue;
+
+    const npcName = portrait_npc_name(parts[0]);
+    const fileName = parts[parts.length - 1];
+    const [imgName, ext] = fileName.split('.');
+
+    if (!imgName || !ext || !imageFormats.has(ext.toLowerCase())) continue;
+    if (!display.has(npcName)) display.set(npcName, new Set());
+
+    display.get(npcName)!.add(imgName);
+    if (!portraitPaths.has(npcName)) portraitPaths.set(npcName, new Set());
+    portraitPaths.get(npcName)!.add(filePath);
+    paths.push(filePath);
+  }
+
   return paths;
+}
+
+function resolve(nnpc: Record<string, any>, selected: string): string {
+  const portrait_npc_name = (folder: string): string => String(folder).replace(/[_-]/g, ' ').convert('title');
+  const portrait_gender = (npc: Record<string, any>): string => (C.npc?.[npc.name]?.gender === 'm' ? 'male' : 'female');
+  const portrait_skin_tone = (npc: Record<string, any>): string => (npc.skin_type?.includes('dark') ? 'dark' : 'pale');
+
+  const name = portrait_npc_name(nnpc.name).toLowerCase();
+  const flat = `img/ui/nnpc/${name}/${selected}.png`;
+  const src = portraitPaths.get(nnpc.name);
+  if (!src?.size) return flat;
+
+  const gender = portrait_gender(nnpc);
+  const tone = portrait_skin_tone(nnpc);
+  for (const dir of [name.replace(/\s+/g, '_'), name.replace(/\s+/g, '-'), name]) {
+    const deep = `img/ui/nnpc/${dir}/${gender}/${tone}/${selected}.png`;
+    if (src.has(deep)) return deep;
+  }
+  if (src.has(flat)) return flat;
+
+  const candidates = [...src].filter(path => path.endsWith(`/${selected}.png`));
+  if (candidates.length === 0) return flat;
+  return candidates.find(path => path.includes(`/${gender}/`)) ?? candidates[0];
 }
 
 function clothesIndex(slot: ClothesSlot, clothes: any) {
@@ -434,14 +470,14 @@ const layers = {
     }
   }),
 
-  nnpc_sidebar: {
+  nnpc: {
     srcfn(options: NPCSidebarOptions) {
       const nnpc = options.maplebirch!.nnpc!;
       const selected = V.options.maplebirch.npcsidebar.display[nnpc.name];
       const artKey = maplebirch.npc.Clothes.art?.get?.(nnpc.name)?.key;
       if (!selected) return '';
       if (selected === 'none' || selected === artKey) return '';
-      return `img/ui/nnpc/${nnpc.name.toLowerCase()}/${selected}.png`;
+      return resolve(nnpc, selected);
     },
 
     showfn(options: NPCSidebarOptions) {
