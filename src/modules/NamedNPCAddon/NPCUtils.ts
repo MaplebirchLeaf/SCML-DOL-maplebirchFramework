@@ -22,9 +22,9 @@ const body = [
   'ballssize'
 ];
 
-function isPossible(manager: NPCManager, name: string) {
+function isPossible(manager: NPCManager, name: string, fallback?: typeof isPossibleLoveInterest): boolean {
   const conditions = manager.romanceConditions[name];
-  return Array.isArray(conditions) ? conditions.every(condition => condition()) : false;
+  return Array.isArray(conditions) ? conditions.every(condition => condition()) : Boolean(fallback?.(name));
 }
 
 function npcSeenProperty(npcName: string) {

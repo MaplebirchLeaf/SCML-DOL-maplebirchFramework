@@ -795,7 +795,8 @@ class NPCManager {
     this.Clothes.wardrobe.init();
     setupNPCData(this);
     if (!Array.isArray(dol.setup.loveInterestNpc)) dol.setup.loveInterestNpc = [];
-    isPossibleLoveInterest = (name: string) => isPossible(this, name);
+    const original = isPossibleLoveInterest;
+    isPossibleLoveInterest = name => isPossible(this, name, original);
   }
 
   public loadInit() {
