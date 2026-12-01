@@ -151,6 +151,10 @@ export function mergeFn<T, Sources extends unknown[]>(target: T, filter: MergeFi
   return mergeByMode(target, 'merge', filter, sources) as MergeResult<T, Sources>;
 }
 
+export function fill<T extends object, D extends object>(target: T, defaults: D): T & Omit<D, keyof T> {
+  return mergeFn(target, (_key, value, _depth, saved) => saved === undefined || (isPlainObject(value) && isPlainObject(saved)), clone(defaults)) as T & Omit<D, keyof T>;
+}
+
 export function appendFn<T, Sources extends unknown[]>(target: T, filter: MergeFilterFn | null, ...sources: Sources): MergeResult<T, Sources, 'concat'> {
   return mergeByMode(target, 'concat', filter, sources) as MergeResult<T, Sources, 'concat'>;
 }
