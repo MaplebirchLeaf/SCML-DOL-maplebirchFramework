@@ -97,6 +97,7 @@ Prefer `Object.merge()`, `Object.append()`, `Object.cover()`, `Array.merge()`, `
 | :-------------------------------------------------- | :------------------------------------------------------- |
 | `maplebirch.utils.clone(source, deep, proto)`       | Clone a value                                            |
 | `maplebirch.utils.equal(a, b)`                      | Deep equality check                                      |
+| `maplebirch.utils.defaults(target, defaults)`       | Fill missing fields, preserving arrays and `null`        |
 | `maplebirch.utils.merge(target, ...sources)`        | Recursive merge; arrays merge by index                   |
 | `maplebirch.utils.append(target, ...sources)`       | Recursive merge; arrays append                           |
 | `maplebirch.utils.cover(target, ...sources)`        | Recursive merge; arrays replace                          |

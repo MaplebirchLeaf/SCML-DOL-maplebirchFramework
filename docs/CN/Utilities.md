@@ -97,6 +97,7 @@ const list = Array.append(base, extra); // ['home', 'myMod:park']
 | :-------------------------------------------------- | :--------------------------------------------- |
 | `maplebirch.utils.clone(source, deep, proto)`       | 克隆值                                         |
 | `maplebirch.utils.equal(a, b)`                      | 深度比较                                       |
+| `maplebirch.utils.defaults(target, defaults)`       | 只补缺失字段，保留已有数组和显式的 `null`      |
 | `maplebirch.utils.merge(target, ...sources)`        | 递归合并，数组按下标合并                       |
 | `maplebirch.utils.append(target, ...sources)`       | 递归合并，数组追加                             |
 | `maplebirch.utils.cover(target, ...sources)`        | 递归合并，数组替换                             |

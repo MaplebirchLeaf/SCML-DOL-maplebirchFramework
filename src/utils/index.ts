@@ -1,6 +1,6 @@
 // ./src/utils/index.ts
 
-import { clone, equal, merge, append, cover, mergeFn, appendFn, coverFn } from './object';
+import { clone, equal, merge, append, cover, mergeFn, appendFn, coverFn, fill } from './object';
 import { contains, randomNumber as random, randomPick as either, clamp } from './array';
 import { convert, escapeHtmlText, widgets } from './string';
 import { textToBytes, jsonToBytes, bytesToJson, toArrayBuffer, bytesToBase64, base64ToBytes, base64ToArrayBuffer, basicAuth } from './binary';
@@ -15,6 +15,7 @@ export {
   mergeFn as mergefn,
   appendFn as appendfn,
   coverFn as coverfn,
+  fill,
   contains,
   random,
   either,
@@ -34,6 +35,7 @@ export {
 };
 
 export const publicUtils = Object.freeze({
+  fill,
   clone,
   equal,
   merge,

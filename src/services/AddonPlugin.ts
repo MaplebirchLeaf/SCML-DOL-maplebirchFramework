@@ -58,7 +58,6 @@ export class AddonPlugin extends Hooks<[BootTask], void> {
   private readonly bootQueue = new Map<string, BootTask[]>();
   private readonly files: Files;
 
-  private onSaveLoadTracer = false;
   private bootReady = false;
 
   public constructor(
@@ -74,6 +73,15 @@ export class AddonPlugin extends Hooks<[BootTask], void> {
     this.files = new Files(modules, () => this.services.gui().disabledScripts, this.log.bind(this));
     this.jsFiles = this.files.scripts;
     this.moduleFiles = this.files.modules;
+    this.events.once(':sugarcube', () => {
+      const { Save } = this.sugarcube.require();
+      Save.onSave.add((saveObj, details) => void this.events.trigger(':onSave', this.sugarcube.save(saveObj, details)));
+      Save.onLoad.add(saveObj => {
+        const save = this.sugarcube.save(saveObj);
+        void this.events.trigger(':onLoad', save);
+        save.use(save.V, () => this.modules.run('load'));
+      });
+    });
     this.log('框架开始初始化流程', 'INFO');
     this.modUtils.getAddonPluginManager().registerAddonPlugin('maplebirch', 'maplebirchAddon', this);
     this.SC2DataManager.getModLoadController().addLifeTimeCircleHook('maplebirchFramework', this);
@@ -185,15 +193,6 @@ export class AddonPlugin extends Hooks<[BootTask], void> {
 
   public async whenSC2StoryReady(): Promise<void> {
     await this.events.trigger(':storyready');
-    if (this.onSaveLoadTracer) return;
-    this.onSaveLoadTracer = true;
-    const runtime = this.sugarcube.require();
-    runtime.Save.onSave.add((saveObj, details) => void this.events.trigger(':onSave', this.sugarcube.save(saveObj, details)));
-    runtime.Save.onLoad.add(saveObj => {
-      const save = this.sugarcube.save(saveObj);
-      void this.events.trigger(':onLoad', save);
-      save.use(save.V, () => this.modules.run('load'));
-    });
   }
 
   public async whenSC2PassageInit(passage: Passage): Promise<void> {

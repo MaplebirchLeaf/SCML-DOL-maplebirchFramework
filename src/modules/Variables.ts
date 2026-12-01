@@ -2,7 +2,7 @@
 
 import maplebirch, { type MaplebirchCore } from '../core';
 import type { ScopedLog } from '../infra/Diagnostics';
-import { clone, mergefn as mergeFn } from '../utils';
+import { clone, fill } from '../utils';
 import Diagnostics from '../infra/Diagnostics';
 import dol from '../host/DoL';
 
@@ -16,11 +16,6 @@ const defaults = {
 
 type OptionsData = Record<string, any>;
 
-function fillDefaults(target: OptionsData, defaults: OptionsData): OptionsData {
-  const { isPlainObject } = maplebirch.host.modLoader.lodash;
-  return mergeFn(target, (_key, value, _depth, current) => current === undefined || (isPlainObject(value) && isPlainObject(current)), clone(defaults));
-}
-
 class Options {
   public define(...args: any[]) {
     const options = ((dol.variables.options ??= {}).maplebirch ??= {}) as OptionsData;
@@ -29,14 +24,14 @@ class Options {
     if (typeof defaults !== 'object') {
       const key = args[0];
       Variables.add(key, defaults);
-      fillDefaults(options, { [key]: defaults });
+      fill(options, { [key]: defaults });
       return options[key];
     }
 
     const entries = args.length ? args.map(key => [key, key in defaults ? defaults[key] : defaults]) : Object.entries(defaults);
     for (const [key, value] of entries) {
       Variables.add(key, value);
-      fillDefaults(options, { [key]: value });
+      fill(options, { [key]: value });
     }
 
     return options;
@@ -78,7 +73,7 @@ class Variables {
   public static add(key: string, value: any): void {
     const current = this.moduleOptions[key];
     if (maplebirch.host.modLoader.lodash.isPlainObject(value) && maplebirch.host.modLoader.lodash.isPlainObject(current)) {
-      fillDefaults(current, value);
+      fill(current, value);
       return;
     }
     this.moduleOptions[key] = clone(value);
@@ -171,7 +166,7 @@ class Variables {
   public check() {
     dol.variables.options ??= {};
     const current = this.core.host.modLoader.lodash.isPlainObject(dol.variables.options.maplebirch) ? dol.variables.options.maplebirch : this.optionsStorage('load');
-    dol.variables.options.maplebirch = fillDefaults(current ?? {}, Variables.options);
+    dol.variables.options.maplebirch = fill(current ?? {}, Variables.options);
   }
 
   public Init(): void {
@@ -181,7 +176,7 @@ class Variables {
 
   public loadInit(): void {
     this.check();
-    dol.variables.maplebirch = fillDefaults(dol.variables.maplebirch ?? {}, defaults);
+    dol.variables.maplebirch = fill(dol.variables.maplebirch ?? {}, defaults);
     this.tool.patch.apply('state');
     void this.core.trigger(':variable');
     const widgets = this.tool.zone.play('State');
