@@ -176,7 +176,7 @@ jobs:
           PREV_TAG="${{ steps.prev_tag.outputs.PREV_TAG }}"
 
           if [ -n "$PREV_TAG" ]; then
-            COMPARE_URL="${{ github.server_url }}/${{ github.repository }}/compare/tags/$PREV_TAG...tags/$CURRENT_TAG"
+            COMPARE_URL="${{ github.server_url }}/${{ github.repository }}/compare/$PREV_TAG...$CURRENT_TAG"
             echo "compare_md=- [查看版本差异]($COMPARE_URL)" >> "$GITHUB_OUTPUT"
           fi
 
@@ -192,26 +192,20 @@ jobs:
             exit 0
           fi
 
-          LOG_CONTENT=$(awk -v minor="$CURRENT_MINOR" '
-            { gsub(/\r$/, "") }
-
-            /^##### \(v\.[0-9]+\.[0-9]+\.(x|[0-9]+)更新日志\):/ {
-              if ($0 ~ "^##### \\(v\\." minor "\\.(x|[0-9]+)更新日志\\):") {
-                found=1
-                print
-                next
-              }
-
-              if (found) {
-                found=0
-              }
+          LOG_CONTENT=$(awk -v version="$CURRENT_VERSION" -v minor="$CURRENT_MINOR" '
+            { sub(/\r$/, "") }
+            /^##### \(v\./ {
+              exact = ($0 == "##### (v." version "更新日志):")
+              series = ($0 == "##### (v." minor ".x更新日志):")
+              next
             }
-
-            found { print }
+            exact { entry = entry $0 "\n" }
+            series { fallback = fallback $0 "\n" }
+            END { printf "%s", (entry != "" ? entry : fallback) }
           ' "$CHANGELOG_FILE")
 
           if [ -z "$LOG_CONTENT" ]; then
-            echo "changelog_body=No changelog found for v.$CURRENT_MINOR.x." >> "$GITHUB_OUTPUT"
+            echo "changelog_body=No changelog found for v.$CURRENT_VERSION." >> "$GITHUB_OUTPUT"
           else
             echo "changelog_body<<EOF" >> "$GITHUB_OUTPUT"
             echo "$LOG_CONTENT" >> "$GITHUB_OUTPUT"

@@ -1,3 +1,11 @@
+##### (v.5.6.4更新日志):
+
+- 修复 DoLX 中贝利等人解锁后仍未出现在恋人名单里的问题。原版和其他模组各自的解锁条件仍然生效。
+
+**English**
+
+- Fixed unlocked DoLX characters such as Bailey missing from the love interest list. Vanilla and mod-specific unlocks still apply.
+
 ##### (v.5.6.3更新日志):
 
 - 发布对应 DoL 0.5.13.8 的框架包，跟进原版的雀斑图层、命名 NPC 和钓鱼接口。
