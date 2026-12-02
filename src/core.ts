@@ -105,7 +105,7 @@ const MaplebirchCore = class MaplebirchCore {
   public readonly infra: Readonly<FrameworkInfra>;
   public readonly services: Readonly<FrameworkServices>;
 
-  public readonly utils = Object.freeze(utils.publicUtils);
+  public readonly utils = utils.publicUtils;
   public readonly yaml = Object.freeze(jsyaml);
   public readonly howler = Object.freeze({ Howl, Howler });
 
