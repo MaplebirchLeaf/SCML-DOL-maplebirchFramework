@@ -37,6 +37,9 @@ const locationPassage = {
 
 // prettier-ignore
 const widgetPassage = {
+  'Widgets Wardrobe': [
+    { src: '<<set _eIndextemNames to []>>', applybefore: '<<run _equip.pushUnique(...maplebirch.tool.patch.clothes.slots)>>\n', expected: 1 },
+  ],
   FeatsUI: [
     {
       srcmatch: /(<<widget "featName">>)(?:(?!<<\/widget>>)[\s\S])*?<<switch _upgradeName>>/,

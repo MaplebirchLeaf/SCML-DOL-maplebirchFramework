@@ -14,6 +14,8 @@ Register during startup so the framework can merge the configuration into `setup
 
 When `recipe` is provided, the framework merges existing recipe fields and defaults missing `ingredients` and `tags` to `[]`. Items without `recipe` remain recipe-free. Configure difficulty, cooking time, and servings in the mod.
 
+Use `cn: { name, singular, plural, recipe_name }` for Chinese labels. A Chinese name also supplies the default serving and recipe labels. Omit it to translate only specific fields.
+
 ## Minimal Example
 
 ```javascript

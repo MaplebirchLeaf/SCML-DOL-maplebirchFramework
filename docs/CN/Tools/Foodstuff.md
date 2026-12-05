@@ -14,6 +14,8 @@ maplebirch.tool.patch.foodstuff.add(key, config);
 
 提供 `recipe` 时，框架合并原有食谱字段，并将缺失的 `ingredients`、`tags` 补为 `[]`。不提供 `recipe` 的物品保持无食谱，难度、耗时和份数由模组配置。
 
+可用 `cn: { name, singular, plural, recipe_name }` 提供中文。只填 `name` 时，份量和菜谱也使用该名称。只翻译份量时可省略 `name`，保留物品原名。
+
 ## 最小示例
 
 ```javascript

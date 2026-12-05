@@ -365,6 +365,7 @@ maplebirch.tool.addTo('Options', 'MyModOptions');
 - [特质注册](Tools/Traits.md)
 - [小贴士注册](Tools/Tips.md)
 - [身体文字](Tools/Bodywriting.md)
+- [服装](Tools/Clothes.md)
 - [食物注册](Tools/Foodstuff.md)
 - [钓鱼扩展](Tools/Fishing.md)
 - [古董注册](Tools/Antiques.md)

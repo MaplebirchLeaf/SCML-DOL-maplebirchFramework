@@ -1,3 +1,15 @@
+##### (v.5.6.5更新日志):
+
+- 新增服装目录、补丁、套装与扩展装备位的配置接口。扩展装备位接入原版衣柜、试穿和存读档。
+- 整理食材与成就的注册，以及成就加成接入原版购买、退款和新周目的方式。
+- 对应 DoL 0.5.13.8。
+
+**English**
+
+- Add configuration for clothing catalogues, patches, outfits, and additional equipment slots. Additional slots integrate with wardrobes, previews, and saved games.
+- Streamline foodstuff and feat registration, and feat boost integration with purchases, refunds, and new games.
+- Targets DoL 0.5.13.8.
+
 ##### (v.5.6.4更新日志):
 
 - 修复 DoLX 中贝利等人解锁后仍未出现在恋人名单里的问题。原版和其他模组各自的解锁条件仍然生效。

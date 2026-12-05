@@ -101,6 +101,10 @@ export class AddonPlugin extends Hooks<[BootTask], void> {
     return this.modloader!.modUtils;
   }
 
+  public config(modInfo: ModInfo): AddonPluginConfig | undefined {
+    return modInfo.bootJson?.addonPlugin?.find(plugin => plugin.modName === 'maplebirch' && plugin.addonName === 'maplebirchAddon') as AddonPluginConfig | undefined;
+  }
+
   public hook<T>(name: string, handler: BootHandler<T>): boolean {
     if (!this.add(name, handler as BootHandler)) {
       this.log(`Boot 配置处理器已注册: ${name}`, 'WARN');
@@ -269,10 +273,6 @@ export class AddonPlugin extends Hooks<[BootTask], void> {
       return;
     }
     await this.call(name, task);
-  }
-
-  private config(modInfo: ModInfo): AddonPluginConfig | undefined {
-    return modInfo.bootJson?.addonPlugin?.find(plugin => plugin.modName === 'maplebirch' && plugin.addonName === 'maplebirchAddon') as AddonPluginConfig | undefined;
   }
 }
 export default AddonPlugin;

@@ -62,6 +62,7 @@ API 名称、配置键、原版标识和文件路径保留代码中的写法。�
 - [身体涂鸦](Tools/Bodywriting.md)
 - [成就定义](Tools/Feats.md)
 - [开局成就加成](Tools/FeatBoosts.md)
+- [服装](Tools/Clothes.md)
 - [食物](Tools/Foodstuff.md)
 - [药片](Tools/Pills.md)
 - [钓鱼](Tools/Fishing.md)
