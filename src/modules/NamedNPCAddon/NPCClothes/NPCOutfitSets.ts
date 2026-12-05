@@ -116,7 +116,7 @@ class NPCOutfitSets {
   }
 
   public recover(): void {
-    if (!dol.has('variables') || !Array.isArray(dol.setup.npcClothesSets) || !dol.setup.npcClothesSets.length) return;
+    if (!dol.setup.npcClothesSets?.length) return;
     const variables = dol.variables;
     const sets = new Set(this.data.map(set => set.name));
     const named = Array.isArray(variables.NPCName) ? variables.NPCName : [];

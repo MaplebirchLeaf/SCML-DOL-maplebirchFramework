@@ -62,6 +62,7 @@ For a hands-on path, open the [NPC park-meeting example](NamedNPC/Example.md). S
 - [Bodywriting](Tools/Bodywriting.md)
 - [Achievement definitions](Tools/Feats.md)
 - [Starting feat boosts](Tools/FeatBoosts.md)
+- [Clothing](Tools/Clothes.md)
 - [Foodstuff](Tools/Foodstuff.md)
 - [Pills](Tools/Pills.md)
 - [Fishing](Tools/Fishing.md)

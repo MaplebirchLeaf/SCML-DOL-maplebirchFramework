@@ -214,6 +214,7 @@ Related docs:
 - [Traits](Tools/Traits.md)
 - [Tips](Tools/Tips.md)
 - [Bodywriting](Tools/Bodywriting.md)
+- [Clothing](Tools/Clothes.md)
 - [Foodstuff](Tools/Foodstuff.md)
 - [Fishing Extensions](Tools/Fishing.md)
 - [Antiques](Tools/Antiques.md)

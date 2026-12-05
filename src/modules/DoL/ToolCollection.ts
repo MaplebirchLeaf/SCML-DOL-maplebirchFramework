@@ -7,6 +7,7 @@ import ToolCollection from '../ToolCollection';
 import DoLConsole from './Console';
 import DoLMacros from './Macros';
 import installPatches, { type Patches } from './Patches';
+import Slots from './Patches/Clothes/Slots';
 import Config, { type FrameworkConfig } from './Config';
 import Options from './Options';
 import TextStore from '../Frameworks/TextStore';
@@ -17,6 +18,7 @@ class DoLToolCollection extends ToolCollection {
   declare public readonly macro: DoLMacros;
   declare public readonly patch: Patches;
 
+  private readonly slots: Slots;
   private readonly macros: Macros;
   private readonly options: Options;
   private readonly modI18N: ModI18N;
@@ -27,7 +29,8 @@ class DoLToolCollection extends ToolCollection {
     this.macros = new Macros(core);
     this.options = new Options(core);
     this.modI18N = new ModI18N(core.services.translator, core.host.modLoader);
-    installPatches(core, this.patch);
+    this.slots = new Slots(core);
+    installPatches(this, this.slots);
     const config = new Config(core, this.patch, this.zone);
     core.services.addonPlugin.hook<FrameworkConfig | FrameworkConfig[]>('framework', task => config.apply(task));
   }
@@ -49,6 +52,7 @@ class DoLToolCollection extends ToolCollection {
   }
 
   public Init(): void {
+    this.slots.apply();
     this.modI18N.install();
   }
 }

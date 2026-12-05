@@ -1,4 +1,4 @@
-import type { MaplebirchCore } from '../../../core';
+import type ToolCollection from '../../ToolCollection';
 import dol from '../../../host/DoL';
 import Patch, { type PatchDefinition } from '../../Frameworks/Patch';
 import Traits, { traitsData } from './Traits';
@@ -9,8 +9,10 @@ import Antiques, { antiquesData } from './Antiques';
 import Tips, { tipsData } from './Tips';
 import Pills, { pillsData } from './Pills';
 import Fishing, { fishData, fishingLocationData } from './Fishing';
+import ClothesAddon from './Clothes';
+import type Slots from './Clothes/Slots';
 import Feats from './Feats';
-import featBoosts from './FeatBoosts';
+import FeatBoosts from './FeatBoosts';
 import { isRecord } from './config';
 
 type PatchSurface<Definition extends PatchDefinition> = Definition extends { legacy: infer Flat } ? Flat : Definition['api'];
@@ -18,7 +20,10 @@ type PatchAliases<Definition extends PatchDefinition> = (Definition extends Patc
   ? Aliases
   : never;
 
-function install(core: MaplebirchCore, patch: Patch) {
+function install(tool: ToolCollection, slots: Slots) {
+  const { core, patch } = tool;
+  ClothesAddon.install(tool);
+  FeatBoosts.install(tool);
   const pills = new Pills();
   const translate = (text: string) => core.auto(text);
   const injectTraits = (data: Parameters<typeof Traits.inject>[0]) => Traits.inject(data, translate);
@@ -38,9 +43,34 @@ function install(core: MaplebirchCore, patch: Patch) {
     feats: {
       api: { add: Feats.add },
       available: () => dol.has('setup') && isRecord(dol.setup.feats),
-      init: () => Feats.apply(text => (typeof text === 'string' ? translate(text) : text[core.Language === 'CN' ? 1 : 0]))
+      init: Feats.apply
     },
-    featBoosts: featBoosts(core),
+    clothes: {
+      api: {
+        set: ClothesAddon.set,
+        slot: slots.add.bind(slots),
+        get slots() {
+          return [...slots.extra];
+        }
+      },
+      available: ClothesAddon.available,
+      init: ClothesAddon.apply,
+      state: () => {
+        slots.restore(dol.variables);
+        ClothesAddon.restore();
+      }
+    },
+    featBoosts: {
+      api: {
+        data: FeatBoosts.data,
+        add: FeatBoosts.add,
+        has: FeatBoosts.has,
+        text: FeatBoosts.text,
+        setup: FeatBoosts.setup,
+        refresh: FeatBoosts.refresh,
+        apply: FeatBoosts.apply
+      }
+    },
     location: {
       api: {
         data: locationData,
@@ -52,7 +82,6 @@ function install(core: MaplebirchCore, patch: Patch) {
         configureLocation: Location.configure,
         applyLocation: Location.apply
       },
-      available: () => dol.has('setup') && isRecord(dol.setup.LocationImages) && isRecord(dol.setup.Locations),
       init: Location.apply
     },
     bodywriting: {
@@ -68,7 +97,6 @@ function install(core: MaplebirchCore, patch: Patch) {
         deleteBodywriting: Bodywriting.delete,
         applyBodywriting: Bodywriting.apply
       },
-      available: () => dol.has('setup') && isRecord(dol.setup.bodywriting) && Array.isArray(dol.setup.bodywriting_namebyindex),
       init: Bodywriting.apply
     },
     fishing: {
@@ -88,7 +116,6 @@ function install(core: MaplebirchCore, patch: Patch) {
         configureFishingLocation: Fishing.configureLocation,
         applyFishing: Fishing.apply
       },
-      available: () => dol.has('setup') && isRecord(dol.setup.fishing?.lootTables?.fish),
       init: Fishing.apply
     },
     foodstuff: {
@@ -133,7 +160,6 @@ function install(core: MaplebirchCore, patch: Patch) {
         applyTips: Tips.apply,
         injectTips: Tips.inject
       },
-      available: () => dol.has('setup') && isRecord(dol.setup.tips),
       init: Tips.apply
     },
     pills: {

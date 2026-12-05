@@ -1,5 +1,6 @@
 import jsyaml from 'js-yaml';
 import Diagnostics from '../../infra/Diagnostics';
+import { isKey, isRecord } from './Patches/config';
 import { compileBooleanExpression } from '../../utils/condition';
 import type { MaplebirchCore } from '../../core';
 import type { BootTask } from '../../services/AddonPlugin';
@@ -12,7 +13,8 @@ import type { FeatBoostConfig } from './Patches/FeatBoosts';
 import type { FoodstuffConfig } from './Patches/Foodstuff';
 import type { AntiqueConfig } from './Patches/Antiques';
 import type { FishConfig, FishingLocation } from './Patches/Fishing';
-import { isKey, isRecord } from './Patches/config';
+import type { OutfitConfig } from './Patches/Clothes';
+import type { SlotConfig } from './Patches/Clothes/Slots';
 
 type ConfigFileSource = string | string[];
 
@@ -29,6 +31,7 @@ interface TraitBootConfig {
 type FrameworkWidgetConfig = string | ZoneWidgetConfig | [number, string | ZoneWidgetConfig];
 
 export interface FrameworkConfig {
+  clothes?: { files?: string; patch?: string[]; sets?: KeyedSource<OutfitConfig>; slots?: KeyedSource<SlotConfig> };
   traits?: TraitBootConfig[] | ConfigFileSource;
   bodywriting?: KeyedSource<BodywritingConfig>;
   feats?: KeyedSource<FeatConfig>;
@@ -45,31 +48,41 @@ export interface FrameworkConfig {
 
 type ConfigHandler = (modName: string, source: unknown) => void;
 
+interface ConfigHandlers {
+  readonly [key: string]: ConfigHandler | ConfigHandlers | null;
+}
+
 class Config {
-  private readonly handlers: Readonly<Record<string, ConfigHandler>>;
+  private readonly handlers: ConfigHandlers;
 
   public constructor(
     private readonly core: MaplebirchCore,
     private readonly patch: Patches,
     private readonly zone: ZonesManager
   ) {
-    const { bodywriting, feats, featBoosts, foodstuff, antiques, fishing } = patch;
+    const { clothes, bodywriting, feats, featBoosts, foodstuff, antiques, fishing } = patch;
     const keyed =
-      <T extends object>(label: string, api: { add(key: string, config: T): void | boolean }): ConfigHandler =>
+      <T extends object>(label: string, add: (key: string, config: T) => void | boolean): ConfigHandler =>
       (name, source) =>
-        this.entries(name, label, source, api.add);
+        this.entries(name, label, source, add);
     this.handlers = {
+      clothes: {
+        files: null,
+        patch: null,
+        sets: keyed('clothes.sets', clothes.set),
+        slots: keyed('clothes.slots', clothes.slot)
+      },
       traits: (name, source) => {
         if (!Array.isArray(source)) throw new Error('traits 配置必须为数组');
         for (const trait of source) this.addTrait(name, trait);
       },
-      bodywriting: keyed('bodywriting', bodywriting),
-      feats: keyed('feats', feats),
-      featBoosts: keyed('featBoosts', featBoosts),
-      foodstuff: keyed('foodstuff', foodstuff),
-      antiques: keyed('antiques', antiques),
-      fish: keyed('fish', fishing),
-      bait: (name, source) => this.entries(name, 'bait', source, fishing.addBait),
+      bodywriting: keyed('bodywriting', bodywriting.add),
+      feats: keyed('feats', feats.add),
+      featBoosts: keyed('featBoosts', featBoosts.add),
+      foodstuff: keyed('foodstuff', foodstuff.add),
+      antiques: keyed('antiques', antiques.add),
+      fish: keyed('fish', fishing.add),
+      bait: keyed('bait', fishing.addBait),
       locations: (name, source) => {
         if (!isRecord(source)) throw new Error('locations 配置必须为对象');
         for (const [location, weights] of Object.entries(source)) {
@@ -89,19 +102,28 @@ class Config {
         this.core.log(`${task.modName} 的 framework 配置格式无效`, 'WARN');
         continue;
       }
-      if (typeof config.addto === 'string' && config.widget !== undefined) this.zone.addTo(config.addto, config.widget as FrameworkWidgetConfig);
-      for (const [key, source] of Object.entries(config)) {
-        if (key === 'addto' || key === 'widget') continue;
-        const handler = Object.hasOwn(this.handlers, key) ? this.handlers[key] : undefined;
-        if (!handler) {
-          this.core.log(`${task.modName} 的 framework 配置类型未知: ${key}`, 'WARN');
-          continue;
-        }
-        for (const data of await this.read(task, source, key === 'tips')) {
+      const { addto, widget, ...entries } = config;
+      if (typeof addto === 'string' && widget !== undefined) this.zone.addTo(addto, widget as FrameworkWidgetConfig);
+      await this.dispatch(task, entries, this.handlers);
+    }
+  }
+
+  private async dispatch(task: BootTask, config: Record<string, unknown>, handlers: ConfigHandlers, prefix = ''): Promise<void> {
+    for (const [key, source] of Object.entries(config)) {
+      const label = prefix + key;
+      const handler = Object.hasOwn(handlers, key) ? handlers[key] : undefined;
+      if (handler === null) continue;
+      if (handler === undefined) {
+        this.core.log(`${task.modName} 的 framework 配置类型未知: ${label}`, 'WARN');
+      } else if (typeof handler !== 'function') {
+        if (isRecord(source)) await this.dispatch(task, source, handler, label + '.');
+        else this.core.log(`${task.modName} 的 ${label} 配置必须为对象`, 'WARN');
+      } else {
+        for (const data of await this.read(task, source, label === 'tips')) {
           try {
             handler(task.modName, data);
           } catch (error) {
-            this.core.log(`${task.modName} 的 ${key} 配置失败: ${Diagnostics.message(error)}`, 'ERROR');
+            this.core.log(`${task.modName} 的 ${label} 配置失败: ${Diagnostics.message(error)}`, 'ERROR');
           }
         }
       }
@@ -109,7 +131,6 @@ class Config {
   }
 
   private async read(task: BootTask, source: unknown, inlineStrings: boolean): Promise<unknown[]> {
-    // 小贴士也可以直接写成字符串数组，有文件扩展名时才按路径数组读取。
     const fileArray = Array.isArray(source) && source.length > 0 && source.every(value => typeof value === 'string' && (!inlineStrings || /\.(?:json|ya?ml)$/i.test(value)));
     if (typeof source !== 'string' && !fileArray) return [source];
     const paths = typeof source === 'string' ? [source] : (source as string[]);

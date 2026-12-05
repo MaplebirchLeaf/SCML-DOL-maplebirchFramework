@@ -1,5 +1,6 @@
 import { isKey, isRecord } from './config';
 import dol from '../../../host/DoL';
+import { clone } from '../../../utils/object';
 
 type FoodstuffSeason = 'spring' | 'summer' | 'autumn' | 'winter';
 type FoodstuffPlantingBed = 'earth' | 'water';
@@ -9,6 +10,7 @@ export interface FoodstuffConfig {
   key?: string;
   index?: number;
   is_fishing_bait?: boolean;
+  cn?: { name?: string; singular?: string; plural?: string; recipe_name?: string };
   name?: string;
   singular?: string;
   plural?: string;
@@ -58,8 +60,6 @@ export type FoodstuffItem = FoodstuffConfig & Required<Pick<FoodstuffConfig, 'in
 
 export const foodstuffData: Record<string, FoodstuffConfig> = Object.create(null);
 
-import { clone } from '../../../utils/object';
-
 class Foodstuff {
   public static add(key: string, config: FoodstuffConfig): void {
     if (!isKey(key) || !isRecord(config)) return;
@@ -69,19 +69,18 @@ class Foodstuff {
   public static apply(): void {
     if (!dol.has('setup') || !isRecord(dol.setup.foodstuff)) return;
     Foodstuff.applySetup();
-    Foodstuff.syncState();
+    if (dol.has('variables')) Foodstuff.syncState();
   }
 
   public static syncState(): void {
-    if (!dol.has('setup') || !isRecord(dol.setup.foodstuff)) return;
     for (const [key, config] of Object.entries(foodstuffData)) {
       if (!isRecord(dol.setup.foodstuff[key])) Foodstuff.set(key, config);
-      Foodstuff.ensureState(key);
+      (dol.variables.foodstuff ??= {})[key] ??= { amount: 0 };
     }
   }
 
   public static applySetup(): void {
-    if (!dol.has('setup') || !isRecord(dol.setup.foodstuff) || Object.keys(foodstuffData).length === 0) return;
+    if (Object.keys(foodstuffData).length === 0) return;
     for (const [key, config] of Object.entries(foodstuffData)) {
       Foodstuff.set(key, config);
     }
@@ -90,7 +89,8 @@ class Foodstuff {
 
   private static set(key: string, config: FoodstuffConfig): void {
     const current = dol.setup.foodstuff[key];
-    const item: FoodstuffConfig = { ...clone(current), ...clone(config) };
+    const { cn, ...definition } = clone(config);
+    const item: FoodstuffConfig = { ...clone(current), ...definition };
     if (isRecord(item.recipe)) {
       item.recipe = { ...clone(current?.recipe), ...item.recipe };
       item.recipe.ingredients ??= [];
@@ -110,6 +110,18 @@ class Foodstuff {
       ...item,
       shop: { sell_price: 0, ...current?.shop, ...item.shop }
     };
+    if (cn) {
+      const food = dol.setup.foodstuff[key];
+      Foodstuff.label(food, 'name', (config.name ??= food.name), cn.name);
+      Foodstuff.label(food, 'singular', (config.singular ??= food.singular), cn.singular ?? cn.name);
+      Foodstuff.label(food, 'plural', (config.plural ??= food.plural), cn.plural ?? cn.singular ?? cn.name);
+      if (food.recipe && config.recipe?.recipe_name) Foodstuff.label(food.recipe, 'recipe_name', config.recipe.recipe_name, cn.recipe_name ?? cn.name);
+    }
+  }
+
+  private static label(target: object, key: string, english: string, chinese?: string): void {
+    if (typeof chinese !== 'string') return;
+    Object.defineProperty(target, key, { configurable: true, enumerable: true, get: () => window.lanSwitch(english, chinese) });
   }
 
   private static nextIndex(): number {
@@ -129,12 +141,6 @@ class Foodstuff {
         sorted[key] = dol.setup.foodstuff[key];
       });
     dol.setup.foodstuff = sorted;
-  }
-
-  private static ensureState(key: string): void {
-    if (!dol.has('variables')) return;
-    dol.variables.foodstuff ??= {};
-    dol.variables.foodstuff[key] ??= { amount: 0 };
   }
 }
 
