@@ -1,7 +1,7 @@
 // ./src/modules/NamedNPCAddon/NPCSidebarConfig/base_layers.ts
 
 import maplebirch from '../../../core';
-import ImageLoader from '../../Frameworks/ImageLoader';
+import ImageLoader from '../../DoL/ImageLoader';
 import { kaiju_mask, sidebar_mask, nnpc_sidepart, selected_art } from './functions';
 
 import type { NPCSidebarOptions } from './types';

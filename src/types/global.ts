@@ -6,7 +6,7 @@ import { ImgLoaderHooker } from '@scml/types/Hook_ImgLoader/ImgLoaderHooker';
 import { Gui } from '@scml/types/Mod_LoaderGui/Gui';
 import { ModUtils } from '@scml/types/sugarcube-2-ModLoader/Utils';
 import { _languageSwitch } from '../macros';
-import ImageLoader from '../modules/Frameworks/ImageLoader';
+import ImageLoader from '../modules/DoL/ImageLoader';
 import type { ActionType, ActionValue } from '../modules/CombatAddon/CombatAction';
 import type { NPCChildRecord, NPCPregnancyOrifice, NPCPregnancyRecord, NPCPregnancySpecies, NPCTryConceiveOptions } from '../modules/NamedNPCAddon/NPCPregnancy';
 import type { TimeConstants as FrameworkTimeConstants } from '../constants';
