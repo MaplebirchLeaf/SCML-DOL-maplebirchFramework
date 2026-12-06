@@ -83,11 +83,7 @@ class Files {
         file.content = '';
         continue;
       }
-      const run = async () => {
-        const func = new Function(file.content);
-        const result: unknown = func();
-        if (result != null && typeof (result as PromiseLike<unknown>).then === 'function') await result;
-      };
+      const run = () => new Function(file.content)();
       try {
         if (type === 'Module') await this.scope.with(file.modName, run);
         else await run();

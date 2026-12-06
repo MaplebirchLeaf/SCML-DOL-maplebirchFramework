@@ -150,16 +150,15 @@ export class GUIControl {
       await this.modulesStore(store, modNames);
       await this.scriptsStore(store, modNames);
     });
-    await this.loadSettings();
+    await this.loadSettings(modNames);
   }
 
   public async init(): Promise<void> {
-    await this.loadSettings();
+    await this.loadSettings(await this.modNames());
     this.modSubUiAngularJsService.addLifeTimeCallback('maplebirchFrameworkAddon-GUIControl', { whenCreate: this.whenCreate.bind(this) });
   }
 
-  private async loadSettings(): Promise<void> {
-    const modNames = await this.modNames();
+  private async loadSettings(modNames: Set<string>): Promise<void> {
     await this.idb.with(['settings'], 'readonly', async tx => {
       const store = tx.objectStore('settings');
       const modulesRecord = (await store.get('Modules')) as SettingRecord<ModulesStore> | undefined;
@@ -190,14 +189,10 @@ export class GUIControl {
   }
 
   private currentModules(modNames: Set<string>): ModuleInfo[] {
-    const graph: Modules['dependencyGraph'] = this.modules.dependencyGraph;
-    const links = new Map(Object.entries(graph).map(([name, info]) => [name, info.dependencies]));
-    const protectedNames = new Set(
-      Object.entries(graph)
-        .filter(([, info]) => info.protected)
-        .map(([name]) => name)
-    );
-    return Object.entries(graph)
+    const graph = Object.entries(this.modules.dependencyGraph);
+    const links = new Map(graph.map(([name, info]) => [name, info.dependencies]));
+    const protectedNames = new Set(graph.filter(([, info]) => info.protected).map(([name]) => name));
+    return graph
       .map(([name, info]) => ({
         name,
         type: (info.protected ? 'protected' : info.exposed ? 'exposed' : info.mounted ? 'mounted' : 'module') as ModuleType,
@@ -248,13 +243,14 @@ export class GUIControl {
       for (const mod of disabled) if (!mod.protected && (mod.type !== 'exposed' || mod.lifecycle)) next.set(mod.name, { name: mod.name, source: mod.source || '' });
       await store.put({ key: 'Modules', value: { disabled: Array.from(next.values()) } });
     });
-    await this.loadSettings();
+    await this.loadSettings(modNames);
   }
 
   public async setModuleStates(states: Readonly<Record<string, boolean>>): Promise<boolean> {
     const changes = Object.entries(states);
     if (changes.length === 0) return false;
-    const modules = this.currentModules(await this.modNames());
+    const modNames = await this.modNames();
+    const modules = this.currentModules(modNames);
     const byName = new Map(modules.map(module => [module.name, module]));
     for (const [name, enabled] of changes) {
       const module = byName.get(name);
@@ -283,7 +279,7 @@ export class GUIControl {
       if (changed) await store.put({ key: 'Modules', value: { disabled: [...disabled.values()] } });
     });
     if (changed) {
-      await this.loadSettings();
+      await this.loadSettings(modNames);
       if (!this.modules.initPhase.preInitCompleted) await this.modules.load();
     }
     return changed;
@@ -306,7 +302,7 @@ export class GUIControl {
       }
       await store.put({ key: 'Script', value: { disabled: Array.from(next) } });
     });
-    await this.loadSettings();
+    await this.loadSettings(modNames);
   }
 
   public cascadeModules(action: 'enable' | 'disable', moduleName: string, modules: ModulesSettings): string[] {
