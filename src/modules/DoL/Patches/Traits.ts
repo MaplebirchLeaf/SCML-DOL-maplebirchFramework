@@ -22,14 +22,6 @@ export interface TraitConfig {
   text: string | (() => string);
 }
 
-interface ResolvedTrait {
-  title: string;
-  name: string;
-  colour: string;
-  has: boolean;
-  text: string;
-}
-
 function value<T>(input: T | (() => T) | undefined, fallback: T): T {
   return typeof input === 'function' ? (input as () => T)() : (input ?? fallback);
 }
@@ -59,53 +51,37 @@ class Traits {
 
   public static inject(data: TraitCategory[], translate: (text: string) => string): TraitCategory[] {
     const result: TraitCategory[] = clone(data);
-    const titleMap = new Map<string, number>();
-    result.forEach((category: TraitCategory, index: number) => {
-      const title = translate(category.title);
-      titleMap.set(title, index);
-      category.title = title;
-      category.traits ??= [];
-    });
-    for (const rawTrait of traitsData) {
-      const trait = Traits.resolve(rawTrait, translate);
-      if (!trait.name) continue;
+    const categories = new Map<string, Trait[]>();
+    for (const category of result) {
+      category.title = translate(category.title);
+      categories.set(category.title, (category.traits ??= []));
+    }
+    for (const trait of traitsData) {
+      const title = translate(trait.title);
       const item = {
-        name: trait.name,
-        colour: trait.colour,
-        has: trait.has,
-        text: trait.text
+        name: value(trait.name, ''),
+        colour: value(trait.colour, ''),
+        has: value(trait.has, false),
+        text: value(trait.text, '')
       };
-      const categoryIndex = titleMap.get(trait.title);
-      if (categoryIndex !== undefined) {
-        const entries = result[categoryIndex].traits;
-        const name = rawTrait.replace ?? trait.name;
-        const index = entries.findIndex(existing => {
-          if (typeof existing.name === 'function' && !existing.has) return false;
-          const Name = typeof existing.name === 'function' ? existing.name() : existing.name;
-          return Name === trait.name || (typeof name === 'string' ? Name === name : Name.search(name) !== -1);
-        });
-        if (index < 0) entries.push(item);
-        else entries[index] = item;
-        continue;
+      if (!item.name) continue;
+      let entries = categories.get(title);
+      if (!entries) {
+        entries = [];
+        result.push({ title, traits: entries });
+        categories.set(title, entries);
       }
-      result.push({
-        title: trait.title,
-        traits: [item]
+      const replace = trait.replace ?? item.name;
+      const index = entries.findIndex(existing => {
+        if (typeof existing.name === 'function' && !existing.has) return false;
+        const name = typeof existing.name === 'function' ? existing.name() : existing.name;
+        return name === item.name || (typeof replace === 'string' ? name === replace : name.search(replace) !== -1);
       });
-      titleMap.set(trait.title, result.length - 1);
+      if (index < 0) entries.push(item);
+      else entries[index] = item;
     }
 
     return (dol.temporary.traitLists = result);
-  }
-
-  private static resolve(trait: TraitConfig, translate: (text: string) => string): ResolvedTrait {
-    return {
-      title: translate(trait.title),
-      name: value(trait.name, ''),
-      colour: value(trait.colour, ''),
-      has: value(trait.has, false),
-      text: value(trait.text, '')
-    };
   }
 }
 

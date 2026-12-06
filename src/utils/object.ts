@@ -32,6 +32,10 @@ export type MergeResult<T, Sources extends readonly unknown[], Mode extends Merg
   ? MergeResult<Merged<T, Source, Mode>, Rest, Mode>
   : T;
 
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
 function setOwn(target: object, key: PropertyKey, value: unknown): void {
   Object.defineProperty(target, key, { value, enumerable: true, configurable: true, writable: true });
 }

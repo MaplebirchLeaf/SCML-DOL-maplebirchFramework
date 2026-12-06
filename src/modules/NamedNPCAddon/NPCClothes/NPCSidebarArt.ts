@@ -1,6 +1,7 @@
 // ./src/modules/NamedNPCAddon/NPCClothes/NPCSidebarArt.ts
 
-import jsyaml from 'js-yaml';
+import { dataParser } from '../../../utils/data';
+import { isRecord } from '../../../utils/object';
 import Diagnostics from '../../../infra/Diagnostics';
 import type { ModZipReader } from '@scml/types/sugarcube-2-ModLoader/ModZipReader';
 import { evaluate, type Condition } from './Condition';
@@ -34,10 +35,6 @@ export interface ResolvedArt {
 
 const artParts: ArtPart[] = ['head', 'face', 'neck', 'upper', 'lower', 'legs', 'feet', 'hands'];
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
-
 function isCondition(value: unknown): value is Condition {
   return typeof value === 'boolean' || typeof value === 'string' || typeof value === 'function' || (Array.isArray(value) && value.every(isCondition));
 }
@@ -70,18 +67,14 @@ class NPCSidebarArt {
     for (const filePath of paths) {
       const file = modZip.zip.file(filePath);
       if (!file) continue;
+      const parse = dataParser(filePath);
+      if (!parse) {
+        this.manager.log(`不支持的文件格式: ${filePath}`, 'WARN');
+        continue;
+      }
       let data: unknown;
-
       try {
-        const content = await file.async('string');
-        if (filePath.endsWith('.json')) {
-          data = JSON.parse(content);
-        } else if (filePath.endsWith('.yml') || filePath.endsWith('.yaml')) {
-          data = jsyaml.load(content);
-        } else {
-          this.manager.log(`不支持的文件格式: ${filePath}`, 'WARN');
-          continue;
-        }
+        data = parse(await file.async('string'));
       } catch (e) {
         this.manager.log(`读取侧边栏人模配置失败: ${filePath} - ${Diagnostics.message(e)}`, 'ERROR');
         continue;

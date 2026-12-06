@@ -432,19 +432,21 @@ export const NamedNPC = (core => {
     let skippedCount = 0;
     if (!Array.isArray(dol.variables.NPCName)) dol.variables.NPCName = [];
     updateNPCNameList(manager);
-    const savedNPCNameSet = new Set(dol.variables.NPCName.map((npc: { nam?: string }) => npc?.nam).filter((name: string): name is string => typeof name === 'string' && name.trim() !== ''));
+    const saved = new Map<string, NPCData>();
+    for (const npc of dol.variables.NPCName as NPCData[]) {
+      if (npc?.nam && !saved.has(npc.nam)) saved.set(npc.nam, npc);
+    }
 
     for (const [npcName, npcEntry] of manager.data) {
-      if (savedNPCNameSet.has(npcName)) {
-        const npc = dol.variables.NPCName.find((entry: NPCData) => entry.nam === npcName);
-        if (npc) applyData(manager, npc);
+      const existing = saved.get(npcName);
+      if (existing) {
+        applyData(manager, existing);
         skippedCount++;
         continue;
       }
       const npc = clone(npcEntry.Data);
       appliedData.set(npc, npcEntry.Patch);
       dol.variables.NPCName.push(npc);
-      savedNPCNameSet.add(npcName);
       addedCount++;
       manager.log(`注入模组NPC到内部状态: ${npcName}`, 'DEBUG');
     }

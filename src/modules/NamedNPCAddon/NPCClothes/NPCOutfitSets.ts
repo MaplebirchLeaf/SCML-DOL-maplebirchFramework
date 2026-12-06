@@ -98,15 +98,17 @@ class NPCOutfitSets {
   }
 
   public add(...configs: OutfitSetConfig[]): void {
-    dol.setup.npcClothesSets ??= [];
+    const outfits = this.data;
+    const names = new Set(outfits.map(set => set.name));
     for (const config of configs) {
       const set = this.create(config);
       if (!set) continue;
-      if (dol.setup.npcClothesSets.some((item: OutfitSet) => item.name === set.name)) {
+      if (names.has(set.name)) {
         this.manager.log(`服装套装 ${set.name} 已存在，跳过添加`, 'WARN');
         continue;
       }
-      dol.setup.npcClothesSets.push(set);
+      outfits.push(set);
+      names.add(set.name);
     }
   }
 
@@ -119,7 +121,7 @@ class NPCOutfitSets {
     if (!dol.setup.npcClothesSets?.length) return;
     const variables = dol.variables;
     const sets = new Set(this.data.map(set => set.name));
-    const named = Array.isArray(variables.NPCName) ? variables.NPCName : [];
+    const named = new Set(Array.isArray(variables.NPCName) ? variables.NPCName : []);
     const active = Array.isArray(variables.NPCList) ? variables.NPCList : [];
     const { Wikifier } = this.manager.core.SugarCube;
     for (const npc of new Set([...named, ...active])) {
@@ -132,7 +134,7 @@ class NPCOutfitSets {
       const previous = temporary.maplebirch_outfit_npc;
       temporary.maplebirch_outfit_npc = npc;
       try {
-        if (named.includes(npc)) {
+        if (named.has(npc)) {
           const snapshot = !missingSet && npc.clothes ? { clothes: clone(npc.clothes), chest: npc.chest, penis: npc.penis, vagina: npc.vagina } : undefined;
           new Wikifier(document.createDocumentFragment(), '<<initNNPCClothes _maplebirch_outfit_npc.nam "reset">>');
           npc.outfits = [...new Set([...(npc.outfits ?? []), ...(outfits ?? [])])];

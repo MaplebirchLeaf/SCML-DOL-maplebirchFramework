@@ -1,7 +1,7 @@
 import type { ModBootJson } from '@scml/types/sugarcube-2-ModLoader/ModLoader';
 import type { MaplebirchCore } from '../../../../core';
 import Diagnostics from '../../../../infra/Diagnostics';
-import { isKey } from '../config';
+import { isKey, isKeyList } from '../config';
 
 const addon = 'ModdedClothesAddon';
 type SlotFile = { key: string; filePath: string };
@@ -39,7 +39,7 @@ class Manifest {
         params.clothes = clothes;
       }
       if (patch !== undefined) {
-        if (!Array.isArray(patch) || !patch.every(isKey)) throw new Error('clothes.patch 需要文件路径数组');
+        if (!isKeyList(patch)) throw new Error('clothes.patch 需要文件路径数组');
         params.patch = [...new Set([...(params.patch ?? []), ...patch])];
       }
     }

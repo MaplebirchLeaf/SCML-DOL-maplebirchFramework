@@ -16,12 +16,11 @@ class Patch<Extensions extends Record<string, object> = Record<never, never>> {
   public constructor(private readonly report: (name: string, error: unknown) => void) {}
 
   public add<T extends object, Flat extends object = T>(name: string, definition: PatchDefinition<T, Flat>): this & Flat {
-    if (!name.trim() || this.definitions.has(name)) {
+    if (!name.trim() || !this.definitions.add(name, definition)) {
       const error = new Error(`Patch already registered or invalid: ${name}`);
       this.report(name, error);
       throw error;
     }
-    this.definitions.add(name, definition);
     if (!(name in this)) Object.defineProperty(this, name, { configurable: false, enumerable: true, get: () => definition.api });
     const flat = (definition.legacy ?? definition.api) as Flat;
     for (const key of Object.keys(flat) as Array<keyof Flat & string>) {

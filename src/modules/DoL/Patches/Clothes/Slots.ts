@@ -52,8 +52,7 @@ class Slots {
           for (const key of config.omit ?? []) delete item[key];
           return item;
         });
-      }
-      if (clothes[id]?.[0]?.name !== 'naked') {
+      } else if (clothes[id]?.[0]?.name !== 'naked') {
         this.core.log(`服装部位 ${id} 缺少索引 0 的空衣物`, 'WARN');
         continue;
       }

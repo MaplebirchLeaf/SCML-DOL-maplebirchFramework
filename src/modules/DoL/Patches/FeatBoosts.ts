@@ -2,7 +2,7 @@ import maplebirch from '../../../core';
 import type ToolCollection from '../../ToolCollection';
 import dol from '../../../host/DoL';
 import { clone } from '../../../utils/object';
-import { isKey, isRecord } from './config';
+import { isKey, isKeyList, isRecord } from './config';
 
 type FeatBoostText = string | (() => string);
 type FeatBoostField = 'name' | 'missing' | 'text' | 'upgrade';
@@ -34,7 +34,7 @@ class FeatBoosts {
       config.cost < 0 ||
       (config.max !== undefined && (!Number.isSafeInteger(config.max) || config.max < 0)) ||
       (config.maxMultiplier !== undefined && (!Number.isSafeInteger(config.maxMultiplier) || config.maxMultiplier <= 0)) ||
-      (config.required !== undefined && (!Array.isArray(config.required) || !config.required.every(isKey))) ||
+      (config.required !== undefined && !isKeyList(config.required)) ||
       (config.exclusive !== undefined && !isKey(config.exclusive)) ||
       !text(config.missing) ||
       !text(config.text) ||
@@ -61,8 +61,7 @@ class FeatBoosts {
     const earnedFeats = dol.variables.feats.allSaves;
     for (const [key, config] of Object.entries(FeatBoosts.data)) {
       if (Object.hasOwn(boosts.upgradeDetails, key)) continue;
-      const required = config.required ?? [];
-      const maxEarned = !required.length ? 1 : required.filter(feat => Object.hasOwn(earnedFeats, feat)).length;
+      const maxEarned = config.required?.length ? config.required.filter(feat => Object.hasOwn(earnedFeats, feat)).length : 1;
       const max = !maxEarned ? 0 : (config.max ?? (config.maxMultiplier ?? 1) * maxEarned);
       boosts.upgrades[key] = 0;
       boosts.upgradeDetails[key] = { cost: config.cost, max, purchased: 0, ...(config.exclusive ? { exclusive: config.exclusive } : {}) };

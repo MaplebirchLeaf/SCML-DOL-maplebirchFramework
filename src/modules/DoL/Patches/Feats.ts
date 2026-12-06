@@ -1,7 +1,7 @@
 import maplebirch from '../../../core';
 import dol from '../../../host/DoL';
 import { clone } from '../../../utils/object';
-import { isKey, isRecord, isText, type PatchText } from './config';
+import { isKey, isKeyList, isRecord, isText, type PatchText } from './config';
 
 export interface FeatConfig {
   title: PatchText;
@@ -30,7 +30,7 @@ class Feats {
       config.difficulty < 1 ||
       config.difficulty > 5 ||
       (config.series !== undefined && typeof config.series !== 'string') ||
-      (config.filter !== undefined && (!Array.isArray(config.filter) || !config.filter.every(isKey))) ||
+      (config.filter !== undefined && !isKeyList(config.filter)) ||
       flags.some(flag => config[flag] !== undefined && typeof config[flag] !== 'boolean')
     ) {
       return false;

@@ -45,11 +45,12 @@ class Antiques {
       const state = (variables.maplebirch ??= {});
       const inactive: Record<string, InactiveAntique> = (state.inactiveAntiques ??= {});
       const hints: string[] = variables.museumAntiqueJournalHints ?? [];
+      const hinted = new Set(hints);
       let donated = 0;
       for (const key of new Set([...Object.keys(museumAntiques.antiques), ...hints])) {
         if (Object.hasOwn(data, key) || !isKey(key)) continue;
         const status = museumAntiques.antiques[key] ?? 'notFound';
-        inactive[key] = { status, hint: hints.includes(key) || variables.winterHint === key };
+        inactive[key] = { status, hint: hinted.has(key) || variables.winterHint === key };
         if (['museum', 'stolen', 'recovered'].includes(status)) donated--;
         delete museumAntiques.antiques[key];
       }
@@ -60,7 +61,7 @@ class Antiques {
           museumAntiques.antiques[key] = saved.status;
           if (['museum', 'stolen', 'recovered'].includes(saved.status)) donated++;
         }
-        if (saved.hint && !hints.includes(key)) hints.push(key);
+        if (saved.hint && !hinted.has(key)) hints.push(key);
         delete inactive[key];
       }
       if (variables.museumAntiqueJournalHints || hints.length) variables.museumAntiqueJournalHints = hints.filter(key => Object.hasOwn(data, key));

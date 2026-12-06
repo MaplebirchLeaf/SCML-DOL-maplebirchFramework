@@ -73,7 +73,7 @@ type NPCSidebarOptions = {
 
 const display = new Map<string, Set<string>>();
 const image_formats = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp']);
-const portrait_paths = new Map<string, Set<string>>();
+const portrait_paths = new Map<string, Map<string, Set<string>>>();
 
 // prettier-ignore
 const clothes_slots: NPCClothesSlot[] = [
@@ -91,19 +91,11 @@ const portrait_skin_tone = (npc: Record<string, any>): string => (npc.skin_type?
 
 function selected(): [string, string?] {
   const sidebar = dol.variables.options.maplebirch.npcsidebar;
-  const nearby = Array.isArray(dol.variables.npc)
-    ? dol.variables.npc.filter((name: unknown): name is string => typeof name === 'string' && name.length > 0 && dol.setup.NPCNameList.includes(name))
-    : [];
-  const names = nearby.filter((name, index) => nearby.lastIndexOf(name) === index);
-  const primary = names.includes(sidebar.primary_npc) ? sidebar.primary_npc : (names.at(-1) ?? '');
+  const nearby = dol.variables.npc;
+  const names = Array.isArray(nearby) ? nearby.filter((name: unknown): name is string => typeof name === 'string' && !!name && dol.setup.NPCNameList.includes(name)).reverse() : [];
+  const primary = names.includes(sidebar.primary_npc) ? sidebar.primary_npc : (names[0] ?? '');
   const selected_secondary = names.includes(sidebar.secondary_npc) && sidebar.secondary_npc !== primary ? sidebar.secondary_npc : undefined;
-  const secondary = sidebar.second_model
-    ? (selected_secondary ??
-      names
-        .slice()
-        .reverse()
-        .find(name => name !== primary))
-    : undefined;
+  const secondary = sidebar.second_model ? (selected_secondary ?? names.find(name => name !== primary)) : undefined;
   return [primary, secondary];
 }
 
@@ -159,10 +151,11 @@ function loadFromMod(modZip: ModZipReader, npc_names: string[]) {
     const ext = file_name.slice(dot + 1).toLowerCase();
     if (!image_formats.has(ext)) continue;
     if (!display.has(npc_name)) display.set(npc_name, new Set());
-    if (!portrait_paths.has(npc_name)) portrait_paths.set(npc_name, new Set());
-
     display.get(npc_name)!.add(img_name);
-    portrait_paths.get(npc_name)!.add(file_path);
+    if (!portrait_paths.has(npc_name)) portrait_paths.set(npc_name, new Map());
+    const portraits = portrait_paths.get(npc_name)!;
+    if (!portraits.has(img_name)) portraits.set(img_name, new Set());
+    portraits.get(img_name)!.add(file_path);
     paths.push(file_path);
   }
 
@@ -189,15 +182,15 @@ function load_all_images(manager: NPCManager) {
 }
 
 function resolve(nnpc: Record<string, any>, selected: string): string {
-  const name = portrait_npc_name(nnpc.name).toLowerCase();
+  const npc = portrait_npc_name(nnpc.name);
+  const name = npc.toLowerCase();
   const flat = `img/ui/nnpc/${name}/${selected}.png`;
-  const src = portrait_paths.get(portrait_npc_name(nnpc.name));
+  const src = portrait_paths.get(npc)?.get(selected);
   if (!src?.size) return flat;
 
   const gender = portrait_gender(nnpc);
   const tone = portrait_skin_tone(nnpc);
-  const candidates = [...src].filter(path => path.slice(path.lastIndexOf('/') + 1, path.lastIndexOf('.')) === selected);
-  candidates.sort((a, b) => Number(!a.toLowerCase().endsWith('.png')) - Number(!b.toLowerCase().endsWith('.png')));
+  const candidates = [...src].sort((a, b) => Number(!a.toLowerCase().endsWith('.png')) - Number(!b.toLowerCase().endsWith('.png')));
   const find = (base: string) => candidates.find(path => path.slice(0, path.lastIndexOf('.')).toLowerCase() === base);
   for (const dir of [name.replace(/\s+/g, '_'), name.replace(/\s+/g, '-'), name]) {
     const deep = find(`img/ui/nnpc/${dir}/${gender}/${tone}/${selected}`.toLowerCase());
@@ -205,7 +198,6 @@ function resolve(nnpc: Record<string, any>, selected: string): string {
   }
   const fallback = find(flat.slice(0, -4).toLowerCase());
   if (fallback) return fallback;
-  if (candidates.length === 0) return flat;
   return candidates.find(path => path.includes(`/${gender}/`)) ?? candidates[0];
 }
 
@@ -835,8 +827,9 @@ const NPCSidebar = (() => {
     public static hair_type(type: 'sides' | 'fringe') {
       const hair_name: Record<string, string> = {};
       const styles = type === 'sides' ? dol.setup.hairstyles.sides : dol.setup.hairstyles.fringe;
+      const localized = maplebirch.services.translator.language === 'CN' && maplebirch.host.modLoader.modUtils.getModListNameNoAlias().includes('ModI18N');
       styles.forEach((style: any) => {
-        const name = maplebirch.host.modLoader.modUtils.getModListNameNoAlias().includes('ModI18N') && maplebirch.services.translator.language === 'CN' ? style.name_cap : style.name;
+        const name = localized ? style.name_cap : style.name;
         hair_name[name.convert('title')] = style.variable;
       });
       return hair_name;
