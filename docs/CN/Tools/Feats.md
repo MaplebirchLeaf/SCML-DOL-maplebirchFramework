@@ -63,6 +63,7 @@ feats.add('MyMod First Delivery', {
 | :------------------ | :---------------------------------------- |
 | `title`             | 成就标题，必填                            |
 | `description`       | 成就说明，必填                            |
+| `hint`              | 未获得时显示的线索，可选                  |
 | `difficulty`        | 原版难度，必填，整数 1 至 5               |
 | `series`            | 系列 ID，省略时独立显示                   |
 | `filter`            | 筛选分类数组，默认为 `['All', 'General']` |
@@ -70,7 +71,7 @@ feats.add('MyMod First Delivery', {
 | `softLockable`      | 为 `true` 时受原版软模式锁定限制，可选    |
 | `pregnancyLockable` | 为 `true` 时受原版怀孕设置锁定限制，可选  |
 
-`title` 和 `description` 支持字符串或 `[英文, 中文]`。双语文本随游戏语言切换。
+`title`、`description` 和 `hint` 支持字符串或 `[英文, 中文]`。双语文本随游戏语言切换。设置 `hint` 后，原版成就页在解锁前显示线索并隐藏标题。
 
 > [!TIP]
 > 自定义 `filter` 时，请将 `'All'` 加入数组，否则该成就不会在「显示全部」筛选中列出。

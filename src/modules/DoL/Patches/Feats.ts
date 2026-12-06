@@ -6,6 +6,7 @@ import { isKey, isKeyList, isRecord, isText, type PatchText } from './config';
 export interface FeatConfig {
   title: PatchText;
   description: PatchText;
+  hint?: PatchText;
   difficulty: number;
   series?: string;
   filter?: readonly string[];
@@ -26,6 +27,7 @@ class Feats {
       !isRecord(config) ||
       !isText(config.title) ||
       !isText(config.description) ||
+      (config.hint !== undefined && !isText(config.hint)) ||
       !Number.isInteger(config.difficulty) ||
       config.difficulty < 1 ||
       config.difficulty > 5 ||
@@ -42,7 +44,7 @@ class Feats {
   public static apply(): void {
     const target = dol.setup.feats;
     // 原版成就页按定义顺序选取系列内首个未获得的成就。
-    for (const [key, { title, description, difficulty, series = '', filter = ['All', 'General'], ...options }] of Feats.definitions) {
+    for (const [key, { title, description, hint, difficulty, series = '', filter = ['All', 'General'], ...options }] of Feats.definitions) {
       if (Object.hasOwn(target, key)) continue;
       const feat = {
         get title() {
@@ -55,6 +57,7 @@ class Feats {
         series,
         filter: [...filter]
       };
+      if (hint !== undefined) Object.defineProperty(feat, 'hint', { enumerable: true, get: () => Feats.label(hint) });
       for (const flag of flags) {
         if (options[flag] !== undefined) Object.assign(feat, { [flag]: options[flag] });
       }

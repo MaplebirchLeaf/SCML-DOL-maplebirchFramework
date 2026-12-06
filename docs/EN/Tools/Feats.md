@@ -63,6 +63,7 @@ YAML, inline data and arrays of file paths are also supported. See [boot.json Co
 | :------------------ | :------------------------------------------------------------------------------------ |
 | `title`             | Achievement title, required                                                           |
 | `description`       | Achievement description, required                                                     |
+| `hint`              | Clue shown before the achievement is earned, optional                                 |
 | `difficulty`        | Vanilla difficulty, required integer from 1 to 5                                      |
 | `series`            | Series ID, omitted for standalone achievements                                        |
 | `filter`            | Array of filter categories, defaults to `['All', 'General']`                          |
@@ -70,7 +71,7 @@ YAML, inline data and arrays of file paths are also supported. See [boot.json Co
 | `softLockable`      | `true` makes the achievement subject to the vanilla soft-mode lock, optional          |
 | `pregnancyLockable` | `true` makes the achievement subject to the vanilla pregnancy settings lock, optional |
 
-`title` and `description` accept strings or `[English, Chinese]` pairs. Bilingual text follows the game language.
+`title`, `description` and `hint` accept strings or `[English, Chinese]` pairs. Bilingual text follows the game language. With a `hint`, the vanilla achievement screen shows the clue and hides the title until it is earned.
 
 > [!TIP]
 > Include `'All'` in a custom `filter` array so the achievement appears under Show All.
