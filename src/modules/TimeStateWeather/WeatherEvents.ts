@@ -54,56 +54,50 @@ function applyPatch(target: any, patch: any, mode: ModificationConfig['mode']) {
   return merge(target, patch);
 }
 
+// prettier-ignore
+const weatherFields: Record<string, () => any> = {
+  weather:   () => Weather.name,
+  temp:      () => Weather.temperature,
+  precip:    () => Weather.precipitation,
+  season:    () => Time.season,
+  hour:      () => Time.hour,
+  dayState:  () => Weather.dayState,
+  bloodMoon: () => Weather.bloodMoon,
+  freezing:  () => Weather.isFreezing,
+  overcast:  () => Weather.overcast,
+  fog:       () => Weather.fog
+};
+
+const weatherSources = [
+  (key: string) => Reflect.get(dol.variables, key),
+  (key: string) => Reflect.get(dol.temporary, key),
+  (key: string) => Reflect.get(Weather, key),
+  (key: string) => Reflect.get(Time, key)
+];
+
 class WeatherEvent extends Event {
   protected override readonly eventName = 'WeatherEvent';
   private condition?: () => boolean;
   private onEnter?: () => void;
   private onExit?: () => void;
-  private fields: Record<string, any>;
+  private readonly fields: [string, any][];
   public constructor(id: string, options: WeatherEventOptions, log: DoLDynamic['log']) {
     super(id, options, log);
     this.condition = options.condition;
     this.onEnter = options.onEnter;
     this.onExit = options.onExit;
-    this.fields = {};
-    for (const [key, value] of Object.entries(options)) if (!['condition', 'onEnter', 'onExit', 'once', 'priority'].includes(key)) this.fields[key] = value;
+    this.fields = Object.entries(options).filter(([key]) => !['condition', 'onEnter', 'onExit', 'once', 'priority'].includes(key));
   }
 
   public tryMatch(): boolean {
-    return this.evaluate('condition', () => (!this.condition || !!this.condition()) && this.matchFields());
-  }
-
-  private matchFields(): boolean {
-    for (const [key, value] of Object.entries(this.fields)) if (!this.matchField(key, value)) return false;
-    return true;
+    return this.evaluate('condition', () => (!this.condition || !!this.condition()) && this.fields.every(([key, value]) => this.matchField(key, value)));
   }
 
   private matchField(key: string, value: any): boolean {
-    // prettier-ignore
-    const builtIn: Record<string, () => any> = {
-      weather:   () => Weather.name,
-      temp:      () => Weather.temperature,
-      precip:    () => Weather.precipitation,
-      season:    () => Time.season,
-      hour:      () => Time.hour,
-      dayState:  () => Weather.dayState,
-      bloodMoon: () => Weather.bloodMoon,
-      freezing:  () => Weather.isFreezing,
-      overcast:  () => Weather.overcast,
-      fog:       () => Weather.fog
-    };
-
-    if (builtIn[key]) return this.matchValue(builtIn[key](), value);
-
-    const paths: (() => any)[] = [
-      () => (dol.variables as Record<string, any>)[key],
-      () => (dol.temporary as Record<string, any>)[key],
-      () => (Weather as Record<string, any>)[key],
-      () => (Time as Record<string, any>)[key]
-    ];
-    for (const getter of paths) {
+    if (Object.hasOwn(weatherFields, key)) return this.matchValue(weatherFields[key](), value);
+    for (const read of weatherSources) {
       try {
-        const current = getter();
+        const current = read(key);
         if (current !== undefined) return this.matchValue(current, value);
       } catch (error) {
         this.log(`[WeatherEvent:${this.id}] ${key} 读取失败`, 'WARN', error);

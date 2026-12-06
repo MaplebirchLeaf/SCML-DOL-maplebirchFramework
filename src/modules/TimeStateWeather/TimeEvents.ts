@@ -80,6 +80,17 @@ export interface TimeTravelOptions {
   addSeconds?: number;
 }
 
+// prettier-ignore
+const unitEvents: Array<{ type: TimeEventType; unit: TimeUnit; exact?: keyof NonNullable<TimeData['exactPoints']> }> = [
+  { type: 'onYear' , unit: 'year' , exact: 'year' },
+  { type: 'onMonth', unit: 'month', exact: 'month' },
+  { type: 'onWeek' , unit: 'week' , exact: 'week' },
+  { type: 'onDay'  , unit: 'day'  , exact: 'day' },
+  { type: 'onHour' , unit: 'hour' , exact: 'hour' },
+  { type: 'onMin'  , unit: 'min'  , exact: 'min' },
+  { type: 'onSec'  , unit: 'sec' }
+];
+
 class TimeEvent extends Event {
   protected override readonly eventName = 'TimeEvent';
   private action?: (data: TimeData) => void;
@@ -392,17 +403,6 @@ export class TimeManager {
   }
 
   private triggerUnitEvents(eventData: TimeData): void {
-    // prettier-ignore
-    const unitEvents: Array<{ type: TimeEventType; unit: TimeUnit; exact?: keyof NonNullable<TimeData['exactPoints']> }> = [
-      { type: 'onYear' , unit: 'year' , exact: 'year' },
-      { type: 'onMonth', unit: 'month', exact: 'month' },
-      { type: 'onWeek' , unit: 'week' , exact: 'week' },
-      { type: 'onDay'  , unit: 'day'  , exact: 'day' },
-      { type: 'onHour' , unit: 'hour' , exact: 'hour' },
-      { type: 'onMin'  , unit: 'min'  , exact: 'min' },
-      { type: 'onSec'  , unit: 'sec' }
-    ];
-
     for (const item of unitEvents) {
       const hasElapsed = (eventData.changes?.[item.unit] || 0) > 0;
       const hasCrossed = item.exact ? !!eventData.exactPoints?.[item.exact] : false;

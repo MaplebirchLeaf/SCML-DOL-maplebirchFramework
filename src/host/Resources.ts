@@ -18,7 +18,8 @@ class Resources {
   public has(path: string): boolean | undefined {
     if (!path) return false;
     const key = this.normalize(path);
-    if (this.cache.has(key)) return this.cache.get(key) !== false;
+    const cached = this.cache.get(key);
+    if (cached !== undefined) return cached !== false;
     try {
       return this.manager.getHtmlTagSrcHook().checkImageExist(key);
     } catch (error) {

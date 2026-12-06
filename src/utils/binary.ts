@@ -29,9 +29,11 @@ function normalizeBase64(value: string): string {
 }
 
 export function bytesToBase64(bytes: Uint8Array): string {
-  let binary = '';
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary);
+  const chunks: string[] = [];
+  for (let offset = 0; offset < bytes.length; offset += 0x4000) {
+    chunks.push(String.fromCharCode(...bytes.subarray(offset, offset + 0x4000)));
+  }
+  return btoa(chunks.join(''));
 }
 
 export function base64ToBytes(value: string): Uint8Array {
