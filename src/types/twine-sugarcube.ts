@@ -1,26 +1,7 @@
+/// <reference types="twine-sugarcube" preserve="true" />
+/// <reference types="@scml/sc2-verlnir" preserve="true" />
+
 import type { Passage } from '@scml/types/sugarcube-2-ModLoader/SugarCube2';
-import type { BrowserAPI } from '@scml/sc2-verlnir/src/browser';
-import type { ConfigAPI } from '@scml/sc2-verlnir/src/config';
-import type { DebugBarAPI } from '@scml/sc2-verlnir/src/debugbar';
-import type { DialogAPI } from '@scml/sc2-verlnir/src/dialog';
-import type { EngineAPI } from '@scml/sc2-verlnir/src/engine';
-import type { FullscreenAPI } from '@scml/sc2-verlnir/src/fullscreen';
-import type { HasAPI } from '@scml/sc2-verlnir/src/has';
-import type { L10nAPI } from '@scml/sc2-verlnir/src/l10n';
-import type { MacroAPI } from '@scml/sc2-verlnir/src/macro';
-import type { PassageAPI, PassageConstructor } from '@scml/sc2-verlnir/src/passage';
-import type { SaveAPI as VerlnirSaveAPI } from '@scml/sc2-verlnir/src/save';
-import type { ScriptingAPI } from '@scml/sc2-verlnir/src/scripting';
-import type { SettingAPI } from '@scml/sc2-verlnir/src/setting';
-import type { SimpleAudioAPI } from '@scml/sc2-verlnir/src/simpleaudio';
-import type { SimpleStoreInstanceAPI } from '@scml/sc2-verlnir/src/simplestore';
-import type { StoryAPI } from '@scml/sc2-verlnir/src/story';
-import type { UIAPI } from '@scml/sc2-verlnir/src/ui';
-import type { UIBarAPI } from '@scml/sc2-verlnir/src/uibar';
-import type { UtilAPI } from '@scml/sc2-verlnir/src/util';
-import type { VersionInfo } from '@scml/sc2-verlnir/src/version';
-import type { VisibilityAPI } from '@scml/sc2-verlnir/src/visibility';
-import type { WikifierAPI as VerlnirWikifierAPI, WikifierStaticAPI, WikifierParserAPI, WikifierHelpersAPI } from '@scml/sc2-verlnir/src/wikifier';
 
 import type { BodywritingItem } from '../modules/DoL/Patches/Bodywriting';
 import type { FoodstuffItem } from '../modules/DoL/Patches/Foodstuff';
@@ -29,6 +10,13 @@ import type { FishData } from '../modules/DoL/Patches/Fishing';
 import type { AntiqueConfig } from '../modules/DoL/Patches/Antiques';
 import type { TraitCategory } from '../modules/DoL/Patches/Traits';
 import type { SugarCubeStoryVariables, SugarCubeTemporaryVariables } from 'twine-sugarcube/userdata';
+import type { OutputDestination, WikifierOptions } from 'twine-sugarcube/wiki';
+
+type Verlnir = Window['SugarCube'];
+type NativeSave = Verlnir['Save'];
+type NativeStory = Verlnir['Story'];
+type NativeWikifier = Verlnir['Wikifier'];
+type StoryPassage = ReturnType<NativeStory['get']>;
 
 declare module 'twine-sugarcube/userdata' {
   export interface SugarCubeSetupObject {
@@ -150,44 +138,32 @@ export interface DolStateAPI {
   play(...args: unknown[]): void;
 }
 
-export interface DolSaveAPI extends VerlnirSaveAPI {
+export interface DolSaveAPI extends NativeSave {
   serialize(metadata?: unknown): string;
   deserialize(saveStr: string): unknown;
 }
 
-export type WikifierAPI = VerlnirWikifierAPI & {
+export interface DolStoryAPI extends Omit<NativeStory, 'getAllRegular' | 'getAllScript' | 'getAllStylesheet' | 'getAllWidget' | 'lookup' | 'lookupWith'> {
+  getAllRegular(): Readonly<Record<string, StoryPassage>>;
+  getAllScript(): readonly StoryPassage[];
+  getAllStylesheet(): readonly StoryPassage[];
+  getAllWidget(): readonly StoryPassage[];
+  lookup(key: string, value: unknown, sortKey?: string): StoryPassage[];
+  lookupWith(predicate: (passage: StoryPassage) => boolean, sortKey?: string): StoryPassage[];
+}
+
+export interface WikifierAPI extends Pick<NativeWikifier, keyof NativeWikifier> {
+  new (destination: OutputDestination | Element | null, source: string, options?: Partial<WikifierOptions>): unknown;
   wikifyEval(text: string, passageObj?: { title: string }, passageTitle?: string): DocumentFragment;
-};
+}
 
-export type SugarCubeUtilAPI = UtilAPI;
+export type SugarCubeUtilAPI = Verlnir['Util'];
 
-export interface TwineSugarCube {
-  Browser: BrowserAPI;
-  Config: ConfigAPI;
-  Dialog: DialogAPI;
-  Engine: EngineAPI;
-  Fullscreen: FullscreenAPI;
-  Has: HasAPI;
-  L10n: L10nAPI;
-  Macro: MacroAPI;
-  Passage: PassageConstructor;
+export interface TwineSugarCube extends Omit<Verlnir, 'Save' | 'State' | 'Story' | 'Wikifier'> {
   Save: DolSaveAPI;
-  Scripting: ScriptingAPI;
-  Setting: SettingAPI;
-  SimpleAudio: SimpleAudioAPI;
   State: DolStateAPI;
-  Story: StoryAPI;
-  UI: UIAPI;
-  UIBar: UIBarAPI;
-  DebugBar: DebugBarAPI;
-  Util: SugarCubeUtilAPI;
-  Visibility: VisibilityAPI;
+  Story: DolStoryAPI;
   Wikifier: WikifierAPI;
-  session: SimpleStoreInstanceAPI | null;
-  settings: Record<string, unknown>;
-  setup: Record<string, unknown>;
-  storage: SimpleStoreInstanceAPI | null;
-  version: VersionInfo;
 }
 
 declare global {
