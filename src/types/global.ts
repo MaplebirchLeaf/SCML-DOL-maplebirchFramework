@@ -1,4 +1,3 @@
-import type { LinksAPI } from '@scml/sc2-verlnir/src/links';
 import { SC2DataManager } from '@scml/types/sugarcube-2-ModLoader/SC2DataManager';
 import { GameOriginalImagePack } from '@scml/types/GameOriginalImagePackMod/GameOriginalImagePack';
 import { BeautySelectorAddon } from '@scml/types/AddonMod_BeautySelector/BeautySelectorAddon';
@@ -75,7 +74,6 @@ declare global {
 
   const lanSwitch: typeof _languageSwitch;
 
-  const Links: LinksAPI;
   const StartConfig: { version: string };
   const statChange: { minPain(): number };
 
