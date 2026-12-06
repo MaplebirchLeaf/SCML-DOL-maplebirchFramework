@@ -70,56 +70,36 @@ class Playlist {
   }
 
   public next(): Track | null {
-    if (this.tracks.length === 0) return null;
-    if (this.playMode === PlayMode.LOOP_ONE) {
-      if (this.currentIndex < 0) this.currentIndex = 0;
-      return this.tracks[this.currentIndex] || null;
-    }
-    if (this.playMode === PlayMode.SHUFFLE) {
-      if (this.shuffleOrder.length !== this.tracks.length) this.shuffle();
-      this.shuffleIndex++;
-      if (this.shuffleIndex >= this.shuffleOrder.length) {
-        this.shuffle();
-        this.shuffleIndex = 0;
-      }
-      this.currentIndex = this.shuffleOrder[this.shuffleIndex];
-      return this.tracks[this.currentIndex] || null;
-    }
-
-    this.currentIndex++;
-    if (this.currentIndex >= this.tracks.length) {
-      if (this.playMode === PlayMode.LOOP_ALL) {
-        this.currentIndex = 0;
-      } else {
-        this.currentIndex = this.tracks.length - 1;
-        return null;
-      }
-    }
-    return this.tracks[this.currentIndex] || null;
+    return this.move(1);
   }
 
   public previous(): Track | null {
-    if (this.tracks.length === 0) return null;
+    return this.move(-1);
+  }
+
+  private move(direction: 1 | -1): Track | null {
+    const length = this.tracks.length;
+    if (!length) return null;
     if (this.playMode === PlayMode.LOOP_ONE) {
-      if (this.currentIndex < 0) this.currentIndex = 0;
-      return this.tracks[this.currentIndex] || null;
-    }
-    if (this.playMode === PlayMode.SHUFFLE) {
-      if (this.shuffleIndex <= 0) return null;
-      this.shuffleIndex--;
+      this.currentIndex = Math.max(0, this.currentIndex);
+    } else if (this.playMode === PlayMode.SHUFFLE) {
+      if (direction < 0 && this.shuffleIndex <= 0) return null;
+      if (direction > 0 && (this.shuffleOrder.length !== length || this.shuffleIndex + 1 >= length)) this.shuffle();
+      this.shuffleIndex += direction;
       this.currentIndex = this.shuffleOrder[this.shuffleIndex];
-      return this.tracks[this.currentIndex] || null;
-    }
-    this.currentIndex--;
-    if (this.currentIndex < 0) {
-      if (this.playMode === PlayMode.LOOP_ALL) {
-        this.currentIndex = this.tracks.length - 1;
+    } else {
+      const next = this.currentIndex + direction;
+      if (next < 0 || next >= length) {
+        if (this.playMode !== PlayMode.LOOP_ALL) {
+          this.currentIndex = direction > 0 ? length - 1 : 0;
+          return null;
+        }
+        this.currentIndex = direction > 0 ? 0 : length - 1;
       } else {
-        this.currentIndex = 0;
-        return null;
+        this.currentIndex = next;
       }
     }
-    return this.tracks[this.currentIndex] || null;
+    return this.tracks[this.currentIndex] ?? null;
   }
 
   public get length(): number {

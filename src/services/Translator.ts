@@ -1,7 +1,7 @@
 // ./src/services/Translator.ts
 
 import { Languages, Translations, type LanguageCode } from '../constants';
-import jsyaml from 'js-yaml';
+import { dataParser } from '../utils/data';
 import type ModLoader from '../host/ModLoader';
 import Catalog from '../infra/Catalog';
 import Diagnostics from '../infra/Diagnostics';
@@ -490,7 +490,7 @@ export class Translator extends Catalog<string, Translation> {
   }
 
   private parseTranslations(content: string, path: string): Record<string, string> {
-    const raw: unknown = path.endsWith('.json') ? JSON.parse(content) : path.endsWith('.yml') || path.endsWith('.yaml') ? jsyaml.load(content) : null;
+    const raw = dataParser(path)?.(content);
     if (!raw || typeof raw !== 'object') throw new Error(`翻译文件内容无效: ${path}`);
     const result: Record<string, string> = {};
     for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {

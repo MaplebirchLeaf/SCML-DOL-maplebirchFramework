@@ -27,11 +27,10 @@ class Pills {
   }
 
   public apply(): void {
-    const pills = dol.setup.pills;
-    if (!Array.isArray(pills)) return;
+    const pills: { name: string; type: string }[] = dol.setup.pills;
     for (const [name, config] of Object.entries(pillsData)) {
-      const existing = pills.find(item => item.name === name);
-      if (existing && existing.type !== 'maplebirch pill') throw new Error(`Pill name already exists: ${name}`);
+      const index = pills.findIndex(item => item.name === name);
+      if (index >= 0 && pills[index].type !== 'maplebirch pill') throw new Error(`Pill name already exists: ${name}`);
       const item = {
         name,
         get cn_name() {
@@ -58,7 +57,7 @@ class Pills {
         display_condition: () => (config.owned() > 0 ? 1 : 0),
         take_condition: () => (config.owned() > 0 && config.canTake() ? 1 : 0)
       };
-      if (existing) pills[pills.indexOf(existing)] = item;
+      if (index >= 0) pills[index] = item;
       else pills.push(item);
     }
     if (this.installed || !Object.keys(pillsData).length) return;

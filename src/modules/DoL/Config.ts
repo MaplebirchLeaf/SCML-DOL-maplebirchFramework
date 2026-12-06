@@ -1,4 +1,4 @@
-import jsyaml from 'js-yaml';
+import { dataParser } from '../../utils/data';
 import Diagnostics from '../../infra/Diagnostics';
 import { isKey, isRecord } from './Patches/config';
 import { compileBooleanExpression } from '../../utils/condition';
@@ -86,7 +86,7 @@ class Config {
       locations: (name, source) => {
         if (!isRecord(source)) throw new Error('locations 配置必须为对象');
         for (const [location, weights] of Object.entries(source)) {
-          if (!isRecord(weights) || !Object.values(weights).every(weight => typeof weight === 'number') || !fishing.configure(location as FishingLocation, weights as Record<string, number>)) {
+          if (!fishing.configure(location as FishingLocation, weights as Record<string, number>)) {
             this.core.log(`${name} 的钓点配置无效: ${location}`, 'WARN');
           }
         }
@@ -131,7 +131,7 @@ class Config {
   }
 
   private async read(task: BootTask, source: unknown, inlineStrings: boolean): Promise<unknown[]> {
-    const fileArray = Array.isArray(source) && source.length > 0 && source.every(value => typeof value === 'string' && (!inlineStrings || /\.(?:json|ya?ml)$/i.test(value)));
+    const fileArray = Array.isArray(source) && source.length > 0 && source.every(value => typeof value === 'string' && (!inlineStrings || dataParser(value)));
     if (typeof source !== 'string' && !fileArray) return [source];
     const paths = typeof source === 'string' ? [source] : (source as string[]);
     const result: unknown[] = [];
@@ -144,9 +144,8 @@ class Config {
         continue;
       }
       try {
-        const content = await file.async('string');
-        if (/\.json$/i.test(filePath)) result.push(JSON.parse(content));
-        else if (/\.ya?ml$/i.test(filePath)) result.push(jsyaml.load(content));
+        const parse = dataParser(filePath);
+        if (parse) result.push(parse(await file.async('string')));
         else this.core.log(`不支持的配置文件类型: ${filePath}`, 'WARN');
       } catch (error) {
         this.core.log(`解析配置文件失败: ${filePath} (${task.modName}) - ${Diagnostics.message(error)}`, 'ERROR');

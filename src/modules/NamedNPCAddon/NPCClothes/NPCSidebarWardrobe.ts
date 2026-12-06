@@ -1,6 +1,8 @@
 // ./src/modules/NamedNPCAddon/NPCClothes/NPCSidebarWardrobe.ts
 
 import jsyaml from 'js-yaml';
+import { dataParser } from '../../../utils/data';
+import { isRecord } from '../../../utils/object';
 import Diagnostics from '../../../infra/Diagnostics';
 import builtinWardrobe from '../../../assets/npc-clothes.yaml?raw';
 import { evaluate, type Condition } from './Condition';
@@ -84,7 +86,7 @@ class NPCSidebarWardrobe {
   public init(): void {
     try {
       const data = jsyaml.load(builtinWardrobe);
-      if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('无法解析内置衣柜配置');
+      if (!isRecord(data)) throw new Error('无法解析内置衣柜配置');
       this.add(data as Record<string, WardrobeItem>);
     } catch (e) {
       this.manager.log(`NPCSidebarWardrobe 初始化失败: ${Diagnostics.message(e)}`, 'ERROR');
@@ -97,16 +99,10 @@ class NPCSidebarWardrobe {
       if (!modZip) throw new Error(`未找到模组: ${modName}`);
       const file = modZip.zip.file(filePath);
       if (!file) throw new Error(`未找到文件: ${filePath}`);
-      const content = await file.async('string');
-      let data: unknown;
-      if (filePath.endsWith('.json')) {
-        data = JSON.parse(content);
-      } else if (filePath.endsWith('.yml') || filePath.endsWith('.yaml')) {
-        data = jsyaml.load(content);
-      } else {
-        throw new Error(`不支持的文件格式: ${filePath}`);
-      }
-      if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('无法解析衣柜配置');
+      const parse = dataParser(filePath);
+      if (!parse) throw new Error(`不支持的文件格式: ${filePath}`);
+      const data = parse(await file.async('string'));
+      if (!isRecord(data)) throw new Error('无法解析衣柜配置');
       this.add(data as Record<string, WardrobeItem>);
     } catch (e) {
       this.manager.log(`加载侧边栏衣柜配置失败: ${Diagnostics.message(e)}`, 'ERROR');

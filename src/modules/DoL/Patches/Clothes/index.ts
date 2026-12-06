@@ -3,7 +3,7 @@ import type ToolCollection from '../../../ToolCollection';
 import { clone } from '../../../../utils/object';
 import dol from '../../../../host/DoL';
 import { compileBooleanExpression } from '../../../../utils/condition';
-import { isKey, isRecord, isText, type PatchText } from '../config';
+import { isKey, isKeyList, isRecord, isText, type PatchText } from '../config';
 import Manifest from './Manifest';
 
 type Condition = string | (() => boolean);
@@ -66,9 +66,8 @@ class ClothesAddon {
       !isText(data.text) ||
       !isKey(data.icon) ||
       !isCondition(data.requirements) ||
-      !Array.isArray(data.shop) ||
+      !isKeyList(data.shop) ||
       !data.shop.length ||
-      !data.shop.every(isKey) ||
       !Array.isArray(data.pieces) ||
       !data.pieces.length ||
       !data.pieces.every(piece => isKey(piece) || (isRecord(piece) && isKey(piece.name) && isKey(piece.slot))) ||
