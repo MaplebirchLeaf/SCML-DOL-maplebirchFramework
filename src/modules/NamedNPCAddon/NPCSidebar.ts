@@ -308,8 +308,10 @@ function setup_basic_data(options: NPCSidebarOptions, name: string) {
 
   nnpc.skin_type = nnpc.name === 'Ivory Wraith' ? 'wraith' : (npcsidebar.skin_type ?? 'light');
   nnpc.freckles = !!npcsidebar.freckles;
-  nnpc.facestyle = npcsidebar.facestyle ?? 'default';
-  nnpc.facevariant = npcsidebar.facevariant ?? 'default';
+  const styles = Object.values(dol.setup.faceStyleOptions ?? {});
+  nnpc.facestyle = styles.includes(npcsidebar.facestyle) ? npcsidebar.facestyle : 'default';
+  const variants = Object.values(dol.setup.faceVariantOptions?.[nnpc.facestyle] ?? {});
+  nnpc.facevariant = variants.includes(npcsidebar.facevariant) ? npcsidebar.facevariant : 'default';
   nnpc.ears_position = npcsidebar.ears ?? 'back';
   nnpc.close_up_mask = maplebirch.char.mask(npcsidebar.mask, npcsidebar.rotation);
 

@@ -251,7 +251,7 @@ class Character {
       if (faceIndex < 0) continue;
       const imagePath = normalized.slice(faceIndex);
       const [style, variant, file] = imagePath.slice('img/face/'.length).split('/');
-      if (!style || !variant || style === 'masks') continue;
+      if (!style || !variant || style === 'masks' || variant === 'blush' || variant === 'blush-freckles') continue;
       add(style);
       if (file && (style !== 'default' || !['aloof', 'catty', 'default', 'foxy', 'gloomy', 'sweet'].includes(variant))) add(style, variant);
     }

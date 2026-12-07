@@ -21,7 +21,7 @@ img/face/
 - `<style>`: a style such as `my-style` or `default`
 - `<variant>`: a variant / demeanour such as `default` or `sweet`
 
-After mod loading, the framework iterates every installed mod, scanning `img/face/<style>/<variant>/<image>.png` and `img/face/<style>/<image>.png` paths, and builds the style and variant options on `:storyready` and language changes. The `img/face/masks/` folder is skipped; built-in variants of the `default` style (`aloof`, `catty`, `default`, `foxy`, `gloomy`, `sweet`) are not re-added as variant options.
+After mod loading, the framework iterates every installed mod, scanning `img/face/<style>/<variant>/<image>.png` and `img/face/<style>/<image>.png` paths, and builds the style and variant options on `:storyready` and language changes. The scan skips `img/face/masks/` and the `blush/` and `blush-freckles/` overlay folders in each style. Built-in variants of the `default` style (`aloof`, `catty`, `default`, `foxy`, `gloomy`, `sweet`) are not re-added as variant options.
 
 NPC sidebar face layers render via `img/face/<facestyle>/<facevariant>/<image>.png` (or `img/face/<facestyle>/<image>.png`).
 

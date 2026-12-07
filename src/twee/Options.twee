@@ -157,8 +157,8 @@
       <label><<checkbox '$options.maplebirch.npcsidebar.freckles' false true autocheck>><<lanSwitch 'Enable Freckles' '启用雀斑'>></label><br>
       <<switch $options.maplebirch.npcsidebar.ears>><<case 'front'>><<set $_npcsidebar_ears to lanSwitch('Position hair in front of ears','置头发于耳朵前')>><<set $_npcsidebar_ears_position to 'back'>><<default>><<set $_npcsidebar_ears to lanSwitch('Tuck hair behind ears','置头发于耳朵后')>><<set $_npcsidebar_ears_position to 'front'>><</switch>>
       <span class='gold'><<lanSwitch 'Ears Position: ' '耳朵位置：'>></span><<lanLink $_npcsidebar_ears 'class:teal'>><<set $options.maplebirch.npcsidebar.ears to $_npcsidebar_ears_position>><<updatesidebarimg>><<replace #customOverlayContent>><<maplebirchOptions>><</replace>><</lanLink>><br>
-      <span class='gold'><<lanSwitch 'Face Style: ' '脸部类型：'>></span><label><<lanListbox '$options.maplebirch.npcsidebar.facestyle'>><<optionsfrom setup.faceStyleOptions>><</lanListbox>></label><br>
-      <span class='gold'><<lanSwitch 'Face Demeanour: ' '脸部仪态：'>></span><label><<lanListbox '$options.maplebirch.npcsidebar.facevariant'>><<optionsfrom setup.faceVariantOptions[$options.maplebirch.npcsidebar.facestyle]>><</lanListbox>></label><br>
+      <span class='gold'><<lanSwitch 'Face Style: ' '脸部类型：'>></span><label><<lanListbox '$options.maplebirch.npcsidebar.facestyle' autoselect>><<optionsfrom setup.faceStyleOptions>><</lanListbox>></label><br>
+      <span class='gold'><<lanSwitch 'Face Demeanour: ' '脸部仪态：'>></span><label><<lanListbox '$options.maplebirch.npcsidebar.facevariant' autoselect>><<optionsfrom setup.faceVariantOptions[$options.maplebirch.npcsidebar.facestyle]>><</lanListbox>></label><br>
       <span class='gold'><<lanSwitch 'Skin Tone: ' '皮肤色调：'>></span><<set _npcsidebar_skin_tone to ''>>
       <<radiobuttonsfrom '_npcsidebar_skin_tone' '[Neutral,中性]|r[Warm,暖色]|g[Golden,金色]|y[Olive,橄榄色]|b[Cool,冷色]'>><<set $options.maplebirch.npcsidebar.skin_type to _npcsidebar_skin_tone + _npcsidebar_skin_shade>><</radiobuttonsfrom>><br>
       <span class='gold'><<lanSwitch 'Skin Shade: ' '肤色明暗：'>></span><<set _npcsidebar_skin_shade to 'light'>>
