@@ -1,3 +1,11 @@
+##### (v.5.6.7更新日志):
+
+- 修复红晕图层被列为脸部仪态的问题。重新打开 NPC 侧栏设置时，保留已选的脸部类型和仪态。
+
+**English**
+
+- Fix blush overlays appearing as face demeanours, and preserve face style and demeanour selections when reopening NPC sidebar settings.
+
 ##### (v.5.6.6更新日志):
 
 - 优化了一些内容。
