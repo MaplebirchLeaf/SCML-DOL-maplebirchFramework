@@ -226,7 +226,7 @@ class NPCSidebarWardrobe {
 
   public worn(npcName: string): WardrobeItem {
     const profile = this.profile(npcName);
-    const location = this.manager.Schedule.location[npcName] ?? '';
+    const location = this.manager.Schedule.schedules.get(npcName)?.location ?? '';
     const selected = this.select(profile, location);
     if (selected !== profile.active) {
       profile.active = selected;

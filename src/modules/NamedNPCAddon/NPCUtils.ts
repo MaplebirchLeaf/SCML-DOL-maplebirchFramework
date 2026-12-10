@@ -100,7 +100,7 @@ function setupNPCData(manager: NPCManager) {
       enumerable: true
     });
     Object.defineProperty(dol.variables.maplebirch.npc[name], 'location', {
-      get: () => manager.Schedule.location[npcName],
+      get: () => manager.Schedule.schedules.get(npcName)?.location,
       set: () => maplebirch.npc.log(`警告：禁止直接设置 NPC ${npcName} 的位置，请通过日程系统管理`),
       configurable: true,
       enumerable: true
