@@ -4,11 +4,15 @@
   <<set $_mod_transforms to Object.keys(V.maplebirch?.transformation || {}).filter(name => V.maplebirch.transformation[name].level > 0)>>
   <<for $_mod_transformation range $_mod_transforms>>
     <<set $_config to maplebirch.char.transformation.config.get($_mod_transformation)>>
-    <<set $_parts to Object.keys($transformationParts[$_mod_transformation] || {}).filter(part => $transformationParts[$_mod_transformation][part] !== 'disabled')>>
+    <<set $_parts to $_config?.parts?.filter(part => {
+      const style = $transformationParts[$_mod_transformation]?.[part.name];
+      return $maplebirch.transformation[$_mod_transformation].level >= part.tfRequired && style && style !== 'disabled';
+    }) ?? []>>
+    <<if $_parts.length is 0>><<continue>><</if>>
     <div class='settingsToggleItem'>
       <<if $_config.icon>><<= $_config.icon>><</if>>
       <span class='gold bold'><<lanSwitch 'Mods: ' '模组：'>><<= maplebirch.t($_mod_transformation).convert('title')>></span>
-      <<for $_part_name range $_parts>><<maplebirchTransformationPartSelect $_mod_transformation $_part_name>><</for>>
+      <<for $_part range $_parts>><<maplebirchTransformationPartSelect $_mod_transformation $_part.name>><</for>>
     </div>
   <</for>>
   <<maplebirchChimeraMirror>>
