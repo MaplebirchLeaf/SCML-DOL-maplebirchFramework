@@ -126,6 +126,15 @@ class Variables {
     this.tool = this.core.tool;
     this.options = new Options();
     this.core.once(':storyready', () => this.check());
+    this.tool.wrap(
+      'gameStartOnly',
+      next => {
+        const result = next();
+        this.check();
+        return result;
+      },
+      'storyready'
+    );
     this.core.on(':rest-options', () => this.check());
   }
 
