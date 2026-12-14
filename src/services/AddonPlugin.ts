@@ -4,7 +4,7 @@ import type { JSZipLikeReadOnlyInterface } from '@scml/types/sugarcube-2-ModLoad
 import type { ModZipReader } from '@scml/types/sugarcube-2-ModLoader/ModZipReader';
 import type { SC2DataManager } from '@scml/types/sugarcube-2-ModLoader/SC2DataManager';
 import type { ModUtils } from '@scml/types/sugarcube-2-ModLoader/Utils';
-import MaplebrichStyles from '@/styles/MaplebrichStyles.css?raw';
+import styles from '@/styles/Framework.css?raw';
 import type { default as ModLoader, Replacement } from '../host/ModLoader';
 import type Resources from '../host/Resources';
 import type SugarCube from '../host/SugarCube';
@@ -53,7 +53,8 @@ export class AddonPlugin extends Hooks<[BootTask], void> {
   public readonly jsFiles: FileItem[];
   public readonly moduleFiles: FileItem[];
   private readonly disabledMods = new Set<string>();
-  public readonly blockedPassages = new Set(['Start']);
+  public readonly styles = [styles];
+  public readonly blockedPassages = new Set<string>();
   public readonly excludedMods = new Set<string>();
   public readonly bindings: (keyof SugarCube['scope'])[] = [];
   public readonly constants: (keyof SugarCube['scope'])[] = [];
@@ -193,7 +194,7 @@ export class AddonPlugin extends Hooks<[BootTask], void> {
         void maplebirch.trigger(':sugarcube');
       })(window.maplebirch);`
     );
-    this.modloader!.defineTwineAsset('style', 'maplebirch-styles.css', MaplebrichStyles);
+    this.modloader!.defineTwineAsset('style', 'maplebirch-styles.css', this.styles.join('\n'));
   }
 
   public async afterPatchModToGame(): Promise<void> {

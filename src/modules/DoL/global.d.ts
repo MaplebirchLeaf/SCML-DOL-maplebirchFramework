@@ -1,19 +1,19 @@
 import type { GameOriginalImagePack } from '@scml/types/GameOriginalImagePackMod/GameOriginalImagePack';
 import type { BeautySelectorAddon } from '@scml/types/AddonMod_BeautySelector/BeautySelectorAddon';
 import type { ImgLoaderHooker } from '@scml/types/Hook_ImgLoader/ImgLoaderHooker';
-import type { _languageSwitch } from '../../macros';
+import type { _languageSwitch } from './Macros/lanSwitch';
 import type ImageLoader from './ImageLoader';
-import type { ActionType, ActionValue } from '../Combat/Actions';
-import type { TimeConstants as FrameworkTimeConstants } from '../TimeStateWeather/DateTime';
+import type { ActionType, ActionValue } from './Combat/Actions';
+import type { TimeConstants as FrameworkTimeConstants } from './Dynamic/DateTime';
 import type { SaveDatabase, SaveCompression, SaveDetails, SaveState } from '../../services/CloudSave';
-import type { ChildRecord, PregnancyOrifice, PregnancyRecord } from '../../types/DoL';
-import type { TimeData } from '../TimeStateWeather/TimeEvents';
-import type { NPCBase, NamedNPC, MemoryKey, MemoryEntry } from '../NPC';
-import type { VariableSource } from '../Variables';
+import type { ChildRecord, PregnancyOrifice, PregnancyRecord } from './Story';
+import type { TimeData } from './Dynamic/TimeEvents';
+import type { NPCBase, NamedNPC, MemoryKey, MemoryEntry } from './NPC';
+import type { VariableSource } from './Variables';
 import type { SugarCubeStoryVariables, SugarCubeTemporaryVariables } from 'twine-sugarcube/userdata';
 import type { CoreModules } from './index';
 
-export type * from '../../types/DoL';
+export type * from './Story';
 
 declare global {
   interface MaplebirchExtensions extends CoreModules {}

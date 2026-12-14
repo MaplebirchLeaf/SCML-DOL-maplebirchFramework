@@ -64,9 +64,6 @@
       "en": "Maplebirch Frameworks",
       "cn": "秋枫白桦框架"
     },
-    "alias": [
-      "Simple Frameworks"
-    ],
     "dependenceInfo": [
       {
         "modName": "ModLoader",
@@ -83,22 +80,6 @@
       {
         "modName": "ConflictChecker",
         "version": ">=1.0.0"
-      },
-      {
-        "modName": "BeautySelectorAddon",
-        "version": ">=2.0.0"
-      },
-      {
-        "modName": "ReplacePatcher",
-        "version": ">=1.0.0"
-      },
-      {
-        "modName": "TweeReplacer",
-        "version": ">=1.0.0"
-      },
-      {
-        "modName": "GameVersion",
-        "version": ">=0.5.14.0"
       }
     ]
   }

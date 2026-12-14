@@ -1,33 +1,33 @@
 import maplebirch from '../../core';
 import DoLDynamic from './Dynamic';
 import { StateManager } from '../State';
-import { TimeManager } from '../TimeStateWeather/TimeEvents';
-import { WeatherManager } from '../TimeStateWeather/WeatherEvents';
+import { TimeManager } from './Dynamic/TimeEvents';
+import { WeatherManager } from './Dynamic/WeatherEvents';
 import DoLToolCollection from './ToolCollection';
 import Audio from '../Audio';
-import Variables from '../Variables';
-import Character from '../Character';
-import NPCManager from '../NPC';
-import Combat from '../Combat';
+import Variables from './Variables';
+import Character from './Character';
+import NPCManager from './NPC';
+import Combat from './Combat';
 import DoLIntegration from './Integration';
-import ImagePacks from '../../compat/ImagePacks';
-import DoLP from '../../compat/DoLP';
-import DoLX from '../../compat/DoLX';
-import NewWorld from '../../compat/NewWorld';
-import '../../compat/SimpleFrameworks';
+import ImagePacks from './compat/ImagePacks';
+import DoLP from './compat/DoLP';
+import DoLX from './compat/DoLX';
+import NewWorld from './compat/NewWorld';
+import './compat/SimpleFrameworks';
 
 // 通用模块由 main.ts 公开。游戏模块各自汇总配置和回调类型。
-export { default as dol, DoL, type DoLHost, type DoLGlobalScope } from '../../host/DoL';
+export { default as dol, DoL, type DoLHost, type DoLGlobalScope } from './Host';
 export { DoLDynamic, DoLToolCollection, Variables, Character, NPCManager, Combat };
 export { default as ImageLoader } from './ImageLoader';
 export { DoLX, NewWorld, DoLP };
 
 export type * from './Dynamic';
 export type * from './ToolCollection';
-export type * from '../Variables';
-export type * from '../Character';
-export type * from '../NPC';
-export type * from '../Combat';
+export type * from './Variables';
+export type * from './Character';
+export type * from './NPC';
+export type * from './Combat';
 export type * from './global';
 
 export interface CoreModules {

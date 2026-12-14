@@ -13,8 +13,8 @@ import type { FeatBoostConfig } from './Patches/FeatBoosts';
 import type { FoodstuffConfig } from './Patches/Foodstuff';
 import type { AntiqueConfig } from './Patches/Antiques';
 import type { FishConfig, FishingLocation } from './Patches/Fishing';
-import type { OutfitConfig } from '../CharacterAddon/Clothes';
-import type { SlotConfig } from '../CharacterAddon/Clothes/Slots';
+import type { OutfitConfig } from './Character/Clothes';
+import type { SlotConfig } from './Character/Clothes/Slots';
 
 type ConfigFileSource = string | string[];
 

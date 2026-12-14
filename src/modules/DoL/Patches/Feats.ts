@@ -1,5 +1,5 @@
 import maplebirch from '../../../core';
-import dol from '../../../host/DoL';
+import dol from '../Host';
 import { clone } from '../../../utils/object';
 import { isKey, isKeyList, isRecord, isText, type LocalizedText } from '../../../utils/config';
 

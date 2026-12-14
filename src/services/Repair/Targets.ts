@@ -59,12 +59,12 @@ export class RepairTargets {
   }
 
   public static tweeReplacer(host: ModLoader): TweeReplacer | undefined {
-    const patcher = (host.modUtils.getMod('TweeReplacer') as ModInfo | undefined)?.modRef as TweeReplacer | undefined;
+    const patcher = host.modLoader.getModCacheMapWithAlias().get('TweeReplacer')?.mod.modRef as TweeReplacer | undefined;
     if (patcher?.info instanceof Map && typeof patcher.do_patch === 'function') return patcher;
   }
 
   private static replaceAddon(host: ModLoader): ReplaceAddon | undefined {
-    const patcher = (host.modUtils.getMod('ReplacePatcher') as ModInfo | undefined)?.modRef as ReplaceAddon | undefined;
+    const patcher = host.modLoader.getModCacheMapWithAlias().get('ReplacePatcher')?.mod.modRef as ReplaceAddon | undefined;
     if (patcher?.info instanceof Map && typeof patcher.do_patch === 'function' && typeof patcher.checkParams === 'function') return patcher;
   }
 

@@ -1,8 +1,9 @@
 import type { MaplebirchCore } from '../../core';
-import { _languageSwitch, Overlay } from '../../macros';
-import Macros from '../../macros/macros';
-import ModI18N from '../../compat/ModI18N';
-import dol from '../../host/DoL';
+import { _languageSwitch } from './Macros/lanSwitch';
+import Overlay from './Macros/maplebirchReplace';
+import Widgets from './Macros/Widgets';
+import ModI18N from './compat/ModI18N';
+import dol from './Host';
 import ToolCollection from '../ToolCollection';
 import DoLConsole from './Console';
 import DoLMacros from './Macros';
@@ -20,14 +21,14 @@ class DoLToolCollection extends ToolCollection {
   declare public readonly macro: DoLMacros;
   declare public readonly patch: Patches;
 
-  private readonly macros: Macros;
+  private readonly widgets: Widgets;
   private readonly options: Options;
   private readonly modI18N: ModI18N;
 
   public constructor(core: MaplebirchCore) {
     super(core, { zones, console: DoLConsole, macro: DoLMacros, label: (...args) => _languageSwitch(...args) });
     this.inject({ specialWidget, defaultData, locationPassage, widgetPassage });
-    this.macros = new Macros(core);
+    this.widgets = new Widgets(core);
     this.options = new Options(core);
     this.modI18N = new ModI18N(core.services.translator, core.host.modLoader);
     DoLPatches.install(this);
@@ -36,13 +37,13 @@ class DoLToolCollection extends ToolCollection {
   }
 
   public preInit(): void {
-    this.macros.define();
-    this.macros.notice();
+    this.widgets.define();
+    this.widgets.notice();
     this.onInit(() => this.patch.apply('init'));
     window.lanSwitch = Object.freeze(_languageSwitch);
     this.onInit(() => {
       dol.setup.maplebirch ??= {};
-      this.macros.install();
+      this.widgets.install();
       dol.setup.maplebirch.hint = new TextStore();
       dol.setup.maplebirch.content = new TextStore();
     });

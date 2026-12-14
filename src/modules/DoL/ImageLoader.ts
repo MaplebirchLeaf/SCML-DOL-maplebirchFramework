@@ -1,5 +1,5 @@
 import maplebirch from '../../core';
-import dol from '../../host/DoL';
+import dol from './Host';
 
 class ImageLoader {
   private static refreshTimer: ReturnType<typeof setTimeout> | null = null;

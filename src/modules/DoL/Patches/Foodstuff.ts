@@ -1,5 +1,5 @@
 import { isKey, isRecord } from '../../../utils/config';
-import dol from '../../../host/DoL';
+import dol from '../Host';
 import { clone } from '../../../utils/object';
 
 type FoodstuffSeason = 'spring' | 'summer' | 'autumn' | 'winter';

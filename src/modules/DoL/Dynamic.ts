@@ -1,10 +1,10 @@
 import BaseDynamic from '../Dynamic';
 import type { StateManager } from '../State';
-import type { TimeManager } from '../TimeStateWeather/TimeEvents';
-import type { WeatherManager } from '../TimeStateWeather/WeatherEvents';
+import type { TimeManager } from './Dynamic/TimeEvents';
+import type { WeatherManager } from './Dynamic/WeatherEvents';
 
-export type { TimeData, TimeEventType, TimeEventOptions, TimeTravelOptions } from '../TimeStateWeather/TimeEvents';
-export type { WeatherEventOptions, WeatherTypeConfig, WeatherException } from '../TimeStateWeather/WeatherEvents';
+export type { TimeData, TimeEventType, TimeEventOptions, TimeTravelOptions } from './Dynamic/TimeEvents';
+export type { WeatherEventOptions, WeatherTypeConfig, WeatherException } from './Dynamic/WeatherEvents';
 
 type DynamicTask = (...args: any[]) => any;
 

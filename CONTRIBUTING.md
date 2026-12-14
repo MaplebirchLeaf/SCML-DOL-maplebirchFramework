@@ -2,7 +2,7 @@
 
 改框架时，先想一件事。**把 DoL 换成另一个 SugarCube 故事，这段代码还成立吗？** 监听段落显示、保存模组设置可以复用。查询具名 NPC、注入服装和读取原版天气，需要由游戏接入层提供。
 
-[架构图](#框架如何组装) · [导出与声明](#公开接口放在哪里) · [新增模块](#给另一个故事接入笔记模块) · [事件与时机](#选择事件与时机) · [验证与提交](#验证与提交)
+[架构图](#框架如何组装) · [导出与声明](#公开接口放在哪里) · [移植到其他故事](#移植到其他-sugarcube-故事) · [新增模块](#给另一个故事接入笔记模块) · [事件与时机](#选择事件与时机) · [验证与提交](#验证与提交)
 
 > [!TIP]
 > 如果你想给 DoL 写模组，从[中文制作指南](docs/CN/README.md)或 [English guide](docs/EN/README.md) 开始。本文讲的是修改框架源码、接入游戏和维护类型包。
@@ -54,14 +54,17 @@ flowchart TB
 
 ### 从一个改动找到文件
 
+下表中的 `DoL/` 指 `src/modules/DoL/`。一项业务用同名文件和目录组织，入口文件负责公开接口，目录收纳实现。比如 `DoL/NPC.ts` 汇总人物接口，`DoL/NPC/` 负责记忆、日程和场景人物。
+
 | 想做的事                        | 先读这里                                                                                                                                                 | 重点检查                                         |
 | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| 改变模块加载顺序                | [DoL 入口](src/modules/DoL/index.ts) → [Modules](src/services/Modules.ts)                                                                                | 声明依赖、检查循环和禁用后的连带影响             |
-| 增加原版宏的前后处理            | [宏工具](src/modules/Frameworks/macros.ts) → [DoL 宏扩展](src/modules/DoL/Macros.ts)                                                                     | 宏何时定义，回调是否保留原来的上下文和返回值     |
-| 修改 NPC 的记忆、日程或场景注入 | [NPC](src/modules/NPC.ts) → [Memory](src/modules/NPC/Memory.ts)、[Schedule](src/modules/NPC/Schedule.ts)、[Roster](src/modules/NPC/Roster.ts)            | 新开局、同一事件再次触发、读档后第一次查询       |
-| 给角色加衣物或画布处理          | [Character](src/modules/Character.ts) → [Clothes](src/modules/CharacterAddon/Clothes.ts)                                                                 | 配置读取、渲染时机和图层排序                     |
+| 改变模块加载顺序                | `DoL/index.ts` → [Modules](src/services/Modules.ts)                                                                                                      | 声明依赖、检查循环和禁用后的连带影响             |
+| 增加原版宏的前后处理            | [宏工具](src/modules/Frameworks/macros.ts) → `DoL/Macros.ts`                                                                                             | 宏何时定义，回调是否保留原来的上下文和返回值     |
+| 修改 NPC 的记忆、日程或场景注入 | `DoL/NPC.ts` → `DoL/NPC/Memory.ts`、`DoL/NPC/Schedule.ts`、`DoL/NPC/Roster.ts`                                                                           | 新开局、同一事件再次触发、读档后第一次查询       |
+| 给角色加衣物或画布处理          | `DoL/Character.ts` → `DoL/Character/Clothes.ts`                                                                                                          | 配置读取、渲染时机和图层排序                     |
+| 调整战斗操作或同伴回合          | `DoL/Combat.ts` → `DoL/Combat/Actions.ts`、`DoL/Combat/Companions.ts`                                                                                    | 操作提示、执行顺序、同伴回合是否只结算一次       |
 | 调整 AI 修复                    | [Repair](src/services/Repair.ts) → [Agent](src/services/Repair/Agent.ts)、[Recipe](src/services/Repair/Recipe.ts)、[State](src/services/Repair/State.ts) | 诊断脱敏、预览与保存的一致性、目标变化时拒绝应用 |
-| 修改游戏脚本接入                | [Integration](src/modules/DoL/Integration.ts) → [AddonPlugin](src/services/AddonPlugin.ts)                                                               | 变量作用域、执行阶段、原版与汉化版的命中次数     |
+| 修改游戏脚本接入                | `DoL/Integration.ts` → [AddonPlugin](src/services/AddonPlugin.ts)                                                                                        | 变量作用域、执行阶段、原版与汉化版的命中次数     |
 
 DoL 当前的模块依赖如下。箭头从依赖项指向使用它的模块。只负责播放音频的代码无需等待 NPC 和战斗初始化。
 
@@ -82,21 +85,21 @@ flowchart LR
 
 ## 公开接口放在哪里
 
-| 层级       | 职责                                 | 示例                                                                   |
-| ---------- | ------------------------------------ | ---------------------------------------------------------------------- |
-| 实现文件   | 在定义处写清参数、返回值和约束       | [Schedule.ts](src/modules/NPC/Schedule.ts) 定义 `ScheduleConfig`       |
-| 业务模块   | 选出作者可以使用的类和配置           | [NPC.ts](src/modules/NPC.ts) 汇总日程、记忆和人物资料                  |
-| 游戏入口   | 组合业务模块，声明当前游戏提供的能力 | [DoL/index.ts](src/modules/DoL/index.ts) 公开 `NPCManager` 和 NPC 类型 |
-| 通用入口   | 公开宿主、基础设施、服务和可复用模块 | [main.ts](src/main.ts) 公开 `Emitter`、`Module`、`ToolCollection`      |
-| 最外层入口 | 组合通用入口与选定游戏，保留默认实例 | [index.ts](src/index.ts)                                               |
+| 层级       | 职责                                 | 示例                                                              |
+| ---------- | ------------------------------------ | ----------------------------------------------------------------- |
+| 实现文件   | 在定义处写清参数、返回值和约束       | `DoL/NPC/Schedule.ts` 定义 `ScheduleConfig`                       |
+| 业务模块   | 选出作者可以使用的类和配置           | `DoL/NPC.ts` 汇总日程、记忆和人物资料                             |
+| 游戏入口   | 组合业务模块，声明当前游戏提供的能力 | `DoL/index.ts` 公开 `NPCManager` 和 NPC 类型                      |
+| 通用入口   | 公开宿主、基础设施、服务和可复用模块 | [main.ts](src/main.ts) 公开 `Emitter`、`Module`、`ToolCollection` |
+| 最外层入口 | 组合通用入口与选定游戏，保留默认实例 | [index.ts](src/index.ts)                                          |
 
-例如，给日程添加公开的条件类型，在 `Schedule.ts` 定义后从 `NPC.ts` 导出。DoL 入口已有 `export type * from '../NPC'`，作者可以直接从包根导入。只在日程内部使用的辅助类型留在实现文件。
+例如，给日程添加公开的条件类型，在 `Schedule.ts` 定义后从 `NPC.ts` 导出。DoL 入口已有 `export type * from './NPC'`，作者可以直接从包根导入。只在日程内部使用的辅助类型留在实现文件。
 
 ### 全局声明与类型包
 
 - [通用 global.d.ts](src/types/global.d.ts) 集中声明 `maplebirch`、宿主窗口、工具函数、原型和三个扩展接口。
-- [DoL global.d.ts](src/modules/DoL/global.d.ts) 为 `MaplebirchExtensions` 补充模块，为 `MaplebirchEvents` 补充事件参数，为 `MaplebirchStory` 补充脚本作用域。`V`、`C`、`Time` 和画布声明也在这里。
-- [twine-sugarcube.ts](src/types/twine-sugarcube.ts) 描述运行时接口。[DoL.ts](src/types/DoL.ts) 描述本游戏的故事变量、临时变量和数据记录。
+- `DoL/global.d.ts` 为 `MaplebirchExtensions` 补充模块，为 `MaplebirchEvents` 补充事件参数，为 `MaplebirchStory` 补充脚本作用域。`V`、`C`、`Time` 和画布声明也在这里。
+- [twine-sugarcube.ts](src/types/twine-sugarcube.ts) 描述运行时接口。`DoL/Story.ts` 描述本游戏的故事变量、临时变量和数据记录。
 
 ```ts
 import type { EventMap } from '@scml-dol-maplebirch/types';
@@ -112,9 +115,31 @@ maplebirch.on(':npcMemory', logMemory);
 > [!IMPORTANT]
 > 类型包只提供声明。DoL 作者用 `@scml-dol-maplebirch/types`，只需要通用能力的项目用 `@scml-dol-maplebirch/types/core`。后一种项目应使用支持包子路径的模块解析方式，例如 `bundler`，并从 `compilerOptions.types` 移除 DoL 根包。两种入口同时加载时，TypeScript 会合并全局声明。
 
+## 移植到其他 SugarCube 故事
+
+在仓库副本里做两处改动，先得到只包含通用框架的版本。
+
+1. 删除 `src/modules/DoL/`。这个目录包含原版脚本接入、角色、NPC、战斗、时间与天气、兼容代码、游戏资源和全局声明。
+2. 从 [src/index.ts](src/index.ts) 删除 `export * from './modules/DoL';`，保留指向 `./main` 的两行。已有游戏模块时，直接把这一行改成它的入口。
+
+```sh
+bun run verify
+bun run types
+bun run package:zip
+bun run package:verify
+```
+
+检查 `dist/modules/` 和 ZIP 里的 `boot.json`。通用包没有 `DoL/` 声明、`Simple Frameworks` 别名或 DoL 游戏版本要求。`main.ts` 负责创建框架，具体挂载哪些模块由新入口决定。
+
+> [!IMPORTANT]
+> 目标故事需要兼容的 SugarCube 2 ModLoader、ModLoaderGui、ConflictChecker 和 ModSubUiAngularJs。请先加载 ConflictChecker，ModSubUiAngularJs 依赖它。通用依赖写在 [package.json](package.json) 的 `scml` 中。打包时会合并 `src/modules/*/boot.json` 里的 `alias` 和 `dependenceInfo`。只改导出行仍会保留旧目录的声明和打包配置。
+
+> [!TIP]
+> 新故事有专属变量时，把变量类型和 `global.d.ts` 放到同一个游戏目录。需要自定义样式时，把 CSS 文本加入 `maplebirch.services.addonPlugin.styles`。需要云存档槽位时，在游戏入口提供数据库与压缩接口。
+
 ## 给另一个故事接入笔记模块
 
-下面是一份可在独立副本中编译的最小示例。假设目标游戏已经接入兼容的 SugarCube 2 ModLoader 和 GUI 服务。先保留通用服务，挂载工具和笔记两个模块，再按故事需要接入自己的脚本与界面。
+在上面的通用版本中，给故事挂载工具和笔记两个模块。打开故事后，笔记模块会记录它是否收到了 `:storyready`。
 
 **第一步，在 `src/modules/Notebook/index.ts` 装配模块。**
 
@@ -160,10 +185,10 @@ export * from './main';
 export * from './modules/Notebook';
 ```
 
-先用 `bunx tsc -p tsconfig.core.json --listFilesOnly` 查看通用入口需要的 TypeScript 文件。这个列表不含打包器读取的 CSS、Twee 和 YAML，请保留 `src/styles/`、`Gui.twee`、`RepairGui.twee` 和通用翻译资源。把 DoL 专属源码与它的全局声明一起移出副本，测试环境也只加载与新入口匹配的模组。再运行 `bun run typecheck` 和 `bun run build`。打开故事，检查 `maplebirch.dependencyGraph` 和 `maplebirch.notes.opened`。
+重新构建后，打开故事，在控制台检查 `Object.keys(maplebirch.dependencyGraph)`。应当只有 `tool` 和 `notes`。故事就绪后，`maplebirch.notes.opened` 应为 `true`。
 
-> [!WARNING]
-> 这里的裁剪发生在构建时。保留 DoL 入口时直接删除 NPC 文件，会让 `combat` 缺少依赖。换游戏还要核对宿主的加载器版本、`boot.json` 依赖、存档格式和界面挂点。需要云存档槽位时，参考 `Integration.ts` 提供游戏的数据库与压缩接口。通用工具只自带初始化、段落和链接区域。学校、社交等专属区域由 [DoL 的区域表](src/modules/DoL/Replacements.ts) 提供。
+> [!NOTE]
+> 要给 DoL 增删单个模块，请同步调整 `DoL/index.ts` 中的依赖关系和 `CoreModules`。例如 `combat` 依赖 `npc`，直接删除 `NPC.ts` 会让战斗模块失去依赖。学校、社交等专属区域见 `DoL/Replacements.ts`。
 
 ## 选择事件与时机
 
@@ -175,17 +200,17 @@ export * from './modules/Notebook';
 | 模块就绪后建立一次性关联       | `Init`      | 不要在每次段落显示时重复绑定                                            |
 | 在读档流程里读取目标存档       | `loadInit`  | [AddonPlugin](src/services/AddonPlugin.ts) 在 `save.use` 中暂时切换变量 |
 | 初始化或读档阶段完成后刷新关联 | `postInit`  | 确保重复执行不会重复累计                                                |
-| 等 DoL 创建本次开局或读档变量  | `:variable` | [Variables](src/modules/Variables.ts) 传入来源，读取当前变量对象        |
+| 等 DoL 创建本次开局或读档变量  | `:variable` | `DoL/Variables.ts` 传入来源，读取当前变量对象                           |
 
 **排查某个事件时，先看签名，再查触发点。** [Emitter](src/infra/Emitter.ts) 负责分发，具体业务决定何时通知。
 
-| DoL 事件                       | 触发位置                                                       | 同步约束       |
-| ------------------------------ | -------------------------------------------------------------- | -------------- |
-| `:variable`、`:options`        | [Variables](src/modules/Variables.ts)                          | 同步           |
-| `:npcInit`、`:npcInject`       | [Roster](src/modules/NPC/Roster.ts)                            | 同步           |
-| `:npcMemory`                   | [Memory](src/modules/NPC/Memory.ts)                            | 可返回 Promise |
-| `:timeChange`                  | [TimeEvents](src/modules/TimeStateWeather/TimeEvents.ts)       | 可返回 Promise |
-| `:modifyWeather`、`:onWeather` | [WeatherEvents](src/modules/TimeStateWeather/WeatherEvents.ts) | 前者同步       |
+| DoL 事件                       | 触发位置                       | 同步约束       |
+| ------------------------------ | ------------------------------ | -------------- |
+| `:variable`、`:options`        | `DoL/Variables.ts`             | 同步           |
+| `:npcInit`、`:npcInject`       | `DoL/NPC/Roster.ts`            | 同步           |
+| `:npcMemory`                   | `DoL/NPC/Memory.ts`            | 可返回 Promise |
+| `:timeChange`                  | `DoL/Dynamic/TimeEvents.ts`    | 可返回 Promise |
+| `:modifyWeather`、`:onWeather` | `DoL/Dynamic/WeatherEvents.ts` | 前者同步       |
 
 允许异步回调的事件也要看调用点。`void core.trigger(...)` 会继续执行，后续逻辑不能假设异步任务已经完成。
 

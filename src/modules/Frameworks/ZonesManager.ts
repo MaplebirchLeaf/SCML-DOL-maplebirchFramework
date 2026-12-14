@@ -118,19 +118,6 @@ export class ZonesManager {
       }));
   }
 
-  public install(): void {
-    const { Config, State } = this.core.SugarCube;
-    const { onProcess } = Config.passages;
-    Config.passages.onProcess = passage => {
-      const { title, text } = passage;
-      if (title === 'PassageHeader') passage.text = `<div id='passage-header'>\n${text}\n<<maplebirchHeader>>\n</div>`;
-      else if (title === 'PassageFooter') passage.text = `<div id='passage-footer'>\n<<maplebirchFooter>>\n${text}\n</div>`;
-      else if (title === State.passage && title !== 'StoryCaption')
-        passage.text = `<div id='passage-content'>\n<<= maplebirch.dynamic.State.trigger('gate')>>\n${text}\n<div id='append'></div>\n</div>`;
-      return onProcess ? onProcess(passage) : passage.text;
-    };
-  }
-
   public patchModToGame(): void {
     const { modUtils } = this.core;
     const updates = new Map<string, PassageDataItem>();
@@ -188,8 +175,7 @@ export class ZonesManager {
       zones
         .map(zone => {
           const content = this.defaultContent(zone);
-          const br = zone === 'CaptionAfterDescription' && this.data[zone].length > 0 ? '<br>\n\t' : '';
-          return `${br}<<widget 'maplebirch${zone}'>>\n\t${content}<<= maplebirch.tool.zone.play('${zone}')>>\n<</widget>>\n\n`;
+          return `<<widget 'maplebirch${zone}'>>\n\t${content}<<= maplebirch.tool.zone.play('${zone}')>>\n<</widget>>\n\n`;
         })
         .join('')
     );

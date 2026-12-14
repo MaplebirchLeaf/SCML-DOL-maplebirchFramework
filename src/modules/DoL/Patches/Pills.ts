@@ -1,4 +1,4 @@
-import dol from '../../../host/DoL';
+import dol from '../Host';
 import { isKey } from '../../../utils/config';
 
 type Text = string | (() => string);

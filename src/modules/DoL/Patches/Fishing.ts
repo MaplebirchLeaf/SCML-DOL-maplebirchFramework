@@ -1,7 +1,7 @@
 import { clone } from '../../../utils/object';
 import Foodstuff, { type FoodstuffConfig } from './Foodstuff';
 import { isKey, isRecord } from '../../../utils/config';
-import dol from '../../../host/DoL';
+import dol from '../Host';
 
 export type FishingLocation = 'fishingBeach' | 'fishingPier' | 'fishingCoastPath' | 'fishingForestLake' | 'fishingMoor';
 export type FishingSeason = 'spring' | 'summer' | 'autumn' | 'winter';

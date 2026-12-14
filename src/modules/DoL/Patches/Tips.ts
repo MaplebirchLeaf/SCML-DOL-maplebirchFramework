@@ -1,5 +1,5 @@
 import { isKey } from '../../../utils/config';
-import dol from '../../../host/DoL';
+import dol from '../Host';
 
 export const tipsData: Record<string, string[]> = Object.create(null);
 const customCategories = new Set<string>();

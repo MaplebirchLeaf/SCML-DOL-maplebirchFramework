@@ -1,9 +1,9 @@
 import { widgets } from '../../utils';
-import TransformationMirror from '@/twee/TransformationMirror.twee?raw';
-import NPCHairStyleOptions from '@/twee/NPCHairStyleOptions.twee?raw';
-import Options from '@/twee/Options.twee?raw';
-import Cheats from '@/twee/Cheats.twee?raw';
-import CloudSave from '@/twee/CloudSave.twee?raw';
+import TransformationMirror from './twee/TransformationMirror.twee?raw';
+import NPCHairStyleOptions from './twee/NPCHairStyleOptions.twee?raw';
+import Options from './twee/Options.twee?raw';
+import Cheats from './twee/Cheats.twee?raw';
+import CloudSave from './twee/CloudSave.twee?raw';
 
 // prettier-ignore
 export const zones = [

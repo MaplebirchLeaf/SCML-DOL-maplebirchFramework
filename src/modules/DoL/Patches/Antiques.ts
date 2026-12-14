@@ -1,5 +1,5 @@
 import { isKey, isRecord } from '../../../utils/config';
-import dol from '../../../host/DoL';
+import dol from '../Host';
 
 export interface AntiqueConfig {
   hint: string;

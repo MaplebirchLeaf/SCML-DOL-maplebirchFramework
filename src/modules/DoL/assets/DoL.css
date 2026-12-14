@@ -1,0 +1,413 @@
+button.saveMenuButton.deleteButton,
+button.saveMenuButton.saves-clear {
+  min-width: fit-content;
+}
+
+.maplebirch-options-actions {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.maplebirch-options-actions .macro-button {
+  flex: 1 1 0;
+  min-width: 0;
+  box-sizing: border-box;
+  text-align: center;
+  white-space: normal;
+}
+
+@media (max-width: 768px) {
+  .maplebirch-options-actions {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .maplebirch-options-actions .macro-button {
+    flex: none;
+    width: min(100%, 24rem);
+  }
+}
+
+#modversions {
+  position: fixed;
+  right: 3px;
+  bottom: 1px;
+  font-size: 0.6em;
+  color: var(--600);
+  z-index: 1000;
+  background-color: transparent;
+}
+
+/* 控制台作弊器 */
+#ConsoleCheat details.JSCheatConsole,
+#ConsoleCheat details.TwineCheatConsole {
+  overflow: hidden;
+  border: 1px solid var(--600);
+  margin-top: 0.5rem;
+  background: var(--800);
+}
+
+#ConsoleCheat summary.JSCheatConsole,
+#ConsoleCheat summary.TwineCheatConsole {
+  background: var(--750);
+  padding: 0.5rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  font-weight: bold;
+  color: var(--000);
+}
+
+#ConsoleCheat summary.JSCheatConsole:hover,
+#ConsoleCheat summary.TwineCheatConsole:hover {
+  background: var(--700);
+}
+
+#ConsoleCheat .searchButtons {
+  display: flex;
+  flex-direction: column;
+  padding: 0.5rem;
+  background: var(--850);
+  gap: 0.5rem;
+}
+
+#ConsoleCheat .input-row {
+  display: flex;
+  gap: 0.5rem;
+  width: 100%;
+  align-items: center;
+}
+
+#ConsoleCheat input[type='text'] {
+  flex: 1;
+  padding: 0.4rem;
+  background: var(--900);
+  border: 1px solid var(--600);
+  color: var(--000);
+  font-family: 'Consolas';
+  line-height: 1.4;
+  min-width: 0;
+  box-sizing: border-box;
+  height: 2.2rem;
+}
+
+#ConsoleCheat input[type='text']:focus {
+  border-color: var(--gold);
+  outline: none;
+}
+
+#ConsoleCheat button {
+  background: var(--blue);
+  color: var(--000);
+  cursor: pointer;
+  font-weight: bold;
+  white-space: nowrap;
+  padding: 0.5rem 0.75rem;
+  border: none;
+  font-family: 'Consolas';
+  font-size: 0.9rem;
+  height: 2.2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+#ConsoleCheat button:hover {
+  background: var(--blue-secondary);
+}
+
+#ConsoleCheat #js-cheat-console-status,
+#ConsoleCheat #twine-cheat-console-status {
+  display: none;
+  padding: 0.5rem;
+  margin: 0.5rem 0;
+  min-height: 1.5rem;
+  width: 100%;
+  background: rgba(0, 0, 0, 0.2);
+  font-family: 'Consolas', monospace;
+  font-size: 0.9rem;
+  box-sizing: border-box;
+  white-space: pre-wrap;
+}
+
+#ConsoleCheat #js-cheat-console-status.visible,
+#ConsoleCheat #twine-cheat-console-status.visible {
+  display: block;
+}
+
+#ConsoleCheat #js-cheat-console-status.success,
+#ConsoleCheat #twine-cheat-console-status.success {
+  color: var(--green);
+  background: rgba(56, 178, 10, 0.1);
+  border: 1px solid var(--green);
+}
+
+#ConsoleCheat #js-cheat-console-status.error,
+#ConsoleCheat #twine-cheat-console-status.error {
+  color: var(--red);
+  background: rgba(236, 53, 53, 0.1);
+  border: 1px solid var(--red);
+}
+
+@media (max-width: 480px) {
+  #ConsoleCheat .input-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+
+  #ConsoleCheat input[type='text'] {
+    width: 100%;
+    flex: 0 0 100%;
+  }
+
+  #ConsoleCheat button {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: 100px;
+  }
+}
+
+/* TimeTravelCheat */
+.maplebirch-time-travel {
+  --tt-input-width: 4.5rem;
+  --tt-button-width: 4.5rem;
+
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  width: 100%;
+}
+
+.maplebirch-time-travel-form {
+  display: grid;
+  grid-template-columns: repeat(6, max-content);
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem 0.75rem;
+  width: max-content;
+  max-width: 100%;
+  margin-inline: auto;
+  box-sizing: border-box;
+}
+
+.maplebirch-time-travel-date,
+.maplebirch-time-travel-clock {
+  display: contents;
+}
+
+#maplebirch .maplebirch-time-travel-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  padding-left: 0;
+  line-height: 1.4;
+  white-space: nowrap;
+  grid-column: var(--tt-col);
+  grid-row: var(--tt-row);
+}
+
+.maplebirch-time-travel-field[data-time-travel-field-wrap='year'] {
+  --tt-col: 1;
+  --tt-row: 1;
+}
+
+.maplebirch-time-travel-field[data-time-travel-field-wrap='month'] {
+  --tt-col: 2;
+  --tt-row: 1;
+}
+
+.maplebirch-time-travel-field[data-time-travel-field-wrap='day'] {
+  --tt-col: 3;
+  --tt-row: 1;
+}
+
+.maplebirch-time-travel-field[data-time-travel-field-wrap='hour'] {
+  --tt-col: 4;
+  --tt-row: 1;
+}
+
+.maplebirch-time-travel-field[data-time-travel-field-wrap='minute'] {
+  --tt-col: 5;
+  --tt-row: 1;
+}
+
+.maplebirch-time-travel input[type='number'] {
+  width: var(--tt-input-width);
+  max-width: none;
+  box-sizing: border-box;
+  padding: 0.35rem 0.45rem;
+  background: var(--900);
+  border: 1px solid var(--600);
+  color: var(--000);
+  line-height: 1.4;
+}
+
+.maplebirch-time-travel-actions {
+  grid-column: 6;
+  grid-row: 1;
+  justify-self: start;
+  display: flex;
+  align-items: center;
+}
+
+.maplebirch-time-travel-actions button,
+.maplebirch-time-travel-actions .macro-button,
+.maplebirch-time-travel-actions .saveMenuButton {
+  width: var(--tt-button-width);
+  min-width: var(--tt-button-width);
+  padding: 0.45rem 0;
+  border: 1px solid var(--600);
+  background: var(--750);
+  color: var(--000);
+  cursor: pointer;
+  box-sizing: border-box;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.maplebirch-time-travel-actions button:hover,
+.maplebirch-time-travel-actions .macro-button:hover,
+.maplebirch-time-travel-actions .saveMenuButton:hover {
+  background: var(--700);
+}
+
+@media (max-width: 760px) {
+  .maplebirch-time-travel-form {
+    grid-template-columns: repeat(3, max-content);
+  }
+
+  .maplebirch-time-travel-field[data-time-travel-field-wrap='hour'] {
+    --tt-col: 1;
+    --tt-row: 2;
+  }
+
+  .maplebirch-time-travel-field[data-time-travel-field-wrap='minute'] {
+    --tt-col: 2;
+    --tt-row: 2;
+  }
+
+  .maplebirch-time-travel-actions {
+    grid-column: 3;
+    grid-row: 2;
+  }
+}
+
+@media (max-width: 520px) {
+  .maplebirch-time-travel-form {
+    grid-template-columns: repeat(2, max-content);
+  }
+
+  .maplebirch-time-travel-field[data-time-travel-field-wrap='day'] {
+    --tt-col: 1;
+    --tt-row: 2;
+  }
+
+  .maplebirch-time-travel-field[data-time-travel-field-wrap='hour'] {
+    --tt-col: 2;
+    --tt-row: 2;
+  }
+
+  .maplebirch-time-travel-field[data-time-travel-field-wrap='minute'] {
+    --tt-col: 1;
+    --tt-row: 3;
+  }
+
+  .maplebirch-time-travel-actions {
+    grid-column: 2;
+    grid-row: 3;
+  }
+}
+
+.maplebirch-time-travel-status {
+  display: none;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid transparent;
+}
+
+.maplebirch-time-travel-status.visible {
+  display: block;
+}
+
+.maplebirch-time-travel-status.success {
+  color: var(--green);
+  border-color: var(--green);
+}
+
+.maplebirch-time-travel-status.error {
+  color: var(--red);
+  border-color: var(--red);
+}
+
+#hpi_desc_img {
+  transform: none;
+  zoom: 1.3;
+}
+
+#hpi_desc_action:has(#hpi_take_every_morning.hidden) {
+  grid-template-columns: 1fr;
+}
+
+/* 社交栏NPC状态 */
+.relation-stat-list:not(.quick-stats) > .relation-stat-block {
+  border-bottom: solid 1px var(--750);
+}
+
+.relation-stat-list:not(.quick-stats) > .relation-stat-block:last-child,
+.relation-stat-list:not(.quick-stats) > .relation-stat-block:nth-last-child(2):nth-child(odd) {
+  border-bottom: 0;
+}
+
+.maplebirch-relationcount-slider label {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 10px;
+}
+
+.maplebirch-relationcount-slider .macro-numberslider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+}
+
+.maplebirch-relationcount-slider .macro-numberslider input[type='range'] {
+  flex: 1;
+}
+
+.maplebirch-relationcount-slider .macro-numberslider span {
+  min-width: 30px;
+  text-align: center;
+}
+
+@media (max-width: 768px) {
+  .maplebirch-relationcount-slider label {
+    display: block;
+  }
+}
+
+#customOverlayContainer:has(.maplebirch-sized) {
+  width: 100%;
+}
+
+#customOverlay:has(.maplebirch-sized) {
+  left: 10px;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  margin: auto;
+  max-width: var(--maplebirch-width);
+  height: var(--maplebirch-height);
+  max-height: calc(100vh - 20px);
+}
+
+#customOverlay:has(.maplebirch-sized) #customOverlayContent {
+  height: auto;
+  overflow-wrap: anywhere;
+}

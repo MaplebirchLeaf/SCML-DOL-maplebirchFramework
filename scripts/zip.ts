@@ -1,20 +1,18 @@
 import path from 'node:path';
-import { readFile, readdir } from 'node:fs/promises';
+import { glob, readFile, readdir } from 'node:fs/promises';
 import { readPackageJSON } from 'pkg-types';
 import AdmZip from 'adm-zip';
 import { collectThirdPartyNotices } from './notices';
 
-interface ScmlConfig {
-  name: string;
-  nickName: { en: string; cn: string };
+interface BootOptions {
   alias: string[];
   dependenceInfo: Array<{ modName: string; version: string }>;
 }
 
-export interface PackageInfo {
+export interface PackageInfo extends BootOptions {
+  nickName: { en: string; cn: string };
   name: string;
   version: string;
-  gameVersion: string;
   baseName: string;
 }
 
@@ -38,15 +36,27 @@ export async function resolvePackageInfo(rootDir: string): Promise<PackageInfo> 
   if (!pkg?.name) throw new Error('package.json missing name');
   if (!pkg?.version) throw new Error('package.json missing version');
 
-  const scml = pkg.scml as ScmlConfig | undefined;
-  const gameVersion = scml?.dependenceInfo?.find(dep => dep.modName === 'GameVersion')?.version.match(/\d+(\.\d+)*/)?.[0];
-  if (!gameVersion) throw new Error('package.json scml.dependenceInfo missing GameVersion');
+  const scml = pkg.scml as Pick<PackageInfo, 'nickName' | 'dependenceInfo'> | undefined;
+  if (!scml) throw new Error('package.json missing scml');
+  const alias: string[] = [];
+  const dependenceInfo = [...scml.dependenceInfo];
+  for await (const file of glob('src/modules/*/boot.json', { cwd: rootDir })) {
+    const options: Partial<BootOptions> = JSON.parse(await readFile(path.join(rootDir, file), 'utf8'));
+    alias.push(...(options.alias ?? []));
+    dependenceInfo.push(...(options.dependenceInfo ?? []));
+  }
+
+  const game = dependenceInfo.find(dep => dep.modName === 'GameVersion');
+  const version = game?.version.match(/\d+(\.\d+)*/)?.[0];
+  if (game && !version) throw new Error(`Invalid GameVersion: ${game.version}`);
 
   return {
     name: pkg.name,
     version: pkg.version,
-    gameVersion,
-    baseName: `maplebirch-${gameVersion}-v${pkg.version}`
+    nickName: scml.nickName,
+    alias,
+    dependenceInfo,
+    baseName: [pkg.name, version, `v${pkg.version}`].filter(Boolean).join('-')
   };
 }
 
@@ -57,19 +67,16 @@ export function devZipFileName(name: string, version: string): string {
 async function packageFiles(rootDir: string): Promise<Map<string, Buffer>> {
   const distDir = path.join(rootDir, 'dist');
 
-  const pkg = await readPackageJSON(rootDir);
-  if (!pkg?.version) throw new Error('package.json 中缺少 version');
-  const scml = (pkg as { scml?: ScmlConfig }).scml;
-  if (!scml) throw new Error('package.json 中缺少 scml 配置');
+  const { name, version, nickName, alias, dependenceInfo } = await resolvePackageInfo(rootDir);
 
   const additionFiles = ['LICENSE', 'LICENSE-CC-BY-NC-SA-4.0', 'README.md', 'THIRD_PARTY_NOTICES'];
   const notices = await readFile(path.join(rootDir, 'THIRD_PARTY_NOTICES'));
   if (!notices.equals(Buffer.from(await collectThirdPartyNotices(rootDir)))) throw new Error('THIRD_PARTY_NOTICES is outdated; run bun run notices');
   const boot = {
-    name: pkg.name,
-    nickName: scml.nickName,
-    alias: scml.alias,
-    version: pkg.version,
+    name,
+    nickName,
+    alias,
+    version,
     styleFileList: [],
     tweeFileList: [],
     imgFileList: [],
@@ -81,7 +88,7 @@ async function packageFiles(rootDir: string): Promise<Map<string, Buffer>> {
     additionBinaryFile: [],
     additionDir: [],
     addonPlugin: [],
-    dependenceInfo: scml.dependenceInfo
+    dependenceInfo
   };
 
   const files = new Map([

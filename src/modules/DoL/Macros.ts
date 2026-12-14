@@ -1,4 +1,4 @@
-import dol from '../../host/DoL';
+import dol from './Host';
 import defineMacros from '../Frameworks/macros';
 
 class DoLMacros extends defineMacros {

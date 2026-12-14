@@ -1,6 +1,6 @@
 import maplebirch from '../../../core';
 import type ToolCollection from '../../ToolCollection';
-import dol from '../../../host/DoL';
+import dol from '../Host';
 import { clone } from '../../../utils/object';
 import { isKey, isKeyList, isRecord } from '../../../utils/config';
 

@@ -1,5 +1,5 @@
 import { clone } from '../../../utils/object';
-import dol from '../../../host/DoL';
+import dol from '../Host';
 
 export interface TraitCategory {
   title: string;

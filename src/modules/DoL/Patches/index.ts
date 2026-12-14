@@ -1,5 +1,5 @@
 import type ToolCollection from '../../ToolCollection';
-import dol from '../../../host/DoL';
+import dol from '../Host';
 import Patch, { type PatchDefinition } from '../../Frameworks/Patch';
 import Traits, { traitsData } from './Traits';
 import Location, { locationData } from './Location';

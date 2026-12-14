@@ -1,11 +1,12 @@
 import type { MaplebirchCore } from '../../core';
-import { TimeConstants } from '../TimeStateWeather/DateTime';
+import { TimeConstants } from './Dynamic/DateTime';
 import { Translations } from '../../constants';
-import characterCN from '@/assets/translations/CN/Character.yaml?raw';
-import traitsCN from '@/assets/translations/CN/Traits.yaml?raw';
-import characterEN from '@/assets/translations/EN/Character.yaml?raw';
-import traitsEN from '@/assets/translations/EN/Traits.yaml?raw';
-import dol from '../../host/DoL';
+import styles from './assets/DoL.css?raw';
+import characterCN from './assets/translations/CN/Character.yaml?raw';
+import traitsCN from './assets/translations/CN/Traits.yaml?raw';
+import characterEN from './assets/translations/EN/Character.yaml?raw';
+import traitsEN from './assets/translations/EN/Traits.yaml?raw';
+import dol from './Host';
 import ImageLoader from './ImageLoader';
 
 export default class DoLIntegration {
@@ -21,6 +22,7 @@ export default class DoLIntegration {
     Translations.EN.push(characterEN, traitsEN);
     const addon = this.core.services.addonPlugin;
     const { events } = this.core.infra;
+    addon.styles.push(styles);
     addon.bindings.push(
       'combatListColor',
       'isPossibleLoveInterest',
@@ -38,11 +40,25 @@ export default class DoLIntegration {
     );
     addon.constants.push('wardrobeTabGroupList', 'randomCarrierTypes');
     addon.excludedMods.add('Simple Frameworks');
+    addon.blockedPassages.add('Start');
     addon.blockedPassages.add('Downgrade Waiting Room');
     events.once(':addon:zones', () => this.core.tool.zone.patchModToGame());
     events.once(':addon:patch', () => this.scripts());
-    this.core.tool.onInit(() => this.core.tool.zone.install());
+    this.core.tool.onInit(() => this.passages());
     events.once(':addon:preload', () => this.preloadFaceStyles());
+  }
+
+  private passages(): void {
+    const { Config, State } = this.core.SugarCube;
+    const { onProcess } = Config.passages;
+    Config.passages.onProcess = passage => {
+      const { title, text } = passage;
+      if (title === 'PassageHeader') passage.text = `<div id='passage-header'>\n${text}\n<<maplebirchHeader>>\n</div>`;
+      else if (title === 'PassageFooter') passage.text = `<div id='passage-footer'>\n<<maplebirchFooter>>\n${text}\n</div>`;
+      else if (title === State.passage && title !== 'StoryCaption')
+        passage.text = `<div id='passage-content'>\n<<= maplebirch.dynamic.State.trigger('gate')>>\n${text}\n<div id='append'></div>\n</div>`;
+      return onProcess ? onProcess(passage) : passage.text;
+    };
   }
 
   private scripts(): void {

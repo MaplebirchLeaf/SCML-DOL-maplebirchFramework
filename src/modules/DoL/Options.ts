@@ -1,5 +1,5 @@
 import type { MaplebirchCore } from '../../core';
-import dol from '../../host/DoL';
+import dol from './Host';
 
 class Options {
   public constructor(private readonly core: MaplebirchCore) {}
