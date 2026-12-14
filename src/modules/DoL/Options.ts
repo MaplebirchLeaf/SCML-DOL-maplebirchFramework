@@ -2,13 +2,40 @@ import type { MaplebirchCore } from '../../core';
 import dol from '../../host/DoL';
 
 class Options {
-  private installed = false;
-
   public constructor(private readonly core: MaplebirchCore) {}
 
   public install(): void {
-    if (this.installed) return;
-    this.installed = true;
+    const { macro } = this.core.tool;
+    const chinese = this.core.modUtils.getModListNameNoAlias().includes('ModI18N');
+    const formats = {
+      'en-GB': chinese ? '英(日/月/年)' : 'GB(dd/mm/yyyy)',
+      'en-US': chinese ? '美(月/日/年)' : 'US(mm/dd/yyyy)',
+      'zh-CN': chinese ? '中(年/月/日)' : 'CN(yyyy/mm/dd)'
+    };
+    for (const [title, label, zone] of [
+      ['titleOptions', 'mods settings', 'Options'],
+      ['titleCheats', 'mods cheats', 'Cheats'],
+      ['titleStats', 'mods statistics', 'Statistics'],
+      ['titleSaves', 'cloud save', 'CloudSave']
+    ]) {
+      macro.after(title, function () {
+        const tabs = this.output.querySelector('#overlayTabs');
+        if (!tabs) return;
+        const cheats = zone === 'Cheats';
+        const target = cheats ? '#cheatsShown' : '#customOverlayContent';
+        const scroll = cheats ? '<<run $("#customOverlayContent").scrollTop(0)>>' : '';
+        $(tabs).wiki(`<<lanButton "${label}" "title">><<toggleTab>><<replace ${target}>><<maplebirch${zone}>><</replace>>${scroll}<</lanButton>>`);
+      });
+    }
+    macro.after('optionsgeneral', function () {
+      for (const [locale, label] of Object.entries(formats)) {
+        const text = this.output.querySelector(`label.${locale}`)?.lastChild;
+        if (text?.nodeType === Node.TEXT_NODE) text.textContent = ' ' + label;
+      }
+    });
+    macro.after('optionsinformation', function () {
+      $(this.output).wiki('<<maplebirchInformation>>');
+    });
     $(document).on(
       'change',
       [

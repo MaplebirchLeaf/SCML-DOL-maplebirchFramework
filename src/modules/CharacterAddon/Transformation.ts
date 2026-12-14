@@ -5,20 +5,8 @@ import Hooks from '../../infra/Hooks';
 import maplebirch from '../../core';
 import type { ScopedLog } from '../../infra/Diagnostics';
 import type { Translation } from '../../services/Translator';
-import type AddonPlugin from '../../services/AddonPlugin';
-import type { Replacement } from '../../host/ModLoader';
 import type Character from '../Character';
-import {
-  AnimalMacros,
-  AnimalTransforms,
-  DecayConditions,
-  HistoryTransforms,
-  SuppressConditions,
-  BuildUpdaters,
-  type DecayCondition,
-  type SuppressCondition,
-  type BuildUpdater
-} from './TransformationConfig';
+import { AnimalMacros, AnimalTransforms, type NativeHistoryEntry, SuppressConditions, BuildUpdaters, type DecayCondition, type SuppressCondition, type BuildUpdater } from './TransformationConfig';
 import dol from '../../host/DoL';
 
 interface Part {
@@ -111,12 +99,12 @@ class Transformation {
   }
   private config: Map<string, Entry> = new Map();
   private readonly chimeraConfig = new Map<string, ChimeraOption>();
-  public readonly decayConditions: Record<string, DecayCondition[]> = { ...DecayConditions };
+  public readonly decayConditions: Record<string, DecayCondition[]> = {};
   public readonly suppressConditions: Record<string, SuppressCondition[]> = { ...SuppressConditions };
   public readonly buildUpdaters: Record<string, BuildUpdater> = { ...BuildUpdaters };
   public readonly animalTransforms = [...AnimalTransforms];
   public readonly animalMacros = { ...AnimalMacros };
-  public readonly historyTransforms = [...HistoryTransforms];
+  public readonly historyTransforms: NativeHistoryEntry[] = [];
   public readonly coexistConditions: Array<() => boolean> = [];
   public readonly protectConditions: Array<() => boolean> = [() => dol.variables.worn.neck.name === 'familiar collar' && dol.variables.worn.neck.cursed === 1];
   public readonly hooks = {
@@ -127,15 +115,36 @@ class Transformation {
     clear: new Hooks<[valid: { names: Set<string>; traits: Set<string> }], void>()
   };
 
+  public gain?: (change: number) => number;
+  private decaying = false;
+
   public constructor(private manager: Character) {
-    this.hooks.update.add(
-      'wolfDefiance',
-      stage => {
-        if (stage === 'alter' && dol.variables.wolfgirl >= 6) this.wikifier('def', 5);
+    const { macro } = manager.core.tool;
+    macro.wrap(
+      'transform',
+      function (next) {
+        const { transformation: tf } = manager;
+        const [name, change] = this.args;
+        if (tf.decaying && change < 0 && (tf.protected || tf.decayConditions[name])) return;
+        const context = { name, change };
+        tf.hooks.change.execute(context);
+        if (!context.change) return;
+        if (tf.config.has(name) || (context.change > 0 && tf.suppressConditions[name] && (tf.protected || tf.customAnimals))) {
+          tf.change(name, tf.gain?.(context.change) ?? context.change);
+          return;
+        }
+        if (change === context.change) return next();
+        this.args[1] = context.change;
+        try {
+          return next();
+        } finally {
+          this.args[1] = change;
+        }
       },
-      1
+      'storyinit'
     );
-    manager.core.tool.define('transform', (name: string, change: number) => this._transform(name, change), null, null, false, 'storyinit');
+    macro.wrap('transformationStateUpdate', next => this.daily(next), 'storyinit');
+    macro.wrap('transformationAlteration', next => this.alter(next), 'storyinit');
     manager.core.tool.defineS('transform-hint', (name: string, colour: string) => {
       if (dol.variables.settings?.blindStatsEnabled) return;
       const fragment = document.createDocumentFragment();
@@ -145,8 +154,15 @@ class Transformation {
       fragment.append(' | ', label);
       return fragment;
     });
-    manager.core.tool.define('transformationAlteration', () => this._transformationAlteration(), null, null, false, 'storyinit');
-    manager.core.tool.define('transformationStateUpdate', () => this._transformationStateUpdate(), null, null, false, 'storyinit');
+  }
+
+  private get protected(): boolean {
+    return this.coexist || this.protectConditions.some(condition => condition());
+  }
+
+  private get customAnimals(): boolean {
+    for (const entry of this.config.values()) if (entry.type === 'physical') return true;
+    return false;
   }
 
   public get coexist(): boolean {
@@ -155,20 +171,6 @@ class Transformation {
 
   public wikifier(widget: string, ...args: any[]): any {
     return this.manager.core.SugarCube.Wikifier.wikifyEval(`<<${widget}${args.length ? ` ${args.join(' ')}` : ''}>>`);
-  }
-
-  public modifyEffect(manager: AddonPlugin): void {
-    const oldSCdata = manager.SC2DataManager.getSC2DataInfoAfterPatch();
-    const SCdata = oldSCdata.cloneSC2DataInfo();
-    const file = SCdata.scriptFileItems.getByNameWithOrWithoutPath('effect.js')!;
-    const replacements: Replacement[] = [
-      [
-        /(errors\.pushUnique\(messageKey\);)/g,
-        'if (maplebirch.char.transformation.message(messageKey, { element: element, sWikifier: sWikifier, fragment: fragment, wikifier: wikifier })) break;\n\t\t\t\t\t$1'
-      ]
-    ];
-    file.content = manager.replace(file.content, replacements, 'Effect');
-    manager.modUtils.replaceFollowSC2DataInfo(SCdata, oldSCdata);
   }
 
   public add(name: string, type: string, options: TransformationOption): this {
@@ -230,26 +232,10 @@ class Transformation {
   }
 
   public inject(): void {
-    this._update();
-    this.state();
-  }
-
-  private _update(): void {
-    const base = Array.isArray(dol.setup.transformations)
-      ? dol.setup.transformations.filter((tf: { name?: string }) => {
-          if (!tf?.name) return true;
-          const name = tf.name === 'fallenangel' ? 'fallenAngel' : tf.name;
-          return !this.config.has(name);
-        })
-      : [];
-    const baseNames = new Set<string>();
-
-    for (const tf of base) if (tf?.name) baseNames.add(tf.name === 'fallenangel' ? 'fallenAngel' : tf.name);
-    const injected: Array<{ name: string; [key: string]: any }> = [];
-
+    const transformations: NativeTransformation[] = dol.setup.transformations.filter((tf: NativeTransformation) => !tf.name || !this.config.has(tf.name === 'fallenangel' ? 'fallenAngel' : tf.name));
     for (const [name, entry] of this.config) {
       if (!entry?.type) continue;
-      injected.push({
+      transformations.push({
         name,
         get level() {
           return dol.variables.maplebirch?.transformation?.[name]?.level ?? 0;
@@ -263,15 +249,16 @@ class Transformation {
       });
     }
 
-    const context = { transformations: [...base, ...injected.filter(tf => !baseNames.has(tf.name))] };
+    const context = { transformations };
     this.hooks.setup.execute(context);
     dol.setup.transformations = context.transformations;
+    this.state();
   }
 
   public state(): void {
+    const state = ((dol.variables.maplebirch ??= {}).transformation ??= {});
     for (const [name, entry] of this.config) {
-      dol.variables.maplebirch.transformation[name] ??= { level: 0, build: 0 };
-      const level = dol.variables.maplebirch.transformation[name].level;
+      const { level } = (state[name] ??= { level: 0, build: 0 });
       if (entry.parts?.length) {
         dol.variables.transformationParts[name] ??= {};
         for (const part of entry.parts) {
@@ -291,10 +278,10 @@ class Transformation {
       const chimera = (dol.variables.chimera ??= {});
       chimera[name] = { ...parts, ...chimera[name] };
     }
-    this._clear();
+    this.clean();
   }
 
-  private _clear(): void {
+  private clean(): void {
     const state = dol.variables.maplebirch?.transformation;
     if (!state) return;
     const valid = { names: new Set(this.config.keys()), traits: new Set<string>() };
@@ -303,30 +290,18 @@ class Transformation {
     for (const name of Object.keys(state)) if (!valid.names.has(name)) delete state[name];
   }
 
-  private suppress(name: string, change: number): void {
-    const absChange = Math.abs(change);
-    for (const [target, conditions] of Object.entries(this.suppressConditions)) {
-      if (target === name) continue;
-      if (conditions.every(condition => condition(name))) this._transform(target, -absChange);
-    }
-  }
-
-  public _transform(name: string, change: number): void {
-    const context = { name, change };
-    this.hooks.change.execute(context);
-    change = context.change;
-    if (!change) return;
-
+  private change(name: string, change: number): void {
     const updater = this.buildUpdaters[name];
-    if (updater) {
-      updater(change);
-    } else {
+    if (updater) updater(change);
+    else {
       const config = this.config.get(name);
       const data = dol.variables.maplebirch?.transformation?.[name];
       if (config && data) data.build = Math.clamp(data.build + change, 0, config.build);
     }
-
-    if (Object.hasOwn(this.suppressConditions, name) && change > 0 && !this.coexist && !this.protectConditions.some(condition => condition())) this.suppress(name, change);
+    if (change <= 0 || !this.suppressConditions[name] || this.protected) return;
+    for (const [target, conditions] of Object.entries(this.suppressConditions)) {
+      if (target !== name && conditions.every(condition => condition(name))) this.wikifier('transform', JSON.stringify(target), -change);
+    }
   }
 
   public updateTransform(name: string): void {
@@ -404,7 +379,36 @@ class Transformation {
     }
   }
 
-  public _transformationAlteration(): void {
+  private alter(next: () => unknown) {
+    const daily = this.decaying;
+    this.decaying = false;
+    if (daily) {
+      if (!this.protected) {
+        for (const [name, conditions] of Object.entries(this.decayConditions)) {
+          if (conditions.every(condition => condition())) this.wikifier('transform', JSON.stringify(name), -1);
+        }
+      }
+      this.hooks.update.execute('alter', this);
+    }
+    // 常规形态交给游戏。仅在自定义形态需要竞争、共存或改写神圣分支时参与选择。
+    if (this.customAnimals || this.coexist || this.hooks.divine.entries.size) this.select();
+    else next();
+    for (const [name, entry] of this.config) if (entry.type !== 'physical') this.updateTransform(name);
+    if (this.config.size) this.traits();
+    if (daily) {
+      this.hooks.update.execute('after', this);
+      // 原版会排除互相冲突的翅膀。与模组翅膀共存时也沿用原版的排除标记。
+      const vars = dol.variables;
+      if (vars.harpy >= 6 && vars.transformationParts.bird?.wings !== 'hidden') {
+        for (const [name, entry] of this.config) {
+          const wings = entry.parts.find(part => part.name === 'wings');
+          if (wings && vars.maplebirch.transformation[name]?.level >= wings.tfRequired && vars.transformationParts[name]?.wings !== 'hidden') dol.temporary.excludeWings = true;
+        }
+      }
+    }
+  }
+
+  private select(): void {
     if (dol.variables.settings.transformDivineEnabled) {
       const context: { widget?: [string, number] } = {};
       if ((dol.variables.demonbuild >= 5 && dol.variables.specialTransform !== 1) || (dol.variables.demon >= 1 && dol.variables.specialTransform === 1)) {
@@ -457,87 +461,40 @@ class Transformation {
     } finally {
       dol.variables.physicalTransform = Number(transforms.some(transform => transform.level() > 0));
     }
-
-    for (const [name, entry] of this.config) {
-      if (entry.type === 'physical') continue;
-      this.updateTransform(name);
-    }
-
-    this.traits();
   }
 
-  public _transformationStateUpdate(): void {
+  private daily(next: () => unknown) {
     this.hooks.update.execute('before', this);
-    if (!this.coexist && !this.protectConditions.some(condition => condition())) {
-      Object.entries(this.decayConditions).forEach(([_animal, conditions]) => {
-        if (conditions.every(condition => condition())) this._transform(_animal, -1);
-      });
+    this.decaying = true;
+    try {
+      // 原版依次处理自身衰退、transformationAlteration、隐藏部位与历史。
+      next();
+    } finally {
+      this.decaying = false;
     }
-
-    this.hooks.update.execute('alter', this);
-    this._transformationAlteration();
-    this.hooks.update.execute('after', this);
-
-    if ((dol.variables.physicalTransform === 1 || dol.variables.specialTransform === 1) && !(dol.variables.hypnosis_traits?.peace && dol.variables.settings.hypnosisEnabled))
-      this.handleHiddenTransformParts();
-
-    for (const tf of this.historyTransforms) {
-      const level = tf.level();
-      if (level >= tf.max) {
-        dol.variables.transformationHistory ??= [];
-        if (!dol.variables.transformationHistory.includes(tf.name)) dol.variables.transformationHistory.push(tf.name);
-      }
-    }
-
+    const vars = dol.variables;
+    for (const tf of this.historyTransforms) if (tf.level() >= tf.max) vars.transformationHistory.pushUnique(tf.name);
+    let physical = false;
     for (const [name, entry] of this.config) {
-      const level = dol.variables.maplebirch?.transformation?.[name]?.level ?? 0;
-      const max = entry.level ?? 6;
-      if (level >= max) {
-        dol.variables.transformationHistory ??= [];
-        if (!dol.variables.transformationHistory.includes(name)) dol.variables.transformationHistory.push(name);
-      }
+      const level = vars.maplebirch?.transformation?.[name]?.level ?? 0;
+      if (level >= entry.level) vars.transformationHistory.pushUnique(name);
+      if (entry.type === 'physical' && level > 0) physical = true;
     }
-  }
-
-  private handleHiddenTransformParts(): void {
-    let excludeWings = false;
-
-    if (dol.variables.harpy >= 6 && dol.variables.transformationParts.bird?.wings !== 'hidden') {
-      if (dol.variables.angel >= 6 && dol.variables.transformationParts.angel?.wings !== 'hidden') excludeWings = true;
-      if (dol.variables.fallenangel >= 2 && dol.variables.transformationParts.fallenAngel?.wings !== 'hidden') excludeWings = true;
-      if (dol.variables.demon >= 6 && dol.variables.transformationParts.demon?.wings !== 'hidden') excludeWings = true;
-
-      if (!excludeWings) {
-        for (const [name, entry] of this.config) {
-          const wingsPart = entry.parts?.find(part => part.name === 'wings');
-          if (!wingsPart) continue;
-          const level = dol.variables.maplebirch?.transformation?.[name]?.level ?? 0;
-          if (level < wingsPart.tfRequired) continue;
-          if (dol.variables.transformationParts[name]?.wings !== 'hidden') {
-            excludeWings = true;
-            break;
-          }
-        }
-      }
-    }
-
-    for (const key in dol.variables.transformationParts) {
-      if (key === 'traits') continue;
-      const parts = dol.variables.transformationParts[key];
-      if (!parts) continue;
-
-      for (const [label, value] of Object.entries(parts as Record<string, any>)) {
-        if (value !== 'hidden' || ['pubes', 'pits'].includes(label)) continue;
-        if (label === 'wings' && excludeWings) continue;
-
-        if (dol.variables.panicattacks >= 2) {
-          dol.variables.transformationParts[key][label] = 'default';
-          dol.variables.effectsmessage = 1;
-          dol.variables.hiddenTransformMessage = 1;
+    // 原版只统计内置的身体形态。仅当它跳过整段隐藏检查时补算模组部位。
+    if (!physical || vars.physicalTransform === 1) return;
+    vars.physicalTransform = 1;
+    if (vars.specialTransform === 1 || (vars.hypnosis_traits?.peace && vars.settings.hypnosisEnabled)) return;
+    for (const name of this.config.keys()) {
+      const parts = vars.transformationParts[name];
+      for (const [part, value] of Object.entries(parts ?? {})) {
+        if (value !== 'hidden' || ['pubes', 'pits'].includes(part)) continue;
+        vars.effectsmessage = 1;
+        if (vars.panicattacks >= 2) {
+          parts[part] = 'default';
+          vars.hiddenTransformMessage = 1;
         } else {
           this.wikifier('trauma', 15);
-          dol.variables.effectsmessage = 1;
-          dol.variables.hiddenTransformMessage = 2;
+          vars.hiddenTransformMessage = 2;
         }
       }
     }

@@ -14,7 +14,6 @@ import { RepairProof, type ReplacePatchProof } from './Repair/Proof';
 import RepairBody from './Repair/Body';
 import RepairState, { type RepairStatePolicy, type RepairStateHandle } from './Repair/State';
 import { RepairSources, type RepairSource } from './Repair/Source';
-import { ZonesManager } from '../modules/Frameworks/ZonesManager';
 import { RepairRecipeParser, type RepairContext, type RepairRecipe, type RepairTarget } from './Repair/Recipe';
 import { RepairTargets, type RepairZone, type RepairAnchors, type RepairHandle } from './Repair/Targets';
 
@@ -139,9 +138,9 @@ export class Repair extends Diagnostics {
     super(host, 'repair');
     events.once(':indexedDB', () => idb.define(Repair.STORE, { keyPath: 'id' }));
     events.once(':idbReady', () => this.loadConnection());
-    events.once(':addon:repair', () => this.replay());
-    events.after(':addon:beforePatch', () => this.captureAnchorOutputs());
-    events.once(':addon:verify', () => this.verify());
+    events.once(':addon:prepare', () => this.replay());
+    events.after(':addon:zones', () => this.captureAnchorOutputs());
+    events.once(':addon:patched', () => this.verify());
     events.once(':modLoaderEnd', () => this.verify(true));
     events.on(':variable', () => this.applyStates());
   }
@@ -912,9 +911,7 @@ export class Repair extends Diagnostics {
             const reference = content.slice(0, start) + handle.twee.rule.findString + content.slice(start + body.length);
             RepairBody.validateScope(reference, handle.twee.rule.findString || '', overlay.replacement.introduced, RepairRecipeParser.macroRanges);
           }
-          const survived = (expected: string | undefined) =>
-            expected !== undefined &&
-            (content === expected || content === expected + '\n' || (atEnd && handle.output.kind === 'twee' && content === ZonesManager.wrapSpecialPassage(expected, handle.output.path)));
+          const survived = (expected: string | undefined) => expected !== undefined && (content === expected || content === expected + '\n');
           if (handle.anchor) {
             const report = this.host.diagnostics.patches.find(patch => patch.kind === 'passage' && patch.target === handle.anchor!.title && patch.index === handle.anchor!.index);
             if (!report || report.status !== 'applied' || report.applied < 1 || !survived(applied.anchorOutputs.get(handle))) throw new Error('Repaired framework anchor did not survive merging');

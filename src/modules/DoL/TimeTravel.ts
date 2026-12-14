@@ -111,7 +111,7 @@ class TimeTravel {
       const target = this.read(root);
       const date = new window.DateTime(target.year, target.month, target.day, target.hour, target.minute, 0);
       if (date.timeStamp < TimeConstants.MIN_DATE.timeStamp || date.timeStamp > TimeConstants.MAX_DATE.timeStamp) throw new Error(lanSwitch('Target date is out of range.', '目标时间超出范围。'));
-      if (!this.core.dynamic.timeTravel({ ...target, second: 0 })) throw new Error(lanSwitch('Time travel failed.', '时间跳转失败。'));
+      if (!this.core.dynamic.Time.timeTravel({ ...target, second: 0 })) throw new Error(lanSwitch('Time travel failed.', '时间跳转失败。'));
       this.core.SugarCube.State.show();
     } catch (error) {
       this.status(root, Diagnostics.message(error));

@@ -1,6 +1,6 @@
 import { clone } from '../../../utils/object';
 import Foodstuff, { type FoodstuffConfig } from './Foodstuff';
-import { isKey, isRecord } from './config';
+import { isKey, isRecord } from '../../../utils/config';
 import dol from '../../../host/DoL';
 
 export type FishingLocation = 'fishingBeach' | 'fishingPier' | 'fishingCoastPath' | 'fishingForestLake' | 'fishingMoor';
@@ -71,9 +71,7 @@ class Fishing {
   }
 
   public static apply(): void {
-    if (!dol.has('setup')) return;
-    const target = dol.setup.fishing?.lootTables?.fish;
-    if (!isRecord(target)) return;
+    const target = dol.setup.fishing.lootTables.fish;
     for (const [key, config] of Object.entries(fishData)) {
       const { foodstuff: _foodstuff, ...fish } = clone(config) as FishConfig;
       target[key] = { preferredSeason: [], preferredLocation: [], preferredBait: 'bait_worm', cookable: false, ...fish };

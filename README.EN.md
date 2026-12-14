@@ -16,7 +16,7 @@
 Its guiding idea is simple: **extend the game through public interfaces instead of replacing large pieces of vanilla content.** Use it when your mod needs to add UI or NPC content, react to game events, or load scripts, translations, and audio in a consistent way.
 
 > [!TIP]
-> New to the framework? Start with [Getting started](docs/EN/GettingStarted.md), then use the [mod author documentation](docs/EN/README.md) to look up specific fields and features. You do not need to read every topic first.
+> This branch targets **DoL 0.5.14.x**. Start with [Getting started](docs/EN/bedroom.md), then use the [mod author documentation](docs/EN/README.md) to look up specific fields and features.
 
 ---
 
@@ -53,7 +53,7 @@ Use this framework when your mod needs to:
 - Sync local save slots and export codes through a self-hosted Cloudflare Worker and private R2 bucket.
 - Use shared helpers such as `maplebirch.utils.clone(source)`, `Object.merge()`, `list.contains()`, `list.either()`, and `Math.clamp()`.
 
-**Choose a path:** content mods can start with [NPC registration](docs/EN/NamedNPC/NamedNPC.md), [state events](docs/EN/Dynamic/StateEvents.md), [zones](docs/EN/Tools/Zones.md), and [translations](docs/EN/Translator.md). UI or tooling mods can start with [boot.json](docs/EN/BootJson.md), [SugarCube macros](docs/EN/Macros.md), and [HTML tools](docs/EN/Tools/Text.md). Character and combat mods can follow the [character](docs/EN/Character/Character.md), [transformation](docs/EN/Character/Transformation.md), and [combat action](docs/EN/Combat/Actions.md) guides.
+**Choose a path:** content mods can start with [NPC registration](docs/EN/npc/profile.md#create-and-introduce-a-named-npc), [state events](docs/EN/dynamic/state.md), [zones](docs/EN/tool/zones.md), and [translations](docs/EN/tool/language.md). UI or tooling mods can start with [boot.json](docs/EN/core/boot.md), [SugarCube macros](docs/EN/tool/macros.md), and [HTML tools](docs/EN/tool/macros.md#compose-and-insert-styled-text). Character and combat mods can follow the [character](docs/EN/char/model.md), [transformation](docs/EN/char/transformation.md), and [combat action](docs/EN/combat.md#put-an-action-in-the-list) guides.
 
 ## Installation
 
@@ -90,7 +90,7 @@ Use **`maplebirchAddon`** to load JavaScript files that depend on the framework:
 ]
 ```
 
-**Most mods need only `script`.** Use `module` only when you intentionally need the earlier framework-module extension stage. When loading via `params.script`, list the file in `additionFile` and leave it out of `scriptFileList` so it runs once (see [Getting started](docs/EN/GettingStarted.md) for a full `boot.json`).
+**Most mods need only `script`.** Use `module` only when you intentionally need the earlier framework-module extension stage. When loading via `params.script`, list the file in `additionFile` and leave it out of `scriptFileList` so it runs once (see [Getting started](docs/EN/bedroom.md) for a full `boot.json`).
 
 ## Framework Services
 
@@ -113,22 +113,24 @@ The `auth.json` data used for verification includes a key identifier and public 
 
 Optional fields include `subject`, `name`, `prompt`, and `date`. See the companion author tools README for the full configuration.
 
-See [Mod Encryption](docs/EN/Encryption.md) for the complete player flow, author configuration, and validity rules.
+See [Mod Encryption](docs/EN/services.md#configure-access-to-encrypted-content) for the complete player flow, author configuration, and validity rules.
 
 ### Cloud Save
 
 Cloud Save syncs DoL's local IndexedDB slots and save export codes to a **player-owned** Cloudflare Worker + R2 deployment. The in-game settings gain a **Cloud Save** tab; enter the Worker URL and matching `MAPLEBIRCH_TOKEN` to upload, download, or delete remote slots.
 
 > [!WARNING]
-> The framework does not provide a public save server. Uploaded records are plain JSON: use HTTPS, a strong random token, and a private R2 bucket. The token is not persisted by default, but the in-game “Remember access token on this device” option stores it in browser local storage. See [Cloud Save](docs/EN/CloudSave.md).
+> The framework does not provide a public save server. Uploaded records are plain JSON: use HTTPS, a strong random token, and a private R2 bucket. The token is not persisted by default, but the in-game “Remember access token on this device” option stores it in browser local storage. See [Cloud Save](docs/EN/services.md#deploy-and-try-cloud-saves).
 
 ### AI Repair
 
 The repair assistant uses a model you configure to investigate errors and propose changes to patches or save fields. Enable Debug Mode in framework settings, open **Repair assistant**, and enter your API URL, key, and model. It supports OpenAI-compatible APIs, Anthropic, and Gemini.
 
-**Analyze** sends diagnostics, related source, and selected save fields to your configured API. API fees may apply. Review the proposal before saving it, then reload the game, retest, and confirm the repair. See [State and Source Permissions](docs/EN/AddonPlugin.md#state-and-source-permissions).
+**Analyze** sends diagnostics, related source, and selected save fields to your configured API. API fees may apply. Review the proposal before saving it, then reload the game, retest, and confirm the repair. See [State and Source Permissions](docs/EN/tool/zones.md#state-and-source-permissions).
 
 ## Recommended Structure
+
+Upgrading from 5.6.x? See the [5.7 API changes](docs/EN/changes-5.7.md).
 
 For a small mod:
 
@@ -150,15 +152,18 @@ modules/sidebar.js
 Example:
 
 ```javascript
+// Define MyModOptions in Twee. It renders when the player opens mod settings.
 maplebirch.tool.addTo('Options', 'MyModOptions');
 
-maplebirch.dynamic.regTimeEvent('onDay', 'myMod:dailyCheck', {
+maplebirch.dynamic.Time.add('onDay', 'myMod:dailyCheck', {
+  // Read the active save when the day changes. Run the daily action only if enabled.
   cond: () => V.myMod?.enabled,
   action: () => setup.myMod?.dailyCheck?.()
 });
 
+// Define the starting value and limits here. Award trust when the story action resolves.
 maplebirch.npc.addStats({
-  trust: {
+  myModTrust: {
     min: 0,
     max: 100,
     default: 0,
@@ -190,50 +195,51 @@ This package only provides TypeScript declarations. It does not include runtime 
 
 ## Documentation
 
-The [English documentation index](docs/EN/README.md) groups guides by mod-author task. This page keeps direct links to common topics:
+The [English documentation index](docs/EN/README.md) groups guides by topic. This page keeps direct links to common topics:
 
-- [Getting started](docs/EN/GettingStarted.md)
-- [From an example to a complete feature](docs/EN/Development.md)
-- [NPC park-meeting example](docs/EN/NamedNPC/Example.md)
+- [Getting started](docs/EN/bedroom.md)
+- [A conversation in the school library](docs/EN/library.md)
+- [5.7 API changes](docs/EN/changes-5.7.md)
 - [English documentation index](docs/EN/README.md)
-- [boot.json configuration](docs/EN/BootJson.md)
-- [Utilities](docs/EN/Utilities.md)
-- [Event emitter](docs/EN/Events.md)
-- [Translation service](docs/EN/Translator.md)
-- [SugarCube macros](docs/EN/Macros.md)
-- [Audio manager](docs/EN/Audio.md)
-- [Module management](docs/EN/Modules.md)
-- [Mod encryption](docs/EN/Encryption.md)
-- [Cloud save](docs/EN/CloudSave.md)
+- [boot.json configuration](docs/EN/core/boot.md)
+- [Utilities](docs/EN/tool/values.md)
+- [Event emitter](docs/EN/core/events.md)
+- [Translation service](docs/EN/tool/language.md)
+- [SugarCube macros](docs/EN/tool/macros.md)
+- [Audio manager](docs/EN/audio.md)
+- [Module management](docs/EN/core/modules.md)
+- [Mod encryption](docs/EN/services.md#configure-access-to-encrypted-content)
+- [Cloud save](docs/EN/services.md#deploy-and-try-cloud-saves)
 
 Feature areas:
 
-- [Dynamic events](docs/EN/Dynamic/TimeEvents.md)
-- [State events](docs/EN/Dynamic/StateEvents.md)
-- [Weather events](docs/EN/Dynamic/WeatherEvents.md)
-- [Zone manager](docs/EN/Tools/Zones.md)
-- [Random system](docs/EN/Tools/Random.md)
-- [Data migration](docs/EN/Tools/Migration.md)
-- [Text builder](docs/EN/Tools/Text.md)
-- [Traits](docs/EN/Tools/Traits.md)
-- [Achievement definitions](docs/EN/Tools/Feats.md)
-- [Tips](docs/EN/Tools/Tips.md)
-- [Location config](docs/EN/Tools/Location.md)
-- [Bodywriting](docs/EN/Tools/Bodywriting.md)
-- [Foodstuff](docs/EN/Tools/Foodstuff.md)
-- [Antiques](docs/EN/Tools/Antiques.md)
-- [Character layers](docs/EN/Character/Character.md)
-- [Transformation system](docs/EN/Character/Transformation.md)
-- [Named NPC](docs/EN/NamedNPC/NamedNPC.md)
-- [NPC stats](docs/EN/NamedNPC/NamedNPCStats.md)
-- [NPC schedule](docs/EN/NamedNPC/NamedNPCSchedule.md)
-- [NPC clothes](docs/EN/NamedNPC/NamedNPCClothes.md)
-- [NPC sidebar](docs/EN/NamedNPC/NamedNPCSidebar.md)
-- [NPC transformation](docs/EN/NamedNPC/NamedNPCTransformation.md)
-- [NPC pregnancy](docs/EN/NamedNPC/NamedNPCPregnancy.md)
-- [Fishing extensions](docs/EN/Tools/Fishing.md)
-- [Combat actions](docs/EN/Combat/Actions.md)
-- [Combat companions](docs/EN/Combat/Companions.md)
+- [Time events](docs/EN/dynamic/time.md#count-the-intervals-crossed-in-one-action)
+- [State events](docs/EN/dynamic/state.md)
+- [Weather events](docs/EN/dynamic/time.md#react-when-rain-starts-and-stops)
+- [Zone manager](docs/EN/tool/zones.md)
+- [Random system](docs/EN/tool/random.md)
+- [Data migration](docs/EN/tool/migration.md)
+- [Text builder](docs/EN/tool/macros.md#compose-and-insert-styled-text)
+- [Traits](docs/EN/patch/rewards.md#display-a-trait)
+- [Achievement definitions](docs/EN/patch/rewards.md#unlock-a-feat)
+- [Tips](docs/EN/patch/catalog.md#add-one-tip-to-the-pool)
+- [Location config](docs/EN/patch/places.md#change-a-location-image)
+- [Bodywriting](docs/EN/patch/markings.md)
+- [Foodstuff](docs/EN/patch/items.md#define-ingredients-and-recipes)
+- [Antiques](docs/EN/patch/places.md#track-a-collectible)
+- [Character layers](docs/EN/char/model.md)
+- [Transformation system](docs/EN/char/transformation.md)
+- [NPC profiles and types](docs/EN/npc/profile.md#read-a-profile-and-its-type)
+- [Named NPC](docs/EN/npc/profile.md#create-and-introduce-a-named-npc)
+- [NPC memories](docs/EN/npc/memory.md)
+- [NPC stats](docs/EN/npc/social.md)
+- [NPC schedule](docs/EN/npc/schedule.md)
+- [NPC clothes](docs/EN/npc/clothes.md)
+- [NPC sidebar](docs/EN/npc/sidebar.md)
+- [NPC transformation](docs/EN/npc/sidebar.md#reflect-transformation-progress)
+- [Fishing extensions](docs/EN/patch/items.md#add-a-fish-and-bait)
+- [Combat actions](docs/EN/combat.md#put-an-action-in-the-list)
+- [Combat companions](docs/EN/combat.md#give-a-companion-a-turn)
 
 Complete Chinese docs:
 
@@ -241,7 +247,7 @@ Complete Chinese docs:
 
 ## boot.json Quick Reference
 
-Start with one script, then add only the fields your mod uses. For field details and multi-file translations, see the [boot.json guide](docs/EN/BootJson.md).
+Start with one script, then add only the fields your mod uses. For field details and multi-file translations, see the [boot.json guide](docs/EN/core/boot.md).
 
 ```json
 "addonPlugin": [

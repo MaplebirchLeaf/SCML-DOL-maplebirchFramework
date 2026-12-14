@@ -7,19 +7,25 @@ import DoLToolCollection from './ToolCollection';
 import Audio from '../Audio';
 import Variables from '../Variables';
 import Character from '../Character';
-import NPCManager from '../NamedNPC';
+import NPCManager from '../NPC';
 import Combat from '../Combat';
 import DoLIntegration from './Integration';
-import SourcePatches from './SourcePatches';
 import ImagePacks from '../../compat/ImagePacks';
 import DoLP from '../../compat/DoLP';
 import DoLX from '../../compat/DoLX';
 import NewWorld from '../../compat/NewWorld';
-import type { CoreModules } from './types';
 
-const names = ['dynamic', 'tool', 'audio', 'var', 'char', 'npc', 'combat'] satisfies Array<keyof CoreModules>;
-maplebirch.meta.core = names;
-maplebirch.meta.protected = names;
+export interface CoreModules {
+  readonly dynamic: DoLDynamic;
+  readonly tool: DoLToolCollection;
+  readonly audio: Audio;
+  readonly var: Variables;
+  readonly char: Character;
+  readonly npc: NPCManager;
+  readonly combat: Combat;
+}
+
+maplebirch.meta.core = ['dynamic', 'tool', 'audio', 'var', 'char', 'npc', 'combat'] satisfies Array<keyof CoreModules>;
 
 const dynamic = new DoLDynamic(maplebirch);
 dynamic.add('Time', Object.seal(new TimeManager(dynamic)));
@@ -32,9 +38,10 @@ maplebirch.define('var', new Variables(maplebirch), ['tool']);
 maplebirch.define('char', new Character(maplebirch), ['var']);
 maplebirch.define('npc', new NPCManager(maplebirch), ['char']);
 maplebirch.define('combat', new Combat(maplebirch), ['npc']);
-DoLP.install(maplebirch);
-DoLX.install(maplebirch);
-NewWorld.install(maplebirch);
+maplebirch.tool.onInit(() => {
+  if (DoLX.isDoLX) DoLX.install(maplebirch);
+  else if (NewWorld.isNewWorld) NewWorld.install(maplebirch);
+  else if (DoLP.isDoLP) DoLP.install(maplebirch);
+});
 new DoLIntegration(maplebirch).install();
 ImagePacks.install(maplebirch.infra.events);
-new SourcePatches(maplebirch).install();

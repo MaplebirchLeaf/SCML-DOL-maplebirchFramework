@@ -1,8 +1,8 @@
 /// <reference types="twine-sugarcube" preserve="true" />
 /// <reference types="@scml/sc2-verlnir" preserve="true" />
 
-import type { Passage } from '@scml/types/sugarcube-2-ModLoader/SugarCube2';
-
+import type { CombatState } from '../modules/Combat/Companions/Team';
+import type { NPCBase, NamedNPC, NPCData } from '../modules/NPC';
 import type { BodywritingItem } from '../modules/DoL/Patches/Bodywriting';
 import type { FoodstuffItem } from '../modules/DoL/Patches/Foodstuff';
 import type { LocationConfig } from '../modules/DoL/Patches/Location';
@@ -18,8 +18,87 @@ type NativeStory = Verlnir['Story'];
 type NativeWikifier = Verlnir['Wikifier'];
 type StoryPassage = ReturnType<NativeStory['get']>;
 
+// gameStartOnly 先创建基础字段，variablesStart2 才填入角色创建的结果。
+export interface Player {
+  gender: 0 | 'm' | 'f' | 'n';
+  sex: 0 | 'm' | 'f' | 'h';
+  appearance: number | string;
+  pronoun: 0 | string;
+  pronouns: { he: 0 | string; his: 0 | string; [key: string]: 0 | string };
+  gender_body: 0 | 'a' | 'm' | 'f' | 'n';
+  gender_appearance?: string | 0;
+  gender_posture?: string;
+  femininity?: number;
+  penisExist?: boolean;
+  vaginaExist?: boolean;
+  ballsExist?: boolean;
+  penissize: number;
+  breastsize: number;
+  bottomsize: number;
+  ballssize: number;
+  bodyTemperature: number;
+  skin: { color: string; layers: unknown[]; sunscreen: { usesLeft: number } };
+  virginity: Record<'anal' | 'oral' | 'penile' | 'vaginal' | 'temple' | 'kiss', boolean | string> & { handholding?: boolean | string };
+  heldHandsWith?: [name: string, info: { timestamp?: number; passage?: string; consensual?: boolean }][];
+  [key: string]: unknown;
+}
+
+export type PregnancySpecies = 'human' | 'wolf' | 'wolfboy' | 'wolfgirl' | 'hawk' | 'harpy';
+export type PregnancyOrifice = 'vagina' | 'anus';
+
+export interface PregnancyRecord {
+  pregnancyId: number;
+  carrier: string;
+  carrierSpecies: string;
+  donor: string;
+  donorSpecies: PregnancySpecies;
+  possibleDonors: { name: string; species: PregnancySpecies }[];
+  conceivedDate: number;
+  conceivedLocation: string;
+  gestationVariance: number;
+  orifice: PregnancyOrifice;
+  deliveredDate: number | null;
+  deliveredLocation: string | null;
+  awareOfPregnancy: string[];
+  awareOfCarrier: string[];
+  awareOfDonor: string[];
+  talkedAbout: Record<string, boolean>;
+  playerLearnedFrom: string | null;
+  hatchDelay?: number;
+  layCare?: number;
+  waterBreaking?: boolean;
+}
+
+export interface ChildRecord {
+  childId: number;
+  pregnancyId: number;
+  species: 'human' | 'wolf' | 'hawk';
+  features: {
+    beastTransform: string | null;
+    divineTransform: string | null;
+    hairColour: string;
+    eyeColour: string;
+    skinColour: string | number;
+    size: 'tiny' | 'small' | 'normal' | 'large';
+    monster?: 'monster';
+  };
+  gender: 'm' | 'f' | 'h';
+  identical: number | null;
+  development: Record<string, unknown>;
+  bornDate: number | null;
+  name: string | null;
+  coParents: string[];
+  awareOfChild: string[];
+  awareOfGender: string[];
+}
+
 declare module 'twine-sugarcube/userdata' {
   export interface SugarCubeSetupObject {
+    baseNPC: NPCBase;
+    baseNNPC: NPCBase;
+    NPCNameList: string[];
+    NPCNameList_cn_name?: string;
+    namedNpcDefaults: { nam: string; type?: string; [key: string]: unknown }[];
     bodywriting: Record<string, BodywritingItem>;
     bodywriting_namebyindex: (string | undefined)[];
     foodstuff: Record<string, FoodstuffItem>;
@@ -27,11 +106,20 @@ declare module 'twine-sugarcube/userdata' {
     Locations: Record<string, () => string>;
     tips: Record<string, string[]>;
     tipsList: string[];
-    fishing?: { lootTables: { fish: Record<string, FishData> } };
+    fishing: { lootTables: { fish: Record<string, FishData> } };
     [x: string]: any;
   }
 
   export interface SugarCubeStoryVariables {
+    player: Player;
+    maplebirch: { combat?: CombatState; [key: string]: any };
+    NPCName: NPCData[];
+    npcMemories: Record<string, string[]>;
+    NPCList: NPCBase[];
+    per_npc: Record<string, NPCBase>;
+    storedNPCs?: Record<string, { npc: NPCBase }>;
+    pregnancies?: PregnancyRecord[];
+    childRecords?: ChildRecord[];
     foodstuff: Record<string, { amount: number; [key: string]: unknown }>;
     museumAntiques?: { antiques: Record<string, string>; maxCount: number; [key: string]: unknown };
     [x: string]: any;
@@ -166,9 +254,30 @@ export interface TwineSugarCube extends Omit<Verlnir, 'Save' | 'State' | 'Story'
   Wikifier: WikifierAPI;
 }
 
+// 故事脚本中可替换的函数沿用全局签名。只在脚本内可见的常量保留在这里。
+declare module '../host/SugarCube' {
+  interface StoryScope {
+    combatListColor: typeof combatListColor;
+    isPossibleLoveInterest: typeof isPossibleLoveInterest;
+    storeNPC: typeof storeNPC;
+    childBaseSpecies: typeof childBaseSpecies;
+    playerSpeciesPregnancyEnabled: typeof playerSpeciesPregnancyEnabled;
+    offspringSpecies: typeof offspringSpecies;
+    createPregnancy: typeof createPregnancy;
+    getRobinLocation: typeof getRobinLocation;
+    getKylarLocation: typeof getKylarLocation;
+    getBaileyLocation: typeof getBaileyLocation;
+    gwylanSchedule: typeof gwylanSchedule;
+    sydneySchedule: typeof sydneySchedule;
+    getClothingTraitOptions: typeof getClothingTraitOptions;
+    readonly wardrobeTabGroupList: { id: string; label: string }[][];
+    readonly randomCarrierTypes: string[];
+  }
+}
+
 declare global {
   const V: SugarCubeStoryVariables;
-  const C: Record<string, any>;
+  const C: { npc: Record<string, NamedNPC & NPCBase>; [key: string]: any };
   const T: SugarCubeTemporaryVariables;
 
   interface DateTimeData {

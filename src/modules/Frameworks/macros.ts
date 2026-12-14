@@ -1,5 +1,6 @@
 import Diagnostics from '../../infra/Diagnostics';
 import type { MaplebirchCore } from '../../core';
+import type { EventMap } from '../../infra/Emitter';
 import type { ScopedLog } from '../../infra/Diagnostics';
 import type { MacroContext } from '../../macros';
 import type ToolCollection from '../ToolCollection';
@@ -16,38 +17,41 @@ export interface MacroBranchFallback {
 type StatFunction<Args extends unknown[] = unknown[]> = (...args: Args) => DocumentFragment;
 export type MacroTags = string[] | null | undefined;
 export type SkipArgs = string[] | boolean | null | undefined;
-export type MacroPhase = 'sugarcube' | 'storyinit' | 'storyready';
+export type MacroPhase = keyof EventMap | (string & Record<never, never>);
 
 class defineMacros {
   public readonly log: ScopedLog;
   public readonly macros: string[] = [];
   public readonly statFunctions: Record<string, StatFunction> = {};
   private readonly definitions = new Map<string, { definition: MacroDefinition; phase: MacroPhase }>();
-  private readonly wrappers = new Map<MacroPhase, Array<[string, MacroWrapper]>>();
-  private readonly ready = new Set<MacroPhase>();
+  private readonly pending = new Map<string, Array<[string, MacroWrapper]>>();
   private readonly branches = { active: new Map<NativeMacroContext, MacroBranchFallback[]>(), installed: false };
 
   public constructor(readonly manager: ToolCollection) {
     this.log = manager.core.infra.diagnostics.scoped('macro');
-    manager.core.once(':sugarcube', () => {
-      this.ready.add('sugarcube');
-      this.installAll('sugarcube');
-    });
-    manager.onInit(() => {
-      this.ready.add('storyinit');
-      this.installAll('storyinit');
-    });
-    manager.core.once(':storyready', () => {
-      this.ready.add('storyready');
-      this.installAll('storyready');
-    });
+  }
+
+  // 旧版的三个短名仍指向原事件。自定义事件名原样交给 Emitter。
+  private event(phase: MacroPhase): string {
+    return phase === 'sugarcube' || phase === 'storyinit' || phase === 'storyready' ? `:${phase}` : phase;
+  }
+
+  private schedule(event: string, ...wrappers: [string, MacroWrapper][]): void {
+    const queue = this.pending.get(event);
+    if (queue) {
+      queue.push(...wrappers);
+      return;
+    }
+    // once 可能同步回放，必须先放好本次安装内容。
+    this.pending.set(event, wrappers);
+    this.manager.core.once(event, () => this.installAll(event));
   }
 
   public get Macro(): MaplebirchCore['SugarCube']['Macro'] {
     return this.manager.core.SugarCube.Macro;
   }
 
-  public define<Args extends unknown[]>(macroName: string, macroFunction: MacroFunction<Args>, tags?: MacroTags, skipArgs?: SkipArgs, isAsync = false, phase: MacroPhase = 'sugarcube'): void {
+  public define<Args extends unknown[]>(macroName: string, macroFunction: MacroFunction<Args>, tags?: MacroTags, skipArgs?: SkipArgs, isAsync = false, phase: MacroPhase = ':sugarcube'): void {
     if (!macroName || typeof macroFunction !== 'function') {
       this.log(`宏定义无效: ${macroName}`, 'WARN');
       return;
@@ -69,16 +73,22 @@ class defineMacros {
         }
       }
     };
-    const registration = definition as unknown as MacroDefinition;
-    this.definitions.set(macroName, { definition: registration, phase });
+    const event = this.event(phase);
+    this.definitions.set(macroName, { definition: definition as unknown as MacroDefinition, phase: event });
     if (!this.macros.includes(macroName)) this.macros.push(macroName);
-    if (this.ready.has(phase)) this.install(macroName, registration);
+    this.schedule(event);
   }
 
-  private installAll(phase: MacroPhase): void {
-    for (const [name, entry] of this.definitions) if (entry.phase === phase) this.install(name, entry.definition);
-    const wrappers = this.wrappers.get(phase) ?? [];
-    this.wrappers.delete(phase);
+  private installAll(event: string): void {
+    const wrappers = this.pending.get(event)!;
+    this.pending.delete(event);
+    // 先于 SugarCube 触发的事件只移交当前批次，下一次登记仍等原事件。
+    if (!this.manager.core.host.sugarcube.runtime) {
+      for (const entry of this.definitions.values()) if (entry.phase === event) entry.phase = ':sugarcube';
+      this.schedule(':sugarcube', ...wrappers);
+      return;
+    }
+    for (const [name, entry] of this.definitions) if (entry.phase === event) this.install(name, entry.definition);
     for (const [name, wrapper] of wrappers) {
       const original = this.Macro.get(name) as MacroDefinition | undefined;
       if (!original || typeof original.handler !== 'function') {
@@ -94,16 +104,36 @@ class defineMacros {
     }
   }
 
-  public wrap(name: string, wrapper: MacroWrapper | MacroBranchFallback, phase: MacroPhase = 'storyready'): void {
+  public wrap(name: string, wrapper: MacroWrapper | MacroBranchFallback, phase: MacroPhase = ':storyready'): void {
     if (!name || (typeof wrapper !== 'function' && (typeof wrapper?.when !== 'function' || typeof wrapper?.fallback !== 'function'))) {
       this.log(`宏包装无效: ${name}`, 'WARN');
       return;
     }
     const handler = typeof wrapper === 'function' ? wrapper : this.branch(wrapper);
-    const wrappers = this.wrappers.get(phase) ?? [];
-    wrappers.push([name, handler]);
-    this.wrappers.set(phase, wrappers);
-    if (this.ready.has(phase)) this.installAll(phase);
+    this.schedule(this.event(phase), [name, handler]);
+  }
+
+  public before(name: string, callback: (this: NativeMacroContext) => void, phase?: MacroPhase): void {
+    this.wrap(
+      name,
+      function (next) {
+        callback.call(this);
+        return next();
+      },
+      phase
+    );
+  }
+
+  public after(name: string, callback: (this: NativeMacroContext) => void, phase?: MacroPhase): void {
+    this.wrap(
+      name,
+      function (next) {
+        const result = next();
+        callback.call(this);
+        return result;
+      },
+      phase
+    );
   }
 
   private branch(fallback: MacroBranchFallback): MacroWrapper {
@@ -186,7 +216,7 @@ class defineMacros {
     tags?: MacroTags,
     skipArgs?: SkipArgs,
     maintainContext = false,
-    phase: MacroPhase = 'sugarcube'
+    phase: MacroPhase = ':sugarcube'
   ): void {
     this.define(
       macroName,

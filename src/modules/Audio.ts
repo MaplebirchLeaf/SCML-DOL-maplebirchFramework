@@ -30,7 +30,7 @@ interface TrackMeta {
   artist?: string;
 }
 
-interface AudioEventData {
+export interface AudioEventData {
   type: string;
   data?: unknown[];
   [key: string]: unknown;

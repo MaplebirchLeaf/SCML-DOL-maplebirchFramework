@@ -1,14 +1,12 @@
 // ./src/infra/Hooks.ts
 
 import type ModLoader from '../host/ModLoader';
-import Catalog from './Catalog';
+import { OrderedCatalog } from './Catalog';
 
 export type HookCallback<Args extends unknown[] = unknown[], Result = unknown> = (...args: Args) => Result | Promise<Result>;
 export type HookErrorPolicy = 'throw' | 'continue';
 
-export class Hooks<Args extends unknown[] = unknown[], Result = unknown> extends Catalog<string, HookCallback<Args, Result>> {
-  private readonly order = new Map<string, number>();
-
+export class Hooks<Args extends unknown[] = unknown[], Result = unknown> extends OrderedCatalog<HookCallback<Args, Result>> {
   public constructor(
     modloader?: ModLoader,
     private readonly onError: HookErrorPolicy = 'throw'
@@ -16,28 +14,11 @@ export class Hooks<Args extends unknown[] = unknown[], Result = unknown> extends
     super(modloader);
   }
 
-  public override add(name: string, callback: HookCallback<Args, Result>, order = 0): boolean {
-    if (!super.add(name, callback)) return false;
-    this.order.set(name, order);
-    return true;
-  }
-
-  public override remove(name: string): boolean {
-    this.order.delete(name);
-    return super.remove(name);
-  }
-
-  public override clear(): void {
-    super.clear();
-    this.order.clear();
-  }
-
   public execute(...args: Args): Result[] {
-    const hooks = [...this.items.entries()].sort(([left], [right]) => (this.order.get(left) ?? 0) - (this.order.get(right) ?? 0));
     const results: Result[] = [];
-    for (const [name, hook] of hooks) {
+    for (const { name, value: callback } of this.ordered) {
       try {
-        const result = hook(...args);
+        const result = callback(...args);
         if (result && typeof (result as PromiseLike<unknown>).then === 'function') {
           void Promise.resolve(result).catch(error => this.record(`Hook asynchronous failure: ${name}`, 'ERROR', 'hooks', error));
           throw new Error(`Hook must be synchronous: ${name}`);

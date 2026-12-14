@@ -1,5 +1,5 @@
 import dol from '../../../host/DoL';
-import { isKey } from './config';
+import { isKey } from '../../../utils/config';
 
 type Text = string | (() => string);
 

@@ -6,13 +6,8 @@ import { clone, fill } from '../utils';
 import Diagnostics from '../infra/Diagnostics';
 import dol from '../host/DoL';
 
-const defaults = {
-  player: {
-    clothing: {}
-  },
-  npc: {},
-  transformation: {}
-};
+const variableSources = ['gameStartOnly', 'variablesStart2', 'backComp'] as const;
+export type VariableSource = (typeof variableSources)[number];
 
 type OptionsData = Record<string, any>;
 
@@ -21,31 +16,20 @@ class Options {
     const options = ((dol.variables.options ??= {}).maplebirch ??= {}) as OptionsData;
     const defaults = args.pop();
     if (defaults == null) return;
-    if (typeof defaults !== 'object') {
-      const key = args[0];
-      Variables.add(key, defaults);
-      fill(options, { [key]: defaults });
-      return options[key];
-    }
-
-    const entries = args.length ? args.map(key => [key, key in defaults ? defaults[key] : defaults]) : Object.entries(defaults);
-    for (const [key, value] of entries) {
+    const single = typeof defaults !== 'object';
+    const keys = args.length ? args : Object.keys(defaults);
+    for (const key of keys) {
+      const value = !single && key in defaults ? defaults[key] : defaults;
       Variables.add(key, value);
       fill(options, { [key]: value });
+      if (single) return options[key];
     }
-
     return options;
   }
 }
 
-interface Color {
-  [0]: string;
-  [key: number]: any;
-}
-
 interface HairStyleData {
-  all?: { colors: Color[] };
-  [key: string]: any;
+  all?: { colors: [string, ...unknown[]][] };
 }
 
 interface HairGradientsReturn {
@@ -53,22 +37,22 @@ interface HairGradientsReturn {
   sides: Record<string, string[]>;
 }
 
-function hairgradients(): HairGradientsReturn {
-  if (!dol.setup.colours?.hairgradients_prototypes) return { fringe: {}, sides: {} };
-  const data: HairGradientsReturn = { fringe: {}, sides: {} };
-  const hg = dol.setup.colours.hairgradients_prototypes;
-  for (const section of ['fringe', 'sides'] as const) {
-    for (const [style, hairstyles] of Object.entries(hg[section] || {})) {
-      const colors = (hairstyles as HairStyleData).all?.colors;
-      if (colors) data[section][style] = colors.map(color => color[0]);
-    }
-  }
-  return data;
-}
-
 class Variables {
   private static readonly OPTIONS_STORAGE_KEY = 'maplebirchFrameworkOptions';
-  private static moduleOptions: OptionsData = {};
+  private static readonly moduleOptions: OptionsData = {};
+
+  public static hairgradients(): HairGradientsReturn {
+    const data: HairGradientsReturn = { fringe: {}, sides: {} };
+    const hg = dol.setup.colours?.hairgradients_prototypes;
+    if (!hg) return data;
+    for (const section of ['fringe', 'sides'] as const) {
+      for (const [style, hairstyles] of Object.entries(hg[section] || {})) {
+        const colors = (hairstyles as HairStyleData).all?.colors;
+        if (colors) data[section][style] = colors.map(color => color[0]);
+      }
+    }
+    return data;
+  }
 
   public static add(key: string, value: any): void {
     const current = this.moduleOptions[key];
@@ -80,14 +64,15 @@ class Variables {
   }
 
   // prettier-ignore
-  public static get options(): Record<string, any> {
+  public static get options(): OptionsData {
+    const gradients = this.hairgradients();
     return {
       character: {
         mask     : 0,
         rotation : 0,
         pet      : { enabled: false, mask: 25, rotation: 0, scale: 1 },
-        charArt  : { type: 'fringe' as const, select: 'low-ombre', value: clone(hairgradients()) },
-        closeUp  : { type: 'fringe' as const, select: 'low-ombre', value: clone(hairgradients()) },
+        charArt  : { type: 'fringe' as const, select: 'low-ombre', value: gradients },
+        closeUp  : { type: 'fringe' as const, select: 'low-ombre', value: clone(gradients) },
       },
       npcsidebar: {
         show         : false,
@@ -101,7 +86,7 @@ class Variables {
         previous_dx  : -36,
         previous_dy  : -8,
         skin_type    : 'light',
-        tan          : 0,
+        fluid_minutes: 60,
         facestyle    : 'default',
         facevariant  : 'default',
         freckles     : false,
@@ -115,30 +100,19 @@ class Variables {
       relationcount: 4,
       petLocked: false,
 
-      ...clone(this.moduleOptions)
+      ...this.moduleOptions
     };
   }
 
-  public readonly tool: MaplebirchCore['tool'];
   public readonly log!: ScopedLog;
-  public readonly options: Options;
+  public readonly options = new Options();
+
   constructor(readonly core: MaplebirchCore) {
-    this.tool = this.core.tool;
-    this.options = new Options();
-    this.core.once(':storyready', () => this.check());
-    this.tool.wrap(
-      'gameStartOnly',
-      next => {
-        const result = next();
-        this.check();
-        return result;
-      },
-      'storyready'
-    );
-    this.core.on(':rest-options', () => this.check());
+    const { macro } = core.tool;
+    for (const source of variableSources) macro.after(source, () => this.state(source), 'storyinit');
   }
 
-  public hairgradients = hairgradients;
+  public readonly hairgradients = Variables.hairgradients;
 
   public optionsStorage(action: 'save' | 'restore' | 'reset' | 'load'): any | null {
     try {
@@ -151,6 +125,7 @@ class Variables {
         localStorage.removeItem(Variables.OPTIONS_STORAGE_KEY);
         dol.variables.options ??= {};
         dol.variables.options.maplebirch = clone(Variables.options);
+        void this.core.trigger(':options', action);
         return null;
       }
 
@@ -163,6 +138,7 @@ class Variables {
         dol.variables.options ??= {};
         dol.variables.options.maplebirch = saved;
         this.check();
+        void this.core.trigger(':options', action);
       }
 
       return saved;
@@ -178,22 +154,14 @@ class Variables {
     dol.variables.options.maplebirch = fill(current ?? {}, Variables.options);
   }
 
-  public Init(): void {
-    if (this.core.host.sugarcube.passage?.title === 'Start2') dol.variables.maplebirch = clone(defaults);
-    this.loadInit();
-  }
-
-  public loadInit(): void {
-    this.check();
-    dol.variables.maplebirch = fill(dol.variables.maplebirch ?? {}, defaults);
-    this.tool.patch.apply('state');
-    void this.core.trigger(':variable');
-    const widgets = this.tool.zone.play('State');
-    if (widgets) new this.core.SugarCube.Wikifier(document.createDocumentFragment(), widgets);
-  }
-
-  public postInit(): void {
-    this.check();
+  private state(source: VariableSource): void {
+    // Start2 沿用开局页的 $options。
+    if (source !== 'variablesStart2') this.check();
+    const { tool, SugarCube } = this.core;
+    dol.variables.maplebirch ??= {};
+    tool.patch.apply('state');
+    void this.core.trigger(':variable', source);
+    new SugarCube.Wikifier(null, tool.zone.play('State'));
   }
 }
 

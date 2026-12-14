@@ -43,9 +43,10 @@ bun run build
 
 ## 开发与代码约定
 
-- **能追加就不覆盖**：接入原版优先使用现有区域、事件与宏；确需修改原版源码时，只覆盖最小范围，选用跨语言稳定的结构锚点并核对匹配次数。参考[区域挂点](docs/CN/Tools/Zones.md) · [源码补丁](docs/CN/Tools/Patches.md)
-- **接口、类型与双语文档同步**：修改公开接口、默认行为或宏签名时，同步检查调用方与类型声明，并更新 `docs/CN/` 和 `docs/EN/` 文档及示例。参考[SugarCube 宏](docs/CN/Macros.md)
-- **存档状态与迁移**：模块自行初始化所管理的存档字段；结构发生破坏性变更时，在 `src/migrations/` 通过 `maplebirch.tool.migration` 编写迁移步骤。参考[迁移接口](docs/CN/Tools/Migration.md)
+- **能追加就不覆盖**：接入原版优先使用现有区域、事件与宏；确需修改原版源码时，只覆盖最小范围，选用跨语言稳定的结构锚点并核对匹配次数。参考[区域挂点](docs/CN/tool/zones.md) · [源码补丁](docs/CN/patch/catalog.md)
+- **接口、类型与双语文档同步**：修改公开接口、默认行为或宏签名时，同步检查调用方与类型声明，并更新 `docs/CN/` 和 `docs/EN/` 文档及示例。参考[SugarCube 宏](docs/CN/tool/macros.md)
+- **存档归属**　框架按 DoL 0.5.14.x 初始化当前字段。模组作者可以主动使用 [`tool.migration`](docs/CN/tool/migration.md) 处理自己的存档。框架自身不读取、搬运或删除历史字段。
+- **事件命名**　动态任务用 `模组名:动作`，例如 `maplebirch:decayFluids`。框架通知沿用 `:variable` 等名称。方法名借助所在类表达上下文，单次转发直接调用所属对象。
 - **命名与注释**：TypeScript 类使用 `PascalCase`，方法与成员使用 `camelCase`，存档内部字段与 Twee 临时变量使用 `snake_case`。注释尽量写在关键逻辑旁，说明为什么选择该锚点、时序或结算顺序。
 
 ---

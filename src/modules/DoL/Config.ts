@@ -1,6 +1,6 @@
 import { dataParser } from '../../utils/data';
 import Diagnostics from '../../infra/Diagnostics';
-import { isKey, isRecord } from './Patches/config';
+import { isKey, isRecord } from '../../utils/config';
 import { compileBooleanExpression } from '../../utils/condition';
 import type { MaplebirchCore } from '../../core';
 import type { BootTask } from '../../services/AddonPlugin';
@@ -13,8 +13,8 @@ import type { FeatBoostConfig } from './Patches/FeatBoosts';
 import type { FoodstuffConfig } from './Patches/Foodstuff';
 import type { AntiqueConfig } from './Patches/Antiques';
 import type { FishConfig, FishingLocation } from './Patches/Fishing';
-import type { OutfitConfig } from './Patches/Clothes';
-import type { SlotConfig } from './Patches/Clothes/Slots';
+import type { OutfitConfig } from '../CharacterAddon/Clothes';
+import type { SlotConfig } from '../CharacterAddon/Clothes/Slots';
 
 type ConfigFileSource = string | string[];
 
@@ -60,7 +60,7 @@ class Config {
     private readonly patch: Patches,
     private readonly zone: ZonesManager
   ) {
-    const { clothes, bodywriting, feats, featBoosts, foodstuff, antiques, fishing } = patch;
+    const { bodywriting, feats, featBoosts, foodstuff, antiques, fishing } = patch;
     const keyed =
       <T extends object>(label: string, add: (key: string, config: T) => void | boolean): ConfigHandler =>
       (name, source) =>
@@ -69,12 +69,12 @@ class Config {
       clothes: {
         files: null,
         patch: null,
-        sets: keyed('clothes.sets', clothes.set),
-        slots: keyed('clothes.slots', clothes.slot)
+        sets: keyed<OutfitConfig>('clothes.sets', (id, data) => core.char.clothes.set(id, data)),
+        slots: keyed<SlotConfig>('clothes.slots', (id, data) => core.char.clothes.slot(id, data))
       },
       traits: (name, source) => {
         if (!Array.isArray(source)) throw new Error('traits 配置必须为数组');
-        for (const trait of source) this.addTrait(name, trait);
+        for (const trait of source) this.trait(name, trait);
       },
       bodywriting: keyed('bodywriting', bodywriting.add),
       feats: keyed('feats', feats.add),
@@ -91,7 +91,7 @@ class Config {
           }
         }
       },
-      tips: (name, source) => this.addTips(name, source)
+      tips: (name, source) => this.tips(name, source)
     };
   }
 
@@ -154,7 +154,7 @@ class Config {
     return result;
   }
 
-  private addTrait(modName: string, source: unknown): void {
+  private trait(modName: string, source: unknown): void {
     if (!isRecord(source)) {
       this.core.log(`${modName} 的 trait 配置无效`, 'WARN');
       return;
@@ -196,7 +196,7 @@ class Config {
     }
   }
 
-  private addTips(modName: string, source: unknown): void {
+  private tips(modName: string, source: unknown): void {
     let added = 0;
     if (Array.isArray(source)) {
       const tips = source.filter((tip): tip is string => typeof tip === 'string' && Boolean(tip.trim()));

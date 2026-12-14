@@ -11,12 +11,12 @@ import RepairGui from '@/twee/RepairGui.twee?raw';
 import { widgets } from '../utils/string';
 import { Config, Languages } from './../constants';
 import type IndexedDB from './IndexedDB';
-import Modules from './Modules';
+import type { default as Modules, DependencyInfo } from './Modules';
 import type Translator from './Translator';
 import type Repair from './Repair';
 import RepairGUI from './Repair/GUI';
 
-type ModuleType = 'protected' | 'mounted' | 'exposed' | 'module';
+type ModuleType = 'protected' | 'exposed' | 'module';
 
 interface ModuleInfo {
   name: string;
@@ -127,6 +127,14 @@ export class GUIControl {
   public disabledScripts: string[] = [];
   private modSubUiAngularJsService: ModSubUiAngularJsService;
 
+  private static moduleType(info: DependencyInfo): ModuleType {
+    return info.protected ? 'protected' : info.exposed ? 'exposed' : 'module';
+  }
+
+  private static canToggle(module: ModuleInfo): boolean {
+    return !module.protected && (module.type !== 'exposed' || module.lifecycle);
+  }
+
   public constructor(
     readonly idb: IndexedDB,
     readonly modloader: ModLoader,
@@ -138,10 +146,10 @@ export class GUIControl {
   ) {
     this.modSubUiAngularJsService = modloader.modLoaderGui.getModSubUiAngularJsService();
     this.events.once(':indexedDB', () => this.idb.define('settings', { keyPath: 'key' }));
-    this.events.once(':idbReady', async () => await this.initSettings());
+    this.events.once(':idbReady', () => this.indexdb());
   }
 
-  private async initSettings(): Promise<void> {
+  private async indexdb(): Promise<void> {
     const modNames = await this.modNames();
     await this.idb.with(['settings'], 'readwrite', async tx => {
       const store = tx.objectStore('settings');
@@ -164,10 +172,9 @@ export class GUIControl {
       const modulesRecord = (await store.get('Modules')) as SettingRecord<ModulesStore> | undefined;
       const scriptRecord = (await store.get('Script')) as SettingRecord<ScriptStore> | undefined;
       const modules = this.currentModules(modNames);
-      const disabledModuleNames = Modules.traverse(
-        (modulesRecord?.value?.disabled || []).map(m => m.name),
-        this.moduleLinks(modules, 'disable'),
-        new Set(modules.filter(m => m.protected).map(m => m.name))
+      const disabledModuleNames = this.modules.cascade(
+        'disable',
+        (modulesRecord?.value?.disabled ?? []).map(m => m.name)
       );
       const script_valid = (script: string) => {
         const modName = script.match(/^\[([^\]]+)\]:/)?.[1] || '';
@@ -189,24 +196,20 @@ export class GUIControl {
   }
 
   private currentModules(modNames: Set<string>): ModuleInfo[] {
-    const graph = Object.entries(this.modules.dependencyGraph);
-    const links = new Map(graph.map(([name, info]) => [name, info.dependencies]));
-    const protectedNames = new Set(graph.filter(([, info]) => info.protected).map(([name]) => name));
-    return graph
+    return Object.entries(this.modules.dependencyGraph)
+      .filter(([, info]) => !info.source || modNames.has(info.source))
       .map(([name, info]) => ({
         name,
-        type: (info.protected ? 'protected' : info.exposed ? 'exposed' : info.mounted ? 'mounted' : 'module') as ModuleType,
-        source: info.source || '',
-        protected: info.protected === true,
-        lifecycle: info.lifecycle === true,
-        dependencies: [...Modules.traverse(info.dependencies, links, protectedNames)]
-      }))
-      .filter(mod => !mod.source || modNames.has(mod.source));
+        type: GUIControl.moduleType(info),
+        source: info.source,
+        protected: info.protected,
+        lifecycle: info.lifecycle,
+        dependencies: info.allDependencies.filter(dep => !this.modules.meta.core.includes(dep))
+      }));
   }
 
   public typeLabel(type: ModuleType): string {
     if (type === 'protected') return '[Protected]';
-    if (type === 'mounted') return '[Mounted]';
     if (type === 'exposed') return '[Exposed]';
     return '[Module]';
   }
@@ -240,7 +243,7 @@ export class GUIControl {
       const old = (await store.get('Modules')) as SettingRecord<ModulesStore> | undefined;
       const next = new Map<string, ModuleDisabledRecord>();
       for (const item of old?.value?.disabled || []) if (!currentNames.has(item.name) && item.source && modNames.has(item.source)) next.set(item.name, { name: item.name, source: item.source });
-      for (const mod of disabled) if (!mod.protected && (mod.type !== 'exposed' || mod.lifecycle)) next.set(mod.name, { name: mod.name, source: mod.source || '' });
+      for (const mod of disabled) if (GUIControl.canToggle(mod)) next.set(mod.name, { name: mod.name, source: mod.source || '' });
       await store.put({ key: 'Modules', value: { disabled: Array.from(next.values()) } });
     });
     await this.loadSettings(modNames);
@@ -254,22 +257,20 @@ export class GUIControl {
     const byName = new Map(modules.map(module => [module.name, module]));
     for (const [name, enabled] of changes) {
       const module = byName.get(name);
-      if (!module || module.protected || (module.type === 'exposed' && !module.lifecycle) || typeof enabled !== 'boolean') throw new Error(`模块状态不可修改: ${name}`);
+      if (!module || !GUIControl.canToggle(module) || typeof enabled !== 'boolean') throw new Error(`模块状态不可修改: ${name}`);
     }
     let changed = false;
     await this.idb.with(['settings'], 'readwrite', async tx => {
       const store = tx.objectStore('settings');
       const old = (await store.get('Modules')) as SettingRecord<ModulesStore> | undefined;
       const disabled = new Map((old?.value?.disabled ?? []).map(item => [item.name, item]));
-      const protectedNames = new Set(modules.filter(module => module.protected).map(module => module.name));
-      const links = this.moduleLinks(modules, 'disable');
-      const before = Modules.traverse(disabled.keys(), links, protectedNames);
+      const before = this.modules.cascade('disable', disabled.keys());
       for (const [name, enabled] of changes) {
         const module = byName.get(name)!;
         if (enabled) disabled.delete(name);
         else disabled.set(name, { name, source: module.source });
       }
-      const after = Modules.traverse(disabled.keys(), links, protectedNames);
+      const after = this.modules.cascade('disable', disabled.keys());
       for (const [name, enabled] of changes) if (after.has(name) === enabled) throw new Error(`模块依赖阻止状态修改: ${name}`);
       for (const module of modules) {
         if (Object.hasOwn(states, module.name)) continue;
@@ -306,31 +307,15 @@ export class GUIControl {
   }
 
   public cascadeModules(action: 'enable' | 'disable', moduleName: string, modules: ModulesSettings): string[] {
-    const allModules = [...modules.enabled, ...modules.disabled];
-    const protectedNames = new Set(allModules.filter(module => module.protected).map(module => module.name));
-    const candidateNames = new Set((action === 'enable' ? modules.disabled : modules.enabled).map(module => module.name));
-    const affectedNames = Modules.traverse([moduleName], this.moduleLinks(allModules, action), protectedNames);
-    return [...affectedNames].filter(name => candidateNames.has(name));
-  }
-
-  private moduleLinks(modules: ModuleInfo[], action: 'enable' | 'disable'): Map<string, Set<string>> {
-    const links = new Map<string, Set<string>>();
-    for (const module of modules) {
-      for (const dependency of module.dependencies) {
-        const from = action === 'enable' ? module.name : dependency;
-        const to = action === 'enable' ? dependency : module.name;
-        if (!links.has(from)) links.set(from, new Set());
-        links.get(from)!.add(to);
-      }
-    }
-    return links;
+    const candidates = action === 'enable' ? modules.disabled : modules.enabled;
+    const names = new Set(candidates.map(module => module.name));
+    return [...this.modules.cascade(action, [moduleName])].filter(name => names.has(name));
   }
 
   public get moduleList(): string {
     const result: string[] = [];
     Object.entries(this.modules.dependencyGraph).forEach(([name, info]) => {
-      const type = (info.protected ? 'protected' : info.exposed ? 'exposed' : info.mounted ? 'mounted' : 'module') as ModuleType;
-      result.push(`${this.typeLabel(type)} ${name} [${info.source || info.state}]`);
+      result.push(`${this.typeLabel(GUIControl.moduleType(info))} ${name} [${info.source || info.state}]`);
     });
     this.addon()?.jsFiles.forEach(entry => result.push(`[Script] ${entry.filePath} [${entry.modName}]`));
     return result.length > 0 ? result.join('\n') : '';
@@ -357,7 +342,7 @@ export class GUIControl {
   }
 
   private async whenCreate(Ref: ModSubUiAngularJsModeExportInterface): Promise<void> {
-    const { translator, idb, events, modloader, repair } = this;
+    const { translator, idb, modloader, repair } = this;
     const typeLabel = this.typeLabel.bind(this);
     const cascadeModules = this.cascadeModules.bind(this);
     const saveModules = this.saveModules.bind(this);
@@ -442,44 +427,17 @@ export class GUIControl {
 
               $scope.toggleModule = (action: 'enable' | 'disable') => {
                 const isEnable = action === 'enable';
-                const src = isEnable ? $scope.$ctrl.data.disabledModules : $scope.$ctrl.data.enabledModules;
-                const idx = isEnable ? $scope.selectedDisabledModule : $scope.selectedEnabledModule;
-                if (idx === -1 || !src[idx]) return;
-                const module = src[idx];
-                const modules: ModulesSettings = {
-                  enabled: $scope.$ctrl.data.enabledModules.map(m => ({
-                    name: m.name,
-                    type: m.type,
-                    source: m.source || '',
-                    protected: m.protected === true,
-                    lifecycle: m.lifecycle === true,
-                    dependencies: m.dependencies || []
-                  })),
-                  disabled: $scope.$ctrl.data.disabledModules.map(m => ({
-                    name: m.name,
-                    type: m.type,
-                    source: m.source || '',
-                    protected: m.protected === true,
-                    lifecycle: m.lifecycle === true,
-                    dependencies: m.dependencies || []
-                  }))
-                };
-
-                for (const moduleName of cascadeModules(action, module.name, modules)) {
-                  const srcArray = isEnable ? $scope.$ctrl.data.disabledModules : $scope.$ctrl.data.enabledModules;
-                  const dstArray = isEnable ? $scope.$ctrl.data.enabledModules : $scope.$ctrl.data.disabledModules;
-                  const srcIdx = srcArray.findIndex(m => m.name === moduleName);
-                  if (srcIdx === -1) continue;
-                  const mod = srcArray[srcIdx];
-                  srcArray.splice(srcIdx, 1);
-                  if (!dstArray.some(m => m.name === moduleName)) dstArray.push(mod);
+                const { enabledModules: enabled, disabledModules: disabled } = $scope.$ctrl.data;
+                const src = isEnable ? disabled : enabled;
+                const dst = isEnable ? enabled : disabled;
+                const module = src[isEnable ? $scope.selectedDisabledModule : $scope.selectedEnabledModule];
+                if (!module) return;
+                for (const name of cascadeModules(action, module.name, { enabled, disabled })) {
+                  const index = src.findIndex(m => m.name === name);
+                  dst.push(...src.splice(index, 1));
                 }
 
-                callOnChange('toggleModule', {
-                  enabled: $scope.$ctrl.data.enabledModules,
-                  disabled: $scope.$ctrl.data.disabledModules,
-                  $ctrl: $scope.$ctrl.data
-                });
+                callOnChange('toggleModule', { enabled, disabled, $ctrl: $scope.$ctrl.data });
 
                 $scope.selectedEnabledModule = -1;
                 $scope.selectedDisabledModule = -1;
@@ -533,7 +491,6 @@ export class GUIControl {
           switch (action) {
             case 'Language':
               await translator.setLanguage(data.Language);
-              await events.trigger(':language');
               await idb.with(['settings'], 'readwrite', async tx => await tx.objectStore('settings').put({ key: 'Language', value: data.Language }));
               break;
             case 'DEBUG':
@@ -550,8 +507,8 @@ export class GUIControl {
         },
         Language: translator.language,
         moduleText: this.moduleList,
-        enabledModules: this.enabledModules.filter(m => !m.protected && (m.type !== 'exposed' || m.lifecycle)),
-        disabledModules: this.disabledModules.filter(m => !m.protected && (m.type !== 'exposed' || m.lifecycle)),
+        enabledModules: this.enabledModules.filter(GUIControl.canToggle),
+        disabledModules: this.disabledModules.filter(GUIControl.canToggle),
         enabledScripts: this.enabledScripts,
         disabledScripts: this.disabledScripts,
         text: {

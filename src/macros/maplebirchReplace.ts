@@ -1,32 +1,32 @@
-// ./src/macros/maplebirchReplace.ts
-
 import maplebirch from '../core';
 import { text } from './helpers';
 import dol from '../host/DoL';
 
-// <<maplebirchReplace>>
-export function _overlayReplace(name: string, type: string): void {
-  const key = text(name);
-  if (!key) return;
-  if (dol.temporary.currentOverlay === key) {
-    if (typeof window.closeOverlay === 'function') window.closeOverlay();
-    $.wiki('<<exit>>');
-    return;
+interface OverlayOptions {
+  content?: HTMLElement;
+  title?: boolean;
+  width?: string;
+  height?: string;
+}
+
+export default class Overlay {
+  public static replace(name: string, options: OverlayOptions | 'title' | 'customize' = {}): void {
+    const key = text(name);
+    if (!key) return;
+
+    $.wiki(`<<overlayReplace ${JSON.stringify(key)}>>`);
+    if (dol.temporary.currentOverlay !== key) return;
+    if (options === 'customize') return $.wiki(`<<${key}>>`);
+
+    const { title, width, height, content } = options === 'title' ? { title: true } : options;
+    const header = title && [`title${key.convert('pascal')}`, `title-${key}`].find(macro => maplebirch.tool.macro.Macro.has(macro));
+    const bar = header ? `<<${header}>>` : '<div id="overlayTabs" class="tab fontSize16 lineHeight175"><<closeButtonMobile>><br></div><<closeButton>>';
+    $.wiki(`<<replace #customOverlayTitle>>${bar}<</replace>>`);
+    if (width || height) {
+      $('#customOverlay').css({ '--maplebirch-width': width ?? 'fit-content', '--maplebirch-height': height ?? 'fit-content' });
+      $('#customOverlayTitle').append('<span class="maplebirch-sized" hidden></span>');
+    }
+    if (content) $('#customOverlayContent').empty().append(content);
+    else $.wiki(`<<replace #customOverlayContent>><<${key}>><</replace>>`);
   }
-  dol.temporary.buttons.toggle();
-  if (typeof window.updateOptions === 'function') window.updateOptions();
-  dol.temporary.currentOverlay = key;
-  const $overlay = jQuery('#customOverlay');
-  if ($overlay.length) $overlay.removeClass('hidden').parent().removeClass('hidden').attr('data-overlay', dol.temporary.currentOverlay);
-  switch (type) {
-    case 'customize':
-      return $.wiki(`<<${key}>><<exit>>`);
-    case 'title':
-      const titleKey = [`title${key.convert('pascal')}`, `title-${key}`].find(name => maplebirch.tool.macro.Macro.has(name));
-      if (titleKey) $.wiki(`<<replace #customOverlayTitle>><<${titleKey}>><</replace>>`);
-      break;
-    default:
-      break;
-  }
-  $.wiki(`<<replace #customOverlayContent>><<${key}>><</replace>>`);
 }

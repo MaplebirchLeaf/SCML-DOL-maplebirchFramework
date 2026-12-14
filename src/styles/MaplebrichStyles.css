@@ -1363,3 +1363,22 @@ button.saveMenuButton.saves-clear {
     flex-basis: 100%;
   }
 }
+
+#customOverlayContainer:has(.maplebirch-sized) {
+  width: 100%;
+}
+
+#customOverlay:has(.maplebirch-sized) {
+  left: 10px;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  margin: auto;
+  max-width: var(--maplebirch-width);
+  height: var(--maplebirch-height);
+  max-height: calc(100vh - 20px);
+}
+
+#customOverlay:has(.maplebirch-sized) #customOverlayContent {
+  height: auto;
+  overflow-wrap: anywhere;
+}

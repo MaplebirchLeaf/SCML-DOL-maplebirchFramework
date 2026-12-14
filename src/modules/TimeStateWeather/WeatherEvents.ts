@@ -1,11 +1,8 @@
 // ./src/modules/TimeStateWeather/WeatherEvents.ts
 
-import { vanillaTime } from './Time';
 import { append, cover, merge } from '../../utils';
-import type AddonPlugin from '../../services/AddonPlugin';
-import type { Replacement } from '../../host/ModLoader';
 import type DoLDynamic from '../DoL/Dynamic';
-import Catalog from '../../infra/Catalog';
+import { OrderedCatalog } from '../../infra/Catalog';
 import Event, { type EventOptions } from '../Event';
 import dol from '../../host/DoL';
 
@@ -46,12 +43,6 @@ export interface WeatherException {
 interface ModificationConfig {
   patch: any;
   mode: 'concat' | 'replace' | 'merge';
-}
-
-function applyPatch(target: any, patch: any, mode: ModificationConfig['mode']) {
-  if (mode === 'concat') return append(target, patch);
-  if (mode === 'replace') return cover(target, patch);
-  return merge(target, patch);
 }
 
 // prettier-ignore
@@ -126,55 +117,30 @@ class WeatherEvent extends Event {
 }
 
 export class WeatherManager {
-  private readonly weatherEvents = new Catalog<string, WeatherEvent>();
+  private readonly weatherEvents = new OrderedCatalog<WeatherEvent>();
   private readonly activeEvents: Set<string> = new Set();
   private readonly Exceptions: WeatherException[] = [];
   private readonly WeatherTypes: WeatherTypeConfig[] = [];
   private readonly layerModifications: Map<string, ModificationConfig[]> = new Map();
   private readonly effectModifications: Map<string, ModificationConfig[]> = new Map();
-  private weatherTriggered = false;
   private readonly log: (message: string, level?: string, ...objects: any[]) => void;
 
   public constructor(private readonly manager: DoLDynamic) {
     this.log = (...args) => manager.log(...args);
-    $(document).on(':onWeatherChange', () => this.manager.core.trigger(':onWeather'));
-    this.manager.core.on(':onWeather', () => this.checkEvents(), 'weather change');
-    this.manager.Time.onTravel('weather', () => {
-      if (!vanillaTime.timeTravel) return this.refresh();
-      Weather.Observables.checkForUpdate();
-      void this.manager.core.trigger(':onWeather');
-    });
-  }
-
-  private refresh(): void {
-    const weather = dol.variables.weatherObj;
-    const previousKeypoints = weather.keypointsArr;
-    const previousFogKeypoints = weather.fogKeypoints;
-    weather.keypointsArr = [];
-    weather.fogKeypoints = [];
-    try {
-      if (Weather.WeatherGeneration.updateWeather) Weather.WeatherGeneration.updateWeather(Time.date);
-      else Weather.WeatherGeneration.generate(Time.date);
-      Weather.FogGeneration.generateFogKeypoints(weather.keypointsArr);
-      Weather.Observables.checkForUpdate();
-    } catch (error) {
-      weather.keypointsArr = previousKeypoints;
-      weather.fogKeypoints = previousFogKeypoints;
-      throw error;
-    }
-    void this.manager.core.trigger(':onWeather');
+    $(document).on(':onWeatherChange', (_, change) => void manager.core.trigger(':onWeather', change));
+    manager.Time.add('onTimeTravel', 'maplebirch:refreshWeather', { action: () => void manager.core.trigger(':onWeather'), priority: 100 });
+    manager.core.on(':onWeather', () => this.checkEvents(), 'weather change');
   }
 
   private checkEvents(): void {
-    const toRemove: string[] = [];
-    for (const event of this.weatherEvents.list().sort((a, b) => b.priority - a.priority)) {
+    for (const { value: event } of this.weatherEvents.ordered) {
       const wasActive = this.activeEvents.has(event.id);
       const isActive = event.tryMatch();
       if (isActive && !wasActive) {
         this.activeEvents.add(event.id);
         const succeeded = event.executeEnter();
         if (event.once) {
-          if (succeeded) toRemove.push(event.id);
+          if (succeeded) this.remove(event.id);
           else this.activeEvents.delete(event.id);
         }
       } else if (!isActive && wasActive) {
@@ -182,67 +148,59 @@ export class WeatherManager {
         event.executeExit();
       }
     }
-    for (const eventId of toRemove) {
-      this.weatherEvents.remove(eventId);
-      this.activeEvents.delete(eventId);
-      this.log(`移除一次性天气事件: ${eventId}`, 'DEBUG');
+  }
+
+  public add(id: string, options: WeatherEventOptions): boolean {
+    const event = new WeatherEvent(id, options, this.log);
+    return this.weatherEvents.add(id, event, -event.priority);
+  }
+
+  public remove(id: string): boolean {
+    this.activeEvents.delete(id);
+    return this.weatherEvents.remove(id);
+  }
+
+  private static apply(target: any, modifications: ModificationConfig[]): void {
+    for (const { patch, mode } of modifications) {
+      if (mode === 'concat') append(target, patch);
+      else if (mode === 'replace') cover(target, patch);
+      else merge(target, patch);
     }
   }
 
-  public register(eventId: string, options: WeatherEventOptions): boolean {
-    if (!this.weatherEvents.add(eventId, new WeatherEvent(eventId, options, this.log))) {
-      this.log(`天气事件ID已存在: ${eventId}`, 'WARN');
-      return false;
-    }
-    this.log(`注册天气事件: ${eventId}`, 'DEBUG');
-    return true;
-  }
-
-  public unregister(eventId: string): boolean {
-    if (this.weatherEvents.remove(eventId)) {
-      this.activeEvents.delete(eventId);
-      this.log(`注销天气事件: ${eventId}`, 'DEBUG');
-      return true;
-    }
-    this.log(`未找到天气事件: ${eventId}`, 'WARN');
-    return false;
-  }
-
-  public addLayer(layerName: string, patch: any, mode: 'concat' | 'replace' | 'merge' = 'replace'): this {
+  public addLayer(layerName: string, patch: any, mode: ModificationConfig['mode'] = 'replace'): this {
     if (!this.layerModifications.has(layerName)) this.layerModifications.set(layerName, []);
     this.layerModifications.get(layerName)!.push({ patch, mode });
     return this;
   }
 
-  public addEffect(effectName: string, patch: any, mode: 'concat' | 'replace' | 'merge' = 'replace'): this {
+  public addEffect(effectName: string, patch: any, mode: ModificationConfig['mode'] = 'replace'): this {
     if (!this.effectModifications.has(effectName)) this.effectModifications.set(effectName, []);
     this.effectModifications.get(effectName)!.push({ patch, mode });
     return this;
   }
 
-  public applyModifications(params: any): any {
-    const layerName = params.name;
-    if (!this.weatherTriggered) {
-      void this.manager.core.trigger(':modifyWeather');
-      this.weatherTriggered = true;
-    }
-    if (this.layerModifications.has(layerName)) {
-      const modifications = this.layerModifications.get(layerName)!;
-      for (const { patch, mode } of modifications) applyPatch(params, patch, mode);
-      this.layerModifications.delete(layerName);
-      this.log(`应用层修改 ${layerName}: ${modifications.length} 个修改`, 'DEBUG');
-    }
-    if (this.effectModifications.size > 0) {
-      for (const [effectName, modifications] of this.effectModifications) {
-        const effect = Weather.Renderer.Effects.effects.get(effectName);
-        if (effect) {
-          for (const { patch, mode } of modifications) applyPatch(effect, patch, mode);
-          this.log(`应用效果修改 ${effectName}: ${modifications.length} 个修改`, 'DEBUG');
-        }
+  public bindLayers(layers: typeof Weather.Renderer.Layers): void {
+    const add = layers.add.bind(layers);
+    let first = true;
+    layers.add = (params: any) => {
+      if (first) {
+        first = false;
+        void this.manager.core.trigger(':modifyWeather');
+      }
+      const modifications = this.layerModifications.get(params.name);
+      if (modifications) {
+        this.layerModifications.delete(params.name);
+        params = { ...params };
+        WeatherManager.apply(params, modifications);
+      }
+      for (const [name, changes] of this.effectModifications) {
+        const effect = Weather.Renderer.Effects.effects.get(name);
+        if (effect) WeatherManager.apply(effect, changes);
       }
       this.effectModifications.clear();
-    }
-    return params;
+      return add(params);
+    };
   }
 
   public addWeatherData(data: WeatherException | WeatherTypeConfig): boolean | void {
@@ -273,14 +231,5 @@ export class WeatherManager {
       this.WeatherTypes.splice(0, types);
     }
     this.log('天气事件系统已激活', 'DEBUG');
-  }
-
-  public modifyWeatherJavaScript(manager: AddonPlugin): void {
-    const oldSCdata = manager.SC2DataManager.getSC2DataInfoAfterPatch();
-    const SCdata = oldSCdata.cloneSC2DataInfo();
-    const file = SCdata.scriptFileItems.getByNameWithOrWithoutPath('00-layer-manager.js')!;
-    const replacements: Replacement[] = [[/(const\s+layer\s*=\s*new\s+Weather\.Renderer\.Layer\(([^)]+)\);)/, 'maplebirch.dynamic.Weather.applyModifications(params);\n\t\t$1']];
-    file.content = manager.replace(file.content, replacements, 'Weather');
-    manager.modUtils.replaceFollowSC2DataInfo(SCdata, oldSCdata);
   }
 }

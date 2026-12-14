@@ -22,13 +22,13 @@ export interface TraitConfig {
   text: string | (() => string);
 }
 
-function value<T>(input: T | (() => T) | undefined, fallback: T): T {
-  return typeof input === 'function' ? (input as () => T)() : (input ?? fallback);
-}
-
 export const traitsData: TraitConfig[] = [];
 
 class Traits {
+  private static value<T>(input: T | (() => T) | undefined, fallback: T): T {
+    return typeof input === 'function' ? (input as () => T)() : (input ?? fallback);
+  }
+
   public static add(...traits: Partial<TraitConfig>[]): void {
     for (const trait of traits) {
       if (!trait?.title || !trait.name) continue;
@@ -59,10 +59,10 @@ class Traits {
     for (const trait of traitsData) {
       const title = translate(trait.title);
       const item = {
-        name: value(trait.name, ''),
-        colour: value(trait.colour, ''),
-        has: value(trait.has, false),
-        text: value(trait.text, '')
+        name: Traits.value(trait.name, ''),
+        colour: Traits.value(trait.colour, ''),
+        has: Traits.value(trait.has, false),
+        text: Traits.value(trait.text, '')
       };
       if (!item.name) continue;
       let entries = categories.get(title);

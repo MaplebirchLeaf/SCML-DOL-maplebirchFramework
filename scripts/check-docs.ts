@@ -128,9 +128,15 @@ for (const file of documents) {
 for (const language of ['CN', 'EN']) {
   const directory = path.join(root, 'docs', language);
   const index = path.join(directory, 'README.md');
-  for (const file of files(directory)) if (file !== index && !references.get(index)?.has(file)) report(index, `topic missing from index: ${path.relative(directory, file)}`);
+  const other = language === 'CN' ? 'EN' : 'CN';
+  for (const file of files(directory)) {
+    const topic = path.relative(directory, file);
+    if (file !== index && !references.get(index)?.has(file)) report(index, 'topic missing from index: ' + topic);
+    const translation = path.join(root, 'docs', other, topic);
+    if (!references.get(file)?.has(translation)) report(file, 'missing link to ' + other + ' guide');
+  }
   const readme = path.join(root, language === 'CN' ? 'README.md' : 'README.EN.md');
-  if (!references.get(readme)?.has(path.join(directory, 'Combat/Companions.md'))) report(readme, 'combat companion guide missing from feature catalog');
+  if (!references.get(readme)?.has(index)) report(readme, 'missing link to the guide index');
 }
 
 if (errors.length) {

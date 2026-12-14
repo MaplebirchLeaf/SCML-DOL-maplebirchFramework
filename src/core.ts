@@ -12,9 +12,9 @@ import { version, Languages } from './constants';
 import * as utils from './utils';
 import prototype from './compat/Prototype';
 import ModLoader from './host/ModLoader';
-import SugarCube, { type Save } from './host/SugarCube';
+import SugarCube from './host/SugarCube';
 import Diagnostics from './infra/Diagnostics';
-import Emitter, { type EventCallback } from './infra/Emitter';
+import Emitter from './infra/Emitter';
 import IndexedDB, { type StoreIndex, type Transaction } from './services/IndexedDB';
 import CredentialVault from './services/CredentialVault';
 import CloudSave from './services/CloudSave';
@@ -47,35 +47,17 @@ declare global {
 
 interface Extensions extends MaplebirchExtensions {}
 
-interface CoreEvents {
-  ':indexedDB': [];
-  ':idbReady': [];
-  ':import': [];
-  ':variable': [];
-  ':onSave': [save: Save];
-  ':onLoad': [save: Save];
-  ':language': [];
-  ':storyready': [];
-  ':passageinit': [passage: Passage];
-  ':passagestart': [passage: Passage, content: HTMLDivElement];
-  ':passagerender': [passage: Passage, content: HTMLDivElement];
-  ':passagedisplay': [passage: Passage, content: HTMLDivElement];
-  ':passageend': [passage: Passage, content: HTMLDivElement];
-  ':sugarcube': [];
-  ':modLoaderEnd': [];
-}
-
-export interface FrameworkHost {
+export interface Host {
   readonly sugarcube: SugarCube;
   readonly modLoader: ModLoader;
 }
 
-export interface FrameworkInfra {
+export interface Infra {
   readonly diagnostics: Diagnostics;
   readonly events: Emitter;
 }
 
-export interface FrameworkServices {
+export interface Services {
   readonly indexedDB: IndexedDB;
   readonly modules: Modules;
   readonly addonPlugin: AddonPlugin;
@@ -96,14 +78,19 @@ const MaplebirchCore = class MaplebirchCore {
     modifiedby: lastModifiedBy,
     updateDate: lastUpdate,
     Languages,
-    core: [] as readonly string[],
-    protected: [] as readonly string[]
+    core: [] as readonly string[]
   };
 
   public readonly meta = { ...MaplebirchCore.meta };
-  public readonly host: Readonly<FrameworkHost>;
-  public readonly infra: Readonly<FrameworkInfra>;
-  public readonly services: Readonly<FrameworkServices>;
+  public readonly host: Readonly<Host>;
+  public readonly infra: Readonly<Infra>;
+  public readonly services: Readonly<Services>;
+
+  public readonly on: Emitter['on'];
+  public readonly off: Emitter['off'];
+  public readonly once: Emitter['once'];
+  public readonly after: Emitter['after'];
+  public readonly trigger: Emitter['trigger'];
 
   public readonly utils = utils.publicUtils;
   public readonly yaml = Object.freeze(jsyaml);
@@ -117,28 +104,34 @@ const MaplebirchCore = class MaplebirchCore {
     }
     this.host = Object.freeze({ sugarcube: new SugarCube(), modLoader: new ModLoader(modSC2DataManager, modLoaderGui) });
     this.infra = Object.freeze({ diagnostics: Object.seal(this.host.modLoader.diagnostics), events: Object.seal(new Emitter(this.host.modLoader)) });
+    const { events } = this.infra;
+    this.on = events.on.bind(events);
+    this.off = events.off.bind(events);
+    this.once = events.once.bind(events);
+    this.after = events.after.bind(events);
+    this.trigger = events.trigger.bind(events);
     const indexedDB = Object.seal(new IndexedDB(this.host.modLoader));
     const modules = Object.seal(new Modules(this as unknown as Record<string, unknown>, this.meta, indexedDB, this.host.modLoader));
     const addonPlugin = Object.seal(
-      new AddonPlugin(this.host.modLoader, this.host.sugarcube, this.infra.events, indexedDB, modules, {
+      new AddonPlugin(this.host.modLoader, this.host.sugarcube, events, indexedDB, modules, {
         translator: () => this.services.translator,
         gui: () => this.services.gui,
         credential: () => this.services.credentialVault
       })
     );
-    const translator = Object.seal(new Translator(indexedDB, this.host.modLoader, this.infra.events, () => this.services.addonPlugin));
-    const credentialVault = Object.seal(new CredentialVault(indexedDB, this.host.modLoader, this.infra.events, this.infra.diagnostics, key => this.t(key)));
+    const translator = Object.seal(new Translator(indexedDB, this.host.modLoader, events, () => this.services.addonPlugin));
+    const credentialVault = Object.seal(new CredentialVault(indexedDB, this.host.modLoader, events, this.infra.diagnostics, key => this.t(key)));
     const cloudSave = Object.seal(new CloudSave(this.host.sugarcube, key => this.t(key), this.host.modLoader.lodash, this.infra.diagnostics));
     const repair = Object.seal(
       new Repair(
         indexedDB,
         this.host.modLoader,
-        this.infra.events,
+        events,
         () => (this as unknown as { tool?: { zone: RepairZone } }).tool?.zone,
         () => this.host.sugarcube.runtime?.State.variables
       )
     );
-    const gui = Object.seal(new GUIControl(indexedDB, this.host.modLoader, this.infra.events, modules, translator, () => this.services.addonPlugin, repair));
+    const gui = Object.seal(new GUIControl(indexedDB, this.host.modLoader, events, modules, translator, () => this.services.addonPlugin, repair));
     this.services = Object.freeze({ indexedDB, modules, addonPlugin, translator, credentialVault, cloudSave, gui, repair });
     this.log(`框架核心系统创建完成(v${MaplebirchCore.meta.version})`, 'INFO');
   }
@@ -188,7 +181,7 @@ const MaplebirchCore = class MaplebirchCore {
   }
 
   public set Language(language: string) {
-    void this.services.translator.setLanguage(language).then(() => this.trigger(':language'));
+    void this.services.translator.setLanguage(language);
   }
 
   public get LogLevel(): string {
@@ -207,36 +200,8 @@ const MaplebirchCore = class MaplebirchCore {
     return this.services.addonPlugin.modList;
   }
 
-  public on<Name extends keyof CoreEvents>(eventName: Name, callback: EventCallback<CoreEvents[Name]>, description?: string): boolean;
-  public on<Name extends string, Args extends unknown[]>(eventName: Name extends keyof CoreEvents ? never : Name, callback: EventCallback<Args>, description?: string): boolean;
-  public on<Args extends unknown[]>(eventName: string, callback: EventCallback<Args>, description = ''): boolean {
-    return this.infra.events.on(eventName, callback, description);
-  }
-
-  public off<Args extends unknown[]>(eventName: string, identifier: string | EventCallback<Args>): boolean {
-    return this.infra.events.off(eventName, identifier);
-  }
-
-  public once<Name extends keyof CoreEvents>(eventName: Name, callback: EventCallback<CoreEvents[Name]>, description?: string): boolean;
-  public once<Name extends string, Args extends unknown[]>(eventName: Name extends keyof CoreEvents ? never : Name, callback: EventCallback<Args>, description?: string): boolean;
-  public once<Args extends unknown[]>(eventName: string, callback: EventCallback<Args>, description = ''): boolean {
-    return this.infra.events.once(eventName, callback, description);
-  }
-
-  public after<Name extends keyof CoreEvents>(eventName: Name, callback: EventCallback<CoreEvents[Name]>): void;
-  public after<Name extends string, Args extends unknown[]>(eventName: Name extends keyof CoreEvents ? never : Name, callback: EventCallback<Args>): void;
-  public after<Args extends unknown[]>(eventName: string, callback: EventCallback<Args>): void {
-    this.infra.events.after(eventName, callback);
-  }
-
-  public trigger<Name extends keyof CoreEvents>(eventName: Name, ...args: CoreEvents[Name]): Promise<void>;
-  public trigger<Name extends string>(eventName: Name extends keyof CoreEvents ? never : Name, ...args: unknown[]): Promise<void>;
-  public async trigger(eventName: string, ...args: unknown[]): Promise<void> {
-    await this.infra.events.trigger(eventName, ...args);
-  }
-
   public define<T extends object>(name: string, module: T & Module, dependencies: string[] = []): boolean {
-    return this.services.modules.register(name, module, dependencies);
+    return this.services.modules.add(name, module, dependencies);
   }
 
   public idb(name: string, options: IDBObjectStoreParameters = { keyPath: 'id' }, indexes: StoreIndex[] = []): boolean {
@@ -264,5 +229,5 @@ const MaplebirchCore = class MaplebirchCore {
 
 var maplebirch = new MaplebirchCore(window.modSC2DataManager, window.modLoaderGui) as MaplebirchCore;
 
-export { MaplebirchCore, type CoreEvents, type Extensions };
+export { MaplebirchCore, type Extensions };
 export default maplebirch;

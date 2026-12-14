@@ -1,7 +1,7 @@
 // ./src/modules/State.ts
 
 import type Dynamic from './Dynamic';
-import Catalog from '../infra/Catalog';
+import { OrderedCatalog } from '../infra/Catalog';
 import Event, { type EventOptions } from './Event';
 
 export interface StateEventOptions extends EventOptions {
@@ -16,24 +16,13 @@ export interface StateEventOptions extends EventOptions {
   };
 }
 
-interface ExtraOptions {
-  passage?: string[];
-  exclude?: string[];
-  match?: RegExp;
-}
-
-interface StateEventResult {
-  hasOutput: boolean;
-  remove: boolean;
-}
-
 class StateEvent extends Event {
   protected override readonly eventName = 'StateEvent';
   public output?: string;
   private action?: () => void;
   private cond: () => boolean;
   private forceExit: () => boolean;
-  private extra: ExtraOptions;
+  private extra: NonNullable<StateEventOptions['extra']>;
 
   public constructor(
     id: string,
@@ -64,21 +53,12 @@ class StateEvent extends Event {
     return true;
   }
 
-  public tryRun(passageName?: string): StateEventResult | null {
-    if (!this.matches(passageName)) return null;
-    return this.run();
-  }
-
   public matches(passageName?: string): boolean {
     return this.checkPassage(passageName) && this.evaluate('cond', this.cond);
   }
 
-  public run(): StateEventResult {
-    const succeeded = this.invoke('action', this.action);
-    return {
-      hasOutput: succeeded && !!this.output,
-      remove: succeeded && this.once
-    };
+  public run(): boolean {
+    return this.invoke('action', this.action);
   }
 
   public shouldForceExit(): boolean {
@@ -87,7 +67,7 @@ class StateEvent extends Event {
 }
 
 export class StateManager {
-  private readonly stateEvents = { gate: new Catalog<string, StateEvent>(), append: new Catalog<string, StateEvent>() };
+  private readonly stateEvents = { gate: new OrderedCatalog<StateEvent>(), append: new OrderedCatalog<StateEvent>() };
   private readonly log: Dynamic['log'];
 
   public constructor(private readonly manager: Dynamic) {
@@ -99,33 +79,18 @@ export class StateManager {
   }
 
   public trigger(type: 'gate' | 'append'): string {
+    const events = this.stateEvents[type];
+    if (!events?.ordered.length) return '';
     const passageName = this.manager.core.host.sugarcube.passage?.title;
-    if (type === 'gate') return this.processGateEvents(passageName);
-    if (type === 'append') return this.processAppendEvents(passageName);
-    return '';
-  }
-
-  private processGateEvents(passageName?: string): string {
-    const gateEvents = this.stateEvents['gate'];
-    const sortedEvents = gateEvents.list().sort((a, b) => b.priority - a.priority);
     const outputs: string[] = [];
     const blocking: StateEvent[] = [];
-    for (const event of sortedEvents) {
+    for (const { value: event } of events.ordered) {
       if (!event.matches(passageName)) continue;
-      if (event.shouldForceExit()) {
-        blocking.push(event);
-        continue;
-      }
-      const result = event.run();
-      if (result.remove) this.unregister('gate', event.id);
-      if (result.hasOutput && event.output) outputs.push(`<<${event.output}>>`);
+      if (type === 'gate' && event.shouldForceExit()) blocking.push(event);
+      else this.run(event, outputs);
     }
     for (const event of blocking) {
-      const result = event.tryRun(passageName);
-      if (!result) continue;
-      if (result.remove) this.unregister('gate', event.id);
-      if (!result.hasOutput || !event.output) continue;
-      outputs.push(`<<${event.output}>>`);
+      if (!event.matches(passageName) || !this.run(event, outputs)) continue;
       if (event.shouldForceExit()) {
         outputs.push('<<exitAll>>');
         break;
@@ -134,46 +99,21 @@ export class StateManager {
     return outputs.join('');
   }
 
-  private processAppendEvents(passageName?: string): string {
-    const appendEvents = this.stateEvents['append'];
-    if (!appendEvents.entries.size) return '';
-    const outputs: string[] = [];
-    const toRemove: string[] = [];
-    const sortedEvents = appendEvents.list().sort((a, b) => b.priority - a.priority);
-    for (const event of sortedEvents) {
-      const result = event.tryRun(passageName);
-      if (!result) continue;
-      if (result.hasOutput && event.output) outputs.push(`<<${event.output}>>`);
-      if (result.remove) toRemove.push(event.id);
-    }
-    for (const eventId of toRemove) this.unregister('append', eventId);
-    return outputs.join('');
-  }
-
-  public register(type: 'gate' | 'append', eventId: string, options: StateEventOptions): boolean {
-    if (!(type in this.stateEvents)) {
-      this.log(`未知的状态事件类型: ${type}`, 'ERROR');
-      return false;
-    }
-    if (!this.stateEvents[type].add(eventId, new StateEvent(eventId, type, options, this.log))) {
-      this.log(`事件ID已存在: ${type}.${eventId}`, 'WARN');
-      return false;
-    }
-    this.log(`注册状态事件: ${type}.${eventId}`, 'DEBUG');
+  private run(event: StateEvent, outputs: string[]): boolean {
+    if (!event.run()) return false;
+    if (event.once) this.remove(event.type, event.id);
+    if (!event.output) return false;
+    outputs.push(`<<${event.output}>>`);
     return true;
   }
 
-  public unregister(type: 'gate' | 'append', eventId: string): boolean {
-    if (!this.stateEvents[type]) {
-      this.log(`事件类型不存在: ${type}`, 'WARN');
-      return false;
-    }
-    if (this.stateEvents[type].remove(eventId)) {
-      this.log(`注销状态事件: ${type}.${eventId}`, 'DEBUG');
-      return true;
-    }
-    this.log(`未找到事件: ${type}.${eventId}`, 'DEBUG');
-    return false;
+  public add(type: 'gate' | 'append', id: string, options: StateEventOptions): boolean {
+    const event = new StateEvent(id, type, options, this.log);
+    return this.stateEvents[type]?.add(id, event, -event.priority) ?? false;
+  }
+
+  public remove(type: 'gate' | 'append', id: string): boolean {
+    return this.stateEvents[type]?.remove(id) ?? false;
   }
 
   public Init(): void {

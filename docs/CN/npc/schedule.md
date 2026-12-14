@@ -1,0 +1,150 @@
+# NPC 日程
+
+[指南目录](../README.md) · [English](../../EN/npc/schedule.md)
+
+在 `School Library` 里按 F12。先把段落名、玩家地点、悉尼的地点并排打印出来。
+
+```javascript
+// 等原版段落渲染完再看。三个值分别回答“哪一页、玩家在哪、悉尼在哪”。
+console.table({
+  passage: SugarCube.State.passage,
+  player: V.location,
+  sydney: maplebirch.npc.Schedule.get('Sydney').location
+});
+```
+
+原版 `game/overworld-town/loc-school/library.twee` 把 `$location` 设成 `school`。`library` 是悉尼日程里的地点值。用 `$location is "library"` 判断玩家，会让入口一直不出现。
+
+> [!NOTE]
+> 原版的 `sydneySchedule` 会写临时变量。框架只读本段落已计算的结果。拿到空字符串，先看 `T.sydney_location` 是否有值，别为显示一个标签重跑日程。
+
+想在悉尼值班时显示一次借书对话，见 [NPC 记忆](memory.md)。下面的例子只在模组自己的复习开关 `V.schoolNote.study` 为真时添加活动。
+
+## 查询和改写日程
+
+```javascript
+// 先读原版，尤其注意初遇之前 Robin 可能没有地点。
+const robin = maplebirch.npc.Schedule.get('Robin');
+console.log(robin.current);
+```
+
+要给自己的界面标出“正在复习”，只需追加一条框架规则。下面只在玩家已经选择复习、当天上课、时间为下午四点时生效。
+
+```javascript
+// 放在加载脚本里。不要在每次进入卧室时重新添加。
+const plan = maplebirch.npc.Schedule.get('Robin');
+const studying = date => Time.schoolDay && date.isHour(16) && V.schoolNote?.study;
+plan.when(studying, { location: 'orphanage', activity: 'study' });
+// 不再使用这条规则时，传入同一个函数引用。
+// plan.remove(studying);
+```
+
+### 让原版也读取结果
+
+下面是独立的写法。`bind()` 会影响这个角色的整份日程，先读 `date.original`，保留原版已经安排的上课、睡眠和特殊剧情。
+
+```javascript
+const { npc } = maplebirch;
+npc.Schedule.get('Robin')
+  .bind()
+  .when(
+    // 只有原本就在孤儿院、时间也合适时才补活动。
+    date => date.original?.location === 'orphanage' && date.isHour(16) && V.schoolNote?.study,
+    { location: 'orphanage', activity: 'study' }
+  );
+
+npc.Schedule.get('Sydney')
+  .bind()
+  .when(
+    // 不改上课或神殿安排。原版已经安排图书馆值班时才显示整理书架的活动。
+    date => date.original?.location === 'library' && npc.memory('Sydney').has('library:asked'),
+    { location: 'library', activity: 'shelving' }
+  );
+```
+
+`bind()` 支持 Robin、Sydney、Kylar、Bailey 和 Gwylan。Robin 的返回值和 `_robin_location` 会同步。Kylar 分别使用 `area` 和 `state`。Sydney 的 `message` 对应 `_sydney_location_message`，在神殿的 `activity` 对应 `$sydney_templeWork`。规则不会替换回放中的原版结果。
+
+`bind()` 影响整份日程。配置对象可写 `native: true`。只移除自己的规则请传入原条件函数。用 `bind(false)` 停止整份日程对原版的覆盖。Bailey 和 Gwylan 依赖原版提供对应地点入口，Avery 只可读取已算出的状态。写死在段落里的出场条件仍由剧情控制。
+
+### 新人物的一天
+
+```javascript
+maplebirch.npc.Schedule.set('LibraryClerk', schedule =>
+  schedule
+    .at([22, 5], 'home')
+    .at([6, 21], { location: 'library', activity: 'work' })
+    .when(date => date.weekEnd, 'home')
+);
+```
+
+`Schedule.set` 会替换整份日程。也可在 `npc.add` 的第二项提供 `schedule`，或用配置对象写成 `daily: [{ time: [6, 21], location: 'library' }]` 和 `special: [{ condition, location }]`。
+
+### 修改和移除
+
+```javascript
+const plan = maplebirch.npc.Schedule.get('LibraryClerk');
+const visit = date => date.isHour(16);
+
+// 首次添加后，重新传入同一个函数可以调整地点，保留原顺序。
+plan.when(visit, 'school');
+plan.when(visit, 'library');
+
+// 剧情结束时只删除自己的安排。
+plan.remove(visit);
+```
+
+按声明顺序采用首个命中的条件。没有条件命中就读当前小时，缺失时向前查找，可跨午夜。没有日常安排才沿用原版。后写入的 `at` 覆盖同一时段。要替换整份日程可用 `Schedule.set(name, config)`，用 `Schedule.clear(name)` 清空。
+
+### 增强日期对象
+
+`condition` 和动态 `location` 函数会收到增强日期对象。它基于 `DateTime` 和 `Time`，并补充了一些便捷属性与方法。
+
+常用属性：
+
+| 属性                                      | 说明                                     |
+| :---------------------------------------- | :--------------------------------------- |
+| `schoolDay`                               | 是否上学日                               |
+| `weekEnd`                                 | 是否周末                                 |
+| `spring` / `summer` / `autumn` / `winter` | 当前季节                                 |
+| `dawn` / `daytime` / `dusk` / `night`     | 当前时段                                 |
+| `schedule`                                | 一个新的 `Schedule` 实例，可用于嵌套日程 |
+
+常用方法：
+
+```javascript
+const schedule = maplebirch.npc.Schedule.get('LibraryClerk');
+
+schedule.when(date => {
+  // 调试时查看各项判断的 true/false，正式脚本可删去 console.table。
+  console.table({
+    atNine: date.isAt(9), // 仅 09:00，不包含 09:01。
+    atHalfPastTwo: date.isAt([14, 30]), // 仅 14:30，这里的数组是“时、分”。
+    afterNoon: date.isAfter(12), // 晚于 12:00，不含 12:00。
+    beforeSix: date.isBefore(18), // 早于 18:00，不含 18:00。
+    daytime: date.isBetween(9, 17), // 09:00～17:00，含两端。
+    morning: date.isBetween([8, 30], [12, 0]), // 08:30～12:00，含两端。
+    selectedHours: date.isHour(8, 12, 18), // 8 点、12 点或 18 点的任意分钟。
+    schoolHours: date.isHourBetween(9, 16), // 9～16 点的任意分钟。
+    firstHalfHour: date.isMinuteBetween(0, 30) // 每小时的第 0～30 分钟。
+  });
+
+  return date.isBetween([8, 30], [12, 0]);
+}, 'library');
+```
+
+上例会在查询日程时输出各项判断，方便在控制台对照当前时间。正式脚本去掉 `console.table()`，保留最后的 `return`，就是一条 08:30～12:00 去图书馆的安排。
+
+> [!TIP]
+> 注意两类数组的含义不同：`schedule.at([14, 16], ...)` 填写 **14～16 点三个小时**，`date.isAt([14, 30])` 则只匹配 **14:30**。要跳过某条 `special` 规则，必须让 `condition` 返回 `false`；一旦条件成立，在 `location` 中返回空字符串不会继续尝试下一条。
+
+`isBetween`、`isHourBetween` 和 `isMinuteBetween` 支持跨界，包含首尾。
+
+```javascript
+const schedule = maplebirch.npc.Schedule.get('LibraryClerk');
+schedule.when(
+  date => date.isHourBetween(21, 5), // 21:00～次日 05:59。
+  'home'
+);
+```
+
+也可以用 `date.hour >= 21 || date.hour <= 5` 表达同一范围。

@@ -1,4 +1,4 @@
-import { isKey, isRecord } from './config';
+import { isKey } from '../../../utils/config';
 import dol from '../../../host/DoL';
 
 export const tipsData: Record<string, string[]> = Object.create(null);
@@ -14,11 +14,9 @@ class Tips {
   }
 
   public static apply(): void {
-    if (!dol.has('setup') || !isRecord(dol.setup.tips)) return;
     for (const [category, tips] of Object.entries(tipsData)) {
-      if (!isKey(category)) continue;
-      if (!Object.prototype.hasOwnProperty.call(dol.setup.tips, category)) customCategories.add(category);
-      const target = Array.isArray(dol.setup.tips[category]) ? dol.setup.tips[category] : (dol.setup.tips[category] = []);
+      if (!Object.hasOwn(dol.setup.tips, category)) customCategories.add(category);
+      const target = (dol.setup.tips[category] ??= []);
       for (const tip of tips) if (!target.includes(tip)) target.push(tip);
     }
   }

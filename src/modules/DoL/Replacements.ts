@@ -9,14 +9,12 @@ const specialWidget = widgets(CloudSave, TransformationMirror, NPCHairStyleOptio
 
 // prettier-ignore
 const defaultData = {
-  Init   : '<<run maplebirch.tool.zone.storyInit()>>',
+  Init   : '<<run maplebirch.trigger(":storyinit")>>',
   Header : '',
   Footer : '<div id="maplebirch-character-pet"></div><div id="maplebirch-npc-pet-first"></div><div id="maplebirch-npc-pet-second"></div><<maplebirchFrameworkVersions>>',
   Information : '<<maplebirchFrameworkInfo>>',
   Options: widgets(Options),
-  Cheats: widgets(Cheats),
-  NPCinit   : `<<run maplebirch.npc.vanillaInit(_nam)>>`,
-  NPCinject : `<<run maplebirch.npc.vanillaInject(_nam, _npcno)>>`
+  Cheats: widgets(Cheats)
 }
 
 // prettier-ignore
@@ -37,9 +35,6 @@ const locationPassage = {
 
 // prettier-ignore
 const widgetPassage = {
-  'Widgets Wardrobe': [
-    { src: '<<set _eIndextemNames to []>>', applybefore: '<<run _equip.pushUnique(...maplebirch.tool.patch.clothes.slots)>>\n', expected: 1 },
-  ],
   FeatsUI: [
     {
       srcmatch: /(<<widget "featName">>)(?:(?!<<\/widget>>)[\s\S])*?<<switch _upgradeName>>/,
@@ -52,19 +47,10 @@ const widgetPassage = {
       expected: 1
     },
     {
-      srcmatch: /(<<widget "featsPointsMenuButtons">>(?:(?!<<\/widget>>)[\s\S])*?<<switch )(_type)(>>)/,
+      srcmatch: /(<<widget "featsPointsMenuButtons">>(?:(?!<<\/widget>>)[\s\S])*?<<switch )(_type|_name)(>>)/,
       to: '$1$2$3<<case `maplebirch.tool.patch.featBoosts.has($2) ? $2 : undefined`>><<= maplebirch.tool.patch.featBoosts.text($2, "upgrade")>>',
       expected: 1
     }
-  ],
-  MuseumAntiques: [
-    { src: '<</widget>>\n\n<<widget "museumPaintingText">>', applybefore: '\t<<run maplebirch.tool.patch.antiques.inject(_museumAntiqueText)>>\n', expected: 1 }
-  ],
-  'Widgets Museum': [
-    { src: '<</widget>>\n\n<<widget "museumtalk">>', applybefore: '\t<<for _maplebirch_antique range Object.keys(maplebirch.tool.patch.antiques.data)>>\n\t\t<<if $museumAntiques.antiques[_maplebirch_antique] is "found">><<museumAntiqueStatus _maplebirch_antique "talk">><</if>>\n\t<</for>>\n', expected: 1 }
-  ],
-  'Widgets Tips': [
-    { src: '<</widget>>\n\n<<widget "printTipsList">>', applybefore: '\t<<run maplebirch.tool.patch.tips.inject(setup.tipsList)>>\n', expected: 1 }
   ],
   Characteristics: [
     { src: '<<bodywriting>>', applyafter: '\n\n\t<<maplebirchCharaDescription>>' },
@@ -77,31 +63,13 @@ const widgetPassage = {
     { src: '<<characteristic-text _schoolPerformanceConfig>>', applyafter: '\n\n\t\t\t<<maplebirchSchoolMarksText>>' },
     { src: '\t\t</div>\n\t</div>', applybefore: '\t\t\t<<maplebirchWeaponBox>>\n\t\t' }
   ],
-  overlayReplace: [
-    { src: '</div>\n\t<<closeButton>>\n<</widget>>\n\n<<widget "titleSaves">>', applybefore: '\t<<lanButton "mods settings" "title">>\n\t\t\t<<toggleTab>>\n\t\t\t<<replace #customOverlayContent>><<maplebirchOptions>><</replace>>\n\t\t<</lanButton>>\n\t' },
-    { src: '</div>\n\t<<closeButton>>\n<</widget>>\n\n<<widget "titleOptions">>', applybefore: '\t<<lanButton "mods cheats" "title">>\n\t\t\t<<toggleTab>>\n\t\t\t<<replace #cheatsShown>><<maplebirchCheats>><</replace>>\n\t\t\t<<run $("#customOverlayContent").scrollTop(0);>>\n\t\t<</lanButton>>\n\t' },
-    { src: '</div>\n\t<<closeButton>>\n<</widget>>\n\n<<widget "titleFeats">>', applybefore: '\t<<lanButton "mods statistics" "title">>\n\t\t\t<<toggleTab>>\n\t\t\t<<replace #customOverlayContent>><<maplebirchStatistics>><</replace>>\n\t\t<</lanButton>>\n\t' },
-    { src: '</div>\n\t<<closeButton>>\n<</widget>>\n\n<<widget "titleBlackjackHelp">>', applybefore: '\t<<lanButton "cloud save" "title">>\n\t\t\t<<toggleTab>>\n\t\t\t<<replace #customOverlayContent>><<maplebirchCloudSave>><</replace>>\n\t\t<</lanButton>>\n\t' }
-  ],
-  'Options Overlay': [
-    { src: '<</widget>>\n\n<<widget "setFont">>', applybefore: '\t<<maplebirchInformation>>\n' }
-  ],
-  npcNamed: [
-    { src: '<</widget>>\n\n<<widget "npcNamedUpdate">>', applybefore: '\t<<run maplebirch.npc.injectModNPCs()>>\n' }
-  ],
   Social: [
-    { src: 'T.importantNPCs = T.importantNpcOrder', applybefore: 'maplebirch.npc.vanillaNPCConfig(T.npcConfig);\n\t\t\t\t' },
+    { src: 'T.importantNPCs = T.importantNpcOrder', applybefore: 'maplebirch.npc.social.config(T.npcConfig);\n\t\t\t\t' },
     { src: '<<relation-box-simple _policeBoxConfig>>', applybefore: '<<silently>><<maplebirchReputationModify>><</silently>>\n\t\t\t', expected: 1 },
     { src: '<<relation-box-wolves>>', applyafter: '\n\n\t\t<<maplebirchReputation>>' },
     { src: '<</silently>>\n\n\t\t\t<<relation-box-simple _sexFameBoxConfig>>', applybefore: '\t<<maplebirchFameModify>>\n\t\t\t' },
     { src: '<<relation-box-simple _overallFameBoxConfig>>', applyafter: '\n\n\t\t\t<<maplebirchFame>>' },
     { src: '\t</div>\n\t<br>', applybefore: '\t<<maplebirchStatusSocial>>\n\t' }
-  ],
-  'Widgets Named Npcs': [
-    { srcmatch: /\t\t\t<<NPC_CN_NAME _npc>>|\t\t\t_npc/, to: '\t\t<<if maplebirch.npc.data.has(_npc) && maplebirch.SugarCube.Macro.has(_npc+"relationshiptext")>>\n\t\t\t<<= maplebirch.auto(_npc)>><<= "<<"+_npc+"relationshiptext>>">>\n\t\t<<else>>\n\t\t\t<<= maplebirch.auto(_npc)>>' },
-    { src: '<</if>>\n\t<</switch>>\n<</widget>>', to: '<</if>>\n\t\t<</if>>\n\t<</switch>>\n<</widget>>' },
-    { src: '<</if>>\n<</widget>>\n\n<<widget "initNNPCClothes">>', applybefore: '\t<<maplebirchNPCinit _nam>>\n\t' },
-    { src: '<</widget>>\n\n<<widget "npcrelationship">>', applybefore: '\t<<maplebirchNPCinject _nam _npcno>>\n' },
   ],
   'Widgets Settings': [
     { srcmatch: /\[(?:setup\.NPC_CN_NAME\()?_sortedNPCList\[\$_\w+\](?:\))?\]/, to: '[maplebirch.auto(_sortedNPCList[$_i])]' },
@@ -109,11 +77,11 @@ const widgetPassage = {
     { srcmatch: /(?:<<NPC_CN_NAME \$NPCName\[_npcId\]\.nam>>——<span style="text-transform: capitalize;"><<print[\s\S]*?>><\/span>|\$NPCName\[_npcId\]\.nam the <span style="text-transform: capitalize;">\$NPCName\[_npcId\]\.title<\/span>|<<NPC_CN_NAME \$NPCName\[_npcId\]\.nam>>——<span style="text-transform: capitalize;"><<print setup\.NPC_CN_TITLE\(\$NPCName\[_npcId\]\.title\)>><\/span>)/, to: '<<= maplebirch.auto($NPCName[_npcId].nam) + (lanSwitch(" the ","——"))>><span style="text-transform: capitalize;"><<= maplebirch.auto($NPCName[_npcId].title)>></span>' },
     { srcmatchgroup: /\[(?:setup\.NPC_CN_NAME\()?_sortedNPCList\[_sortedId](?:\))?\]/g, to: '[maplebirch.auto(_sortedNPCList[_sortedId])]' },
     { srcmatch: /<label>\s*<<radiobutton\s+"\$NPCName\[_npcId\]\.pronoun"\s+"m"\s+autocheck>>[\s\S]*?<\/label>/, applyafter: ' | <label><<radiobutton "$NPCName[_npcId].pronoun" "n" autocheck>><<= maplebirch.t("neutral").convert("title")>></label>' },
-    { srcmatch: /<<if \$debug>>(\s*\|\s*<label>\s*<<radiovar "\$NPCName\[_npcId\]\.gender" "h">><<nnpcGenderSetByHand _npcId>><<\/radiovar>>[\s\S]*?<\/label>)<<\/if>>/, to: '$1 | <label><<radiovar "$NPCName[_npcId].gender" "n">><<nnpcGenderSetByHand _npcId>><</radiovar>><<= maplebirch.t("neither").convert("title")>></label>', expected: 1 },
-    { src: '</span>\n\t\t\t<</if>>\n\t\t</div>', applyafter: '\n\t\t<div id="maplebirchNPCHairStyleOptions" class="settingsToggleItemWide"><<maplebirchNPCHairStyleOptions>></div>' },
+    { srcmatch: /(?:<<if \$debug>>\s*)?((\|\s*<label>\s*<<radio(?:var|button) "\$NPCName\[_npcId\]\.gender" ")h("[^\n]*?>>)[^<]*<\/label>)(?:<<\/if>>)?(?=\s*<\/span>)/, to: '$1 $2n$3<<= maplebirch.t("neither").convert("title")>></label>', expected: 1 },
+    { src: '</span>\n\t\t\t<</if>>\n\t\t</div>', applyafter: '\n\t\t<div id="maplebirchNPCHairStyleOptions" class="settingsToggleItem"><<maplebirchNPCHairStyleOptions>></div>' },
   ],
   Widgets: [
-    { src: 'T.getStatConfig = function(stat) {', applybefore: 'maplebirch.npc.applyStatDefaults(statDefaults);\n\t\t\t' },
+    { src: 'T.getStatConfig = function(stat) {', applybefore: 'maplebirch.npc.social.defaults(statDefaults);\n\t\t\t' },
     { srcmatchgroup: /\t_npcData.nam|\t<<NPC_CN_NAME _npcData.nam>>/g, to: '\t<<= maplebirch.auto(_npcData.nam)>>' },
     { srcmatchgroup: /(?:<<print\s*_npcData\.title(?:\.replace\([^)]+\))+>>|<<print setup\.NPC_CN_TITLE\(_npcData\.title\)>>|The _npcData\.title)/g, to: '<<= (lanSwitch("The ","")) + maplebirch.auto(_npcData.title)>>' },
     { srcmatchgroup: /<<for _j to \$_statCount; _j lt 3; _j\+\+>>/g, to: '<<for _j to $_statCount; _j lt ($options.maplebirch?.relationcount ?? 4); _j++>>' },
@@ -130,22 +98,7 @@ const widgetPassage = {
     { src: '<<if $chestaction is "rub">>', applybefore: '<<maplebirchCombatAction "chestaction">>\n\t\t' },
   ],
   'Widgets Actions Speak': [
-    { src: '<<set _askValues to Object.values(_askActions)>>', applyafter: '\n\t\t<<set _askValues = Object.values(maplebirch.combat.CombatAction.patchOptions(_askActions, "ask"))>>' }
-  ],
-  'Widgets Struggle': [
-    { src: '<<widget "struggle_effects">>', applyafter: '\n\t<<maplebirchCombatAction "Struggle" "leftaction" "rightaction" "feetaction" "mouthaction">>' }
-  ],
-  'Widgets Swarm Effects': [
-    { src: '<<widget "swarmeffects">>', applyafter: '\n\t<<maplebirchCombatAction "Swarm" "leftaction" "rightaction" "feetaction">>' }
-  ],
-  'Widgets Vore Effects': [
-    { src: '<<widget "voreeffects">>', applyafter: '\n\t<<maplebirchCombatAction "Vore" "leftaction" "rightaction">>' }
-  ],
-  'Machine Effects': [
-    { src: '<<widget "machine_effects">>', applyafter: '\n\t<<maplebirchCombatAction "Machine" "leftaction" "rightaction" "feetaction">>' }
-  ],
-  'Widgets Tentacles': [
-    { src: '<<widget "effectstentacles">>', applyafter: '\n\t<<maplebirchCombatAction "Tentacle" "leftaction" "rightaction" "feetaction" "mouthaction" "penisaction" "vaginaaction" "anusaction" "chestaction">>' }
+    { src: '<<set _askValues to Object.values(_askActions)>>', applybefore: '<<run maplebirch.combat.actions.patchOptions(_askActions, "ask")>>\n\t\t', expected: 1 }
   ],
   'Widgets Abomination': [
     { src: '<<widget "effectsabomination">>\n\t<<effectsman>>', applyafter: '\n\t<<maplebirchCombatAction "Tentacle" "leftaction" "rightaction" "feetaction" "mouthaction" "penisaction" "vaginaaction" "anusaction" "chestaction">>', expected: 1 }

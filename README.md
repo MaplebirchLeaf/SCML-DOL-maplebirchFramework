@@ -16,7 +16,7 @@
 框架的使用重点是：**少直接改原版内容，多通过公开接口追加内容。** 如果你的模组要扩展界面、NPC 或游戏事件，或想把多语言、音频和脚本资源纳入统一加载流程，可以将它作为基础依赖。
 
 > [!TIP]
-> 初次使用，先读[快速开始](docs/CN/GettingStarted.md)，需要查具体字段或功能时，再进入[模组制作者文档](docs/CN/README.md)。本页保留项目介绍与常见用法，不要求从头读完所有专题。
+> 本分支面向 **DoL 0.5.14.x**。初次使用，先读[快速开始](docs/CN/bedroom.md)，需要查具体字段或功能时，再进入[模组制作者文档](docs/CN/README.md)。
 
 ---
 
@@ -102,7 +102,7 @@
 ]
 ```
 
-**大多数模组只需 `script`。** 只有需要在框架模块注册阶段执行的代码，才放入 `module`。通过 `params.script` 加载时，记得把对应文件放进 `additionFile` 并从 `scriptFileList` 留空，避免重复执行（完整 `boot.json` 模板见[快速开始](docs/CN/GettingStarted.md)）。
+**大多数模组只需 `script`。** 只有需要在框架模块注册阶段执行的代码，才放入 `module`。通过 `params.script` 加载时，记得把对应文件放进 `additionFile` 并从 `scriptFileList` 留空，避免重复执行（完整 `boot.json` 模板见[快速开始](docs/CN/bedroom.md)）。
 
 **`script`** 的定位是普通模组脚本入口，适合注册 NPC、事件、区域 widget、战斗按钮、角色图层等内容。**`module`** 的执行时机更早，主要给需要扩展框架模块系统的代码使用，_如果你不确定是否需要它，通常就是不需要_。
 
@@ -134,35 +134,40 @@
 
 可选字段包括 `subject`、`name`、`prompt` 和 `date`。完整说明见配套工具仓库 README。
 
-完整的玩家流程、作者配置与有效期规则见 [模组加密文档](docs/CN/Encryption.md)。
+完整的玩家流程、作者配置与有效期规则见 [模组加密文档](docs/CN/services.md#配置加密内容的授权)。
 
 ### 云存档
 
 云存档可把 DoL 的本地 IndexedDB 槽位和存档导出码同步到**玩家自己部署**的 Cloudflare Worker + R2。游戏设置中会增加「云存档」标签页，填写 Worker 地址与访问令牌后即可上传、下载或删除远端槽位。
 
 > [!WARNING]
-> 框架不提供公共存档服务器。上传内容是明文 JSON，请使用 HTTPS、足够随机的令牌，并保持 R2 桶私有。令牌默认不持久化，但玩家勾选“在此设备上记住访问令牌”后会保存到浏览器本地存储。详见[云存档文档](docs/CN/CloudSave.md)。
+> 框架不提供公共存档服务器。上传内容是明文 JSON，请使用 HTTPS、足够随机的令牌，并保持 R2 桶私有。令牌默认不持久化，但玩家勾选“在此设备上记住访问令牌”后会保存到浏览器本地存储。详见[云存档文档](docs/CN/services.md#部署并试用云存档)。
 
 ### AI 修复
 
 修复助手使用你配置的模型排查错误，提出补丁或存档字段的修改方案。在框架设置中开启调试模式，打开「修复助手」，填写 API 地址、密钥和模型。支持 OpenAI 兼容接口、Anthropic 和 Gemini。
 
-点击「分析」会向该接口发送诊断、相关源码和选定的存档字段，可能产生 API 费用。预览方案后可选择保存，再重载游戏、复测并确认。处理范围见[状态与源码权限](docs/CN/AddonPlugin.md#状态与源码权限)。
+点击「分析」会向该接口发送诊断、相关源码和选定的存档字段，可能产生 API 费用。预览方案后可选择保存，再重载游戏、复测并确认。处理范围见[状态与源码权限](docs/CN/tool/zones.md#状态与源码权限)。
 
 ## 推荐写法
+
+从 5.6.x 升级时，先查阅 [5.7 接口变更](docs/CN/changes-5.7.md)。
 
 框架大多数功能都通过全局对象 **`maplebirch`** 访问。建议把注册代码集中放在一个入口脚本中，例如 **`framework.js`**：
 
 ```javascript
+// MyModOptions 是模组在 Twee 中定义的 widget，打开模组选项页时才会渲染。
 maplebirch.tool.addTo('Options', 'MyModOptions');
 
-maplebirch.dynamic.regTimeEvent('onDay', 'myMod:dailyCheck', {
+maplebirch.dynamic.Time.add('onDay', 'myMod:dailyCheck', {
+  // 跨日时读当前存档的开关。只有开启后才执行下方的每日逻辑。
   cond: () => V.myMod?.enabled,
   action: () => setup.myMod?.dailyCheck?.()
 });
 
+// 这里只定义信任值的初始值和范围。实际加点放在剧情结算时。
 maplebirch.npc.addStats({
-  trust: {
+  myModTrust: {
     min: 0,
     max: 100,
     default: 0,
@@ -203,7 +208,7 @@ setup.myMod.initCombat?.();
 - 配置类内容优先写入 `boot.json`，如语言、音频、区域 widget、基础 NPC 资源。
 - 需要条件判断、函数逻辑、复杂注册时写入 JavaScript 文件。
 - 普通模组脚本使用 `script`，确实需要更早执行并参与框架模块扩展时再使用 `module`。
-- 命名时尽量带上模组前缀，例如 `myMod.dailyCheck`、`myModTrust`，减少与其它模组冲突。
+- 命名时尽量带上模组前缀，例如 `myMod:dailyCheck`、`myModTrust`，减少与其它模组冲突。
 - 文本、按钮和选项说明尽量使用语言文件或语言宏管理，避免以后补多语言时到处查找硬编码文本。
 
 ## 类型包
@@ -229,24 +234,25 @@ npm install -D @scml-dol-maplebirch/types
 
 ## 模块与功能
 
-以下文档主要面向模组作者。完整的按任务导航见[中文文档目录](docs/CN/README.md)，下面保留各功能的直达链接。
+以下文档主要面向模组作者。完整的专题索引见[中文文档目录](docs/CN/README.md)，下面保留各功能的直达链接。
 
 如果你是第一次使用框架，建议按这个顺序阅读：
 
-1. 先看[快速开始](docs/CN/GettingStarted.md)，再读[从示例到完整功能](docs/CN/Development.md)和 [NPC 公园约见实例](docs/CN/NamedNPC/Example.md)，确认脚本、存档初始化与资源该怎么接起来。
+1. 先看[快速开始](docs/CN/bedroom.md)，在孤儿院卧室显示上课提醒，再跟着[完整示例](docs/CN/library.md)给学校图书馆添加一段能记住玩家选择的对话。
 2. 查 [boot.json 配置][BootJson]、[区域管理][Framework] 和 [事件发射器][EventEmitter]，了解最常见的配置字段、插入位置与监听时机。
 3. 根据模组类型选择阅读 NPC、动态事件、战斗、角色或工具相关文档。
 4. 遇到通用代码处理需求时，再查 [工具函数][Utilities]。
 
 - [boot.json 配置][BootJson]
+- [模块与诊断](docs/CN/core/modules.md)
 - [工具函数][Utilities]
 - [事件发射器][EventEmitter]
 - [翻译服务][Translator]
 - [SugarCube 宏][SugarCubeMacro]
 - [音频管理][Audio]
-- [进阶服务](docs/CN/README.md#进阶服务)
-  - [模组加密](docs/CN/Encryption.md)
-  - [云存档](docs/CN/CloudSave.md)
+- [进阶服务](docs/CN/README.md#可选服务)
+  - [模组加密](docs/CN/services.md#配置加密内容的授权)
+  - [云存档](docs/CN/services.md#部署并试用云存档)
 - [动态事件][Dynamic]
   - [状态事件][StateEvents]
   - [时间事件][TimeEvents]
@@ -268,13 +274,14 @@ npm install -D @scml-dol-maplebirch/types
   - [侧边栏图层][CharacterLayer]
   - [转化管理][Transformation]
 - [NPC 管理][NamedNPC]
+  - [NPC 基础资料][NPCBase]
   - [NPC 注册][NamedNPCAdd]
+  - [NPC 记忆][NamedNPCMemory]
   - [NPC 状态][NamedNPCStats]
   - [NPC 日程][NamedNPCSchedule]
   - [NPC 服装][NamedNPCClothes]
   - [NPC 侧边栏][NamedNPCSidebar]
   - [NPC 转化][NamedNPCTransformation]
-  - [NPC 怀孕][NamedNPCPregnancy]
 - [战斗管理][Combat]
   - [战斗按钮][CombatActions]
   - [战斗同伴][CombatCompanions]
@@ -344,40 +351,41 @@ npm install -D @scml-dol-maplebirch/types
 - [DoL-Lyra](https://github.com/DoL-Lyra)
 - [ModLoader 说明文档](https://modloader.pages.dev/)
 
-[BootJson]: docs/CN/BootJson.md
-[Utilities]: docs/CN/Utilities.md
-[EventEmitter]: docs/CN/Events.md
-[Translator]: docs/CN/Translator.md
-[SugarCubeMacro]: docs/CN/Macros.md
-[Audio]: docs/CN/Audio.md
-[Dynamic]: docs/CN/Dynamic/
-[StateEvents]: docs/CN/Dynamic/StateEvents.md
-[TimeEvents]: docs/CN/Dynamic/TimeEvents.md
-[WeatherEvents]: docs/CN/Dynamic/WeatherEvents.md
-[ToolCollection]: docs/CN/Tools/
-[Migration]: docs/CN/Tools/Migration.md
-[RandSystem]: docs/CN/Tools/Random.md
-[HtmlTools]: docs/CN/Tools/Text.md
-[Framework]: docs/CN/Tools/Zones.md
-[Traits]: docs/CN/Tools/Traits.md
-[Feats]: docs/CN/Tools/Feats.md
-[Tips]: docs/CN/Tools/Tips.md
-[Location]: docs/CN/Tools/Location.md
-[Bodywriting]: docs/CN/Tools/Bodywriting.md
-[Foodstuff]: docs/CN/Tools/Foodstuff.md
-[Fishing]: docs/CN/Tools/Fishing.md
-[Antiques]: docs/CN/Tools/Antiques.md
-[Character]: docs/CN/Character/
-[CharacterLayer]: docs/CN/Character/Character.md
-[Transformation]: docs/CN/Character/Transformation.md
-[NamedNPC]: docs/CN/NamedNPC/
-[NamedNPCAdd]: docs/CN/NamedNPC/NamedNPC.md
-[NamedNPCStats]: docs/CN/NamedNPC/NamedNPCStats.md
-[NamedNPCSchedule]: docs/CN/NamedNPC/NamedNPCSchedule.md
-[NamedNPCClothes]: docs/CN/NamedNPC/NamedNPCClothes.md
-[NamedNPCSidebar]: docs/CN/NamedNPC/NamedNPCSidebar.md
-[NamedNPCTransformation]: docs/CN/NamedNPC/NamedNPCTransformation.md
-[NamedNPCPregnancy]: docs/CN/NamedNPC/NamedNPCPregnancy.md
-[Combat]: docs/CN/Combat/
-[CombatActions]: docs/CN/Combat/Actions.md
-[CombatCompanions]: docs/CN/Combat/Companions.md
+[BootJson]: docs/CN/core/boot.md
+[Utilities]: docs/CN/tool/values.md
+[EventEmitter]: docs/CN/core/events.md
+[Translator]: docs/CN/tool/language.md
+[SugarCubeMacro]: docs/CN/tool/macros.md
+[Audio]: docs/CN/audio.md
+[Dynamic]: docs/CN/README.md#动态事件
+[StateEvents]: docs/CN/dynamic/state.md
+[TimeEvents]: docs/CN/dynamic/time.md#一次行动跨过多少时间
+[WeatherEvents]: docs/CN/dynamic/time.md#雨开始和停止时分别处理
+[ToolCollection]: docs/CN/README.md#开发工具
+[Migration]: docs/CN/tool/migration.md
+[RandSystem]: docs/CN/tool/random.md
+[HtmlTools]: docs/CN/tool/macros.md#拼接和插入带样式的文本
+[Framework]: docs/CN/tool/zones.md
+[Traits]: docs/CN/patch/rewards.md#展示特质
+[Feats]: docs/CN/patch/rewards.md#解锁成就
+[Tips]: docs/CN/patch/catalog.md#先给提示池加一句话
+[Location]: docs/CN/patch/places.md#调整地点图片
+[Bodywriting]: docs/CN/patch/markings.md
+[Foodstuff]: docs/CN/patch/items.md#设置食材与菜谱
+[Fishing]: docs/CN/patch/items.md#加入渔获和鱼饵
+[Antiques]: docs/CN/patch/places.md#跟踪藏品状态
+[Character]: docs/CN/README.md#角色外观
+[CharacterLayer]: docs/CN/char/model.md
+[Transformation]: docs/CN/char/transformation.md
+[NamedNPC]: docs/CN/README.md#npc
+[NPCBase]: docs/CN/npc/profile.md#查询人物资料与种族
+[NamedNPCMemory]: docs/CN/npc/memory.md
+[NamedNPCAdd]: docs/CN/npc/profile.md#创建并安排一个具名人物
+[NamedNPCStats]: docs/CN/npc/social.md
+[NamedNPCSchedule]: docs/CN/npc/schedule.md
+[NamedNPCClothes]: docs/CN/npc/clothes.md
+[NamedNPCSidebar]: docs/CN/npc/sidebar.md
+[NamedNPCTransformation]: docs/CN/npc/sidebar.md#让外观跟随转化进度
+[Combat]: docs/CN/combat.md
+[CombatActions]: docs/CN/combat.md#让动作出现在列表里
+[CombatCompanions]: docs/CN/combat.md#让同伴参与回合

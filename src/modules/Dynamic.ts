@@ -12,7 +12,7 @@ class Dynamic extends Lifecycle<string, LifecycleTarget> {
     this.log = core.infra.diagnostics.scoped('dynamic');
   }
 
-  public override Init(): void {
+  public Init(): void {
     for (const [name, feature] of this.items) this.execute(feature, 'Init', `dynamic:${name}`);
   }
 }

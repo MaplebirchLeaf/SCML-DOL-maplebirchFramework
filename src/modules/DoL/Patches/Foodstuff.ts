@@ -1,4 +1,4 @@
-import { isKey, isRecord } from './config';
+import { isKey, isRecord } from '../../../utils/config';
 import dol from '../../../host/DoL';
 import { clone } from '../../../utils/object';
 
@@ -67,9 +67,8 @@ class Foodstuff {
   }
 
   public static apply(): void {
-    if (!dol.has('setup') || !isRecord(dol.setup.foodstuff)) return;
     Foodstuff.applySetup();
-    if (dol.has('variables')) Foodstuff.syncState();
+    Foodstuff.syncState();
   }
 
   public static syncState(): void {

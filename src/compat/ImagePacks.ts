@@ -4,7 +4,7 @@ import type Emitter from '../infra/Emitter';
 
 export default class ImagePacks {
   public static install(events: Emitter): void {
-    events.once(':addon:afterEarlyLoad', () => this.filterOriginalImagePack());
+    events.once(':addon:early', () => this.filterOriginalImagePack());
     const selector = window.addonBeautySelectorAddon;
     if (!selector) return;
     let order: TypeOrderItem[] = selector.typeOrderUsed!;

@@ -171,7 +171,7 @@ class CheatConsole {
         return (window as any)[key];
       },
 
-      set: (target: Record<string, any>, key: string | symbol, value: any) => {
+      set: (_target, key: string | symbol, value: any) => {
         if (typeof key === 'symbol') return false;
         if (key === 'global') throw new Error(lanSwitch('Cannot override global', '不能覆盖 global'));
         if (key in window) {

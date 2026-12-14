@@ -1,4 +1,4 @@
-import { isKey, isRecord } from './config';
+import { isKey, isRecord } from '../../../utils/config';
 import dol from '../../../host/DoL';
 
 export interface LocationConfigOptions {
@@ -68,7 +68,6 @@ class Location {
   }
 
   public static apply(): void {
-    if (!dol.has('setup') || !isRecord(dol.setup.LocationImages) || !isRecord(dol.setup.Locations)) return;
     for (const [locationId, update] of Object.entries(locationData)) {
       const current = dol.setup.LocationImages[locationId] || {};
       if (update.overwrite || !dol.setup.LocationImages[locationId]) {

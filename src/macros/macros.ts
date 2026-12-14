@@ -1,7 +1,7 @@
 import type { MaplebirchCore } from '../core';
 import dol from '../host/DoL';
-import { actionTypes, combatTypes, type ActionType, type CombatType } from '../modules/CombatAddon/CombatTypes';
-import { _language, _languageSwitch, _languageButton, _languageLink, _languageListbox, _radiobuttonsfrom, _overlayReplace } from '.';
+import { actionTypes, combatTypes, type ActionType, type CombatType } from '../modules/Combat/Actions';
+import { _language, _languageSwitch, _languageButton, _languageLink, _languageListbox, _radiobuttonsfrom } from '.';
 
 type Updater = () => void;
 
@@ -139,7 +139,7 @@ class Macros {
   }
 
   public notice(): void {
-    this.core.dynamic.regStateEvent('gate', 'notice', {
+    this.core.dynamic.State.add('gate', 'maplebirch:notice', {
       output: 'maplebirchFrameworkNotice',
       priority: 1000,
       once: false,
@@ -148,7 +148,7 @@ class Macros {
     });
   }
 
-  public register(): void {
+  public define(): void {
     const core = this.core;
     const macro = core.tool.macro;
     macro.define('language', _language, ['option'], false, false);
@@ -157,14 +157,14 @@ class Macros {
     macro.define('lanLink', _languageLink, null, true, true);
     macro.define('lanListbox', _languageListbox, ['option', 'optionsfrom'], ['optionsfrom'], true);
     macro.define('radiobuttonsfrom', _radiobuttonsfrom, null, false, true);
-    macro.define('maplebirchReplace', (name: string, type: string) => _overlayReplace(name, type));
+    macro.define('maplebirchReplace', core.tool.overlay.replace);
     macro.define('maplebirchTextOutput', core.tool.text.makeTextOutput());
     macro.define('maplebirchCombatAction', function () {
       const [first, ...rest] = this.args;
       const combatType = typeof first === 'string' && (combatTypes as readonly string[]).includes(first) ? (first as CombatType) : undefined;
       const actions = combatType ? rest : this.args;
       if (!actions.every((arg): arg is ActionType => (actionTypes as readonly unknown[]).includes(arg))) return this.error('Invalid combat action type.');
-      const effects = core.combat?.CombatAction?.effect(combatType, ...actions);
+      const effects = core.combat.actions.effect(combatType, ...actions);
       if (effects) this.output.append(core.SugarCube.Wikifier.wikifyEval(effects));
     });
     macro.defineS('maplebirchFrameworkVersions', () => `<div id='modversions'>Maplebirch Framework v${core.meta.version}|${core.services.addonPlugin.modList.length}</div>`);

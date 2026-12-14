@@ -5,4 +5,4 @@ export { _languageButton } from './lanButton';
 export { _languageLink } from './lanLink';
 export { _languageListbox } from './lanListbox';
 export { _radiobuttonsfrom } from './radiobuttonsfrom';
-export { _overlayReplace } from './maplebirchReplace';
+export { default as Overlay } from './maplebirchReplace';

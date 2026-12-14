@@ -391,7 +391,7 @@ class NewWorldTransformations {
 class NewWorld {
   public static get isNewWorld(): boolean {
     const defaults = window.Transformations?.defaults;
-    return String(dol.gameVersion ?? '').includes('New World') || !!(defaults?.fae && defaults?.dragon);
+    return dol.gameVersion.includes('New World') || !!(defaults?.fae && defaults?.dragon);
   }
 
   public static readonly Transformations = NewWorldTransformations;
@@ -445,16 +445,9 @@ class NewWorld {
   }
 
   public static install(core: MaplebirchCore): void {
-    core.tool.onInit(() => {
-      if (this.isNewWorld) this.Transformations.install(core.char.transformation);
-    });
-    if (!NewWorld.isNewWorld) return;
-    core.on(':variable', () => NewWorld.guard());
-    core.char.use(
-      'before',
-      () => NewWorld.guard(),
-      () => true
-    );
+    this.Transformations.install(core.char.transformation);
+    core.on(':variable', this.guard);
+    core.char.use('before', this.guard, () => true);
   }
 }
 

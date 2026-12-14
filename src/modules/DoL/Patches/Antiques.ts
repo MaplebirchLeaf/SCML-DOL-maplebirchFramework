@@ -1,4 +1,4 @@
-import { isKey, isRecord } from './config';
+import { isKey, isRecord } from '../../../utils/config';
 import dol from '../../../host/DoL';
 
 export interface AntiqueConfig {
@@ -37,7 +37,6 @@ class Antiques {
   }
 
   public static syncState(data?: Record<string, AntiqueConfig>): void {
-    if (!dol.has('variables')) return;
     const variables = dol.variables;
     const museumAntiques = variables.museumAntiques;
     if (!museumAntiques?.antiques) return;
@@ -46,11 +45,13 @@ class Antiques {
       const inactive: Record<string, InactiveAntique> = (state.inactiveAntiques ??= {});
       const hints: string[] = variables.museumAntiqueJournalHints ?? [];
       const hinted = new Set(hints);
+      const { museum, winterHint } = variables;
+      const currentHint = museum ? museum.antiqueHint : winterHint;
       let donated = 0;
       for (const key of new Set([...Object.keys(museumAntiques.antiques), ...hints])) {
         if (Object.hasOwn(data, key) || !isKey(key)) continue;
         const status = museumAntiques.antiques[key] ?? 'notFound';
-        inactive[key] = { status, hint: hinted.has(key) || variables.winterHint === key };
+        inactive[key] = { status, hint: hinted.has(key) || currentHint === key };
         if (['museum', 'stolen', 'recovered'].includes(status)) donated--;
         delete museumAntiques.antiques[key];
       }
@@ -65,7 +66,10 @@ class Antiques {
         delete inactive[key];
       }
       if (variables.museumAntiqueJournalHints || hints.length) variables.museumAntiqueJournalHints = hints.filter(key => Object.hasOwn(data, key));
-      if (variables.winterHint !== 'notGiven' && !Object.hasOwn(data, variables.winterHint)) variables.winterHint = 'notGiven';
+      if (currentHint && !Object.hasOwn(data, currentHint)) {
+        if (museum) delete museum.antiqueHint;
+        else if (currentHint !== 'notGiven') variables.winterHint = 'notGiven';
+      }
       if (donated) museumAntiques.museumCount = Math.max(0, (Number(museumAntiques.museumCount) || 0) + donated);
       if (!Object.keys(inactive).length) delete state.inactiveAntiques;
     }

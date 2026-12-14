@@ -19,14 +19,6 @@ export interface LifecycleResult {
 }
 
 export class Lifecycle<Key = string, Target extends LifecycleTarget = LifecycleTarget> extends Catalog<Key, Target> {
-  public preInit(): void | Promise<void> {}
-
-  public Init(): void {}
-
-  public loadInit(): void {}
-
-  public postInit(): void {}
-
   public execute(target: Target, phase: 'preInit', scope?: string): Promise<LifecycleResult>;
   public execute(target: Target, phase: Exclude<LifecyclePhase, 'preInit'>, scope?: string): LifecycleResult;
   public execute(target: Target, phase: LifecyclePhase, scope?: string): LifecycleResult | Promise<LifecycleResult>;

@@ -2,9 +2,8 @@ import Catalog from '../../infra/Catalog';
 
 export type PatchPhase = 'init' | 'state';
 
-export interface PatchDefinition<T extends object = object, Flat extends object = T> {
+export interface PatchDefinition<T extends object = object> {
   api: T;
-  legacy?: Flat;
   available?: () => boolean;
   init?: () => void;
   state?: () => void;
@@ -15,26 +14,14 @@ class Patch<Extensions extends Record<string, object> = Record<never, never>> {
 
   public constructor(private readonly report: (name: string, error: unknown) => void) {}
 
-  public add<T extends object, Flat extends object = T>(name: string, definition: PatchDefinition<T, Flat>): this & Flat {
-    if (!name.trim() || !this.definitions.add(name, definition)) {
+  public add<Name extends string, T extends object>(name: Name, definition: PatchDefinition<T>): this & Readonly<Record<Name, T>> {
+    if (!name.trim() || name in this || !this.definitions.add(name, definition)) {
       const error = new Error(`Patch already registered or invalid: ${name}`);
       this.report(name, error);
       throw error;
     }
-    if (!(name in this)) Object.defineProperty(this, name, { configurable: false, enumerable: true, get: () => definition.api });
-    const flat = (definition.legacy ?? definition.api) as Flat;
-    for (const key of Object.keys(flat) as Array<keyof Flat & string>) {
-      if (key in this) continue;
-      Object.defineProperty(this, key, {
-        configurable: false,
-        enumerable: true,
-        get: () => flat[key],
-        set: value => {
-          Reflect.set(flat, key, value);
-        }
-      });
-    }
-    return this as this & Flat;
+    Object.defineProperty(this, name, { enumerable: true, get: () => definition.api });
+    return this as this & Readonly<Record<Name, T>>;
   }
 
   public get<Name extends keyof Extensions>(name: Name): Extensions[Name] | undefined;

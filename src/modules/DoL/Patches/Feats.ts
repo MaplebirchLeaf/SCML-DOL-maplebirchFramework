@@ -1,12 +1,12 @@
 import maplebirch from '../../../core';
 import dol from '../../../host/DoL';
 import { clone } from '../../../utils/object';
-import { isKey, isKeyList, isRecord, isText, type PatchText } from './config';
+import { isKey, isKeyList, isRecord, isText, type LocalizedText } from '../../../utils/config';
 
 export interface FeatConfig {
-  title: PatchText;
-  description: PatchText;
-  hint?: PatchText;
+  title: LocalizedText;
+  description: LocalizedText;
+  hint?: LocalizedText;
   difficulty: number;
   series?: string;
   filter?: readonly string[];
@@ -65,7 +65,7 @@ class Feats {
     }
   }
 
-  private static label(text: PatchText): string {
+  private static label(text: LocalizedText): string {
     return typeof text === 'string' ? maplebirch.auto(text) : window.lanSwitch(text[0], text[1]);
   }
 }

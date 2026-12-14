@@ -2,15 +2,14 @@
 
 import { TimeConstants } from '../../constants';
 import Diagnostics from '../../infra/Diagnostics';
-import Catalog from '../../infra/Catalog';
-import Hooks from '../../infra/Hooks';
 import type DoLDynamic from '../DoL/Dynamic';
+import { OrderedCatalog } from '../../infra/Catalog';
 import Event, { type EventOptions } from '../Event';
 import patchDateTime from './DateTime';
-import patchTime, { bindTimeHandlers, vanillaTime } from './Time';
 import dol from '../../host/DoL';
 
-export type TimeEventType = 'onSec' | 'onMin' | 'onHour' | 'onDay' | 'onWeek' | 'onMonth' | 'onYear' | 'onBefore' | 'onThread' | 'onAfter' | 'onTimeTravel';
+const eventTypes = ['onSec', 'onMin', 'onHour', 'onDay', 'onWeek', 'onMonth', 'onYear', 'onBefore', 'onThread', 'onAfter', 'onTimeTravel'] as const;
+export type TimeEventType = (typeof eventTypes)[number];
 
 type TimeUnit = 'sec' | 'min' | 'hour' | 'day' | 'week' | 'month' | 'year';
 
@@ -172,11 +171,9 @@ class TimeEvent extends Event {
 }
 
 export class TimeManager {
-  private readonly timeEvents = Object.fromEntries(
-    (['onSec', 'onMin', 'onHour', 'onDay', 'onWeek', 'onMonth', 'onYear', 'onBefore', 'onThread', 'onAfter', 'onTimeTravel'] as const).map(type => [type, new Catalog<string, TimeEvent>()])
-  ) as Record<TimeEventType, Catalog<string, TimeEvent>>;
-  private time?: TimeAPI;
-  private readonly travelHooks = new Hooks<[TimeData], void>();
+  private readonly timeEvents = Object.fromEntries(eventTypes.map(type => [type, new OrderedCatalog<TimeEvent>()])) as Record<TimeEventType, OrderedCatalog<TimeEvent>>;
+  private vanilla!: Pick<TimeAPI, 'pass' | 'timeTravel'>;
+  public readonly patchDateTime = patchDateTime;
 
   public readonly log: DoLDynamic['log'];
   public static get TimeConstants(): typeof TimeConstants {
@@ -189,6 +186,9 @@ export class TimeManager {
 
   public constructor(private readonly manager: DoLDynamic) {
     this.log = (...args) => manager.log(...args);
+    manager.core.once(':sugarcube', () => {
+      this.vanilla = { pass: Time.pass.bind(Time), timeTravel: Time.timeTravel.bind(Time) };
+    });
   }
 
   public get events(): Readonly<Record<string, ReadonlyMap<string, TimeEvent>>> {
@@ -196,59 +196,18 @@ export class TimeManager {
   }
 
   public Init(): void {
-    if (this.time === Time) return;
-    try {
-      patchTime(Time);
-      bindTimeHandlers(Time, {
-        pass: (seconds: number) => this.handleTimePass(seconds),
-        timeTravel: (date: DateTime) => this.handleTimeTravel(date)
-      });
-      this.time = Time;
-      this.log('时间事件系统已激活', 'DEBUG');
-    } catch (error) {
-      this.log(`初始化时间事件系统失败: ${Diagnostics.message(error)}`, 'ERROR');
-    }
+    Time.pass = seconds => this.handleTimePass(seconds);
+    Time.timeTravel = date => this.handleTimeTravel(date);
+    this.log('时间事件系统已激活', 'DEBUG');
   }
 
-  public patchDateTime(DateTimeClass: typeof DateTime): typeof DateTime {
-    return patchDateTime(DateTimeClass);
+  public add(type: TimeEventType, id: string, options: TimeEventOptions): boolean {
+    const event = new TimeEvent(id, type, options, this.log);
+    return this.timeEvents[type]?.add(id, event, -event.priority) ?? false;
   }
 
-  public patchTime(TimeObject: typeof Time): void {
-    patchTime(TimeObject);
-  }
-
-  public register(type: TimeEventType, eventId: string, options: TimeEventOptions): boolean {
-    const events = this.timeEvents[type];
-    if (!events) {
-      this.log(`未知的时间事件类型: ${type}`, 'ERROR');
-      return false;
-    }
-    if (!events.add(eventId, new TimeEvent(eventId, type, options, this.log))) {
-      this.log(`事件ID已存在: ${type}.${eventId}`, 'WARN');
-      return false;
-    }
-    this.log(`注册时间事件: ${type}.${eventId}`, 'DEBUG');
-    return true;
-  }
-
-  public unregister(type: string, eventId: string): boolean {
-    const events = this.timeEvents[type as TimeEventType];
-    if (!events) {
-      this.log(`事件类型不存在: ${type}`, 'WARN');
-      return false;
-    }
-    const deleted = events.remove(eventId);
-    if (deleted) {
-      this.log(`注销时间事件: ${type}.${eventId}`, 'DEBUG');
-      return true;
-    }
-    this.log(`未找到事件: ${type}.${eventId}`, 'WARN');
-    return false;
-  }
-
-  public onTravel(name: string, callback: (data: TimeData) => void): boolean {
-    return this.travelHooks.add(name, callback);
+  public remove(type: TimeEventType, id: string): boolean {
+    return this.timeEvents[type]?.remove(id) ?? false;
   }
 
   public timeTravel(options: TimeTravelOptions = {}): boolean {
@@ -271,8 +230,6 @@ export class TimeManager {
   }
 
   private handleTimePass(seconds: number): unknown {
-    const pass = vanillaTime.pass;
-    if (!pass) return;
     if (!Number.isFinite(seconds) || seconds < 0) return;
     const prevDate = new window.DateTime(Time.date);
     const beforeData: TimeData = {
@@ -283,12 +240,16 @@ export class TimeManager {
     };
     this.trigger('onBefore', beforeData);
     if (typeof beforeData.passed === 'number' && Number.isFinite(beforeData.passed) && beforeData.passed >= 0) seconds = beforeData.passed;
-    const passResult = pass(seconds);
+    const passResult = this.vanilla.pass(seconds);
     const currentDate = new window.DateTime(Time.date);
     const eventData = this.timeData(prevDate, currentDate, seconds);
     void this.manager.core.trigger(':timeChange', eventData);
     this.trigger('onThread', eventData);
-    this.triggerUnitEvents(eventData);
+    for (const { type, unit, exact } of unitEvents) {
+      const elapsed = eventData.changes?.[unit];
+      const crossed = exact && eventData.exactPoints?.[exact];
+      this.trigger(type, eventData, !elapsed && !crossed);
+    }
     this.trigger('onAfter', eventData);
     return passResult;
   }
@@ -300,30 +261,19 @@ export class TimeManager {
     const weather = dol.variables.weatherObj;
     const keypoints = weather && { keypointsArr: weather.keypointsArr, fogKeypoints: weather.fogKeypoints };
     let result: unknown;
-    let currentDate: DateTime;
-    let elapsedSeconds: number;
     let eventData: TimeData;
     try {
-      if (vanillaTime.timeTravel) result = vanillaTime.timeTravel(target);
-      else Time.setDate(target);
-      currentDate = new window.DateTime(Time.date);
-      elapsedSeconds = currentDate.timeStamp - prevDate.timeStamp;
-      eventData = this.timeData(prevDate, currentDate, elapsedSeconds);
-      this.travelHooks.execute(eventData);
+      result = this.vanilla.timeTravel(target);
+      Weather.Observables.checkForUpdate();
+      const currentDate = new window.DateTime(Time.date);
+      eventData = this.timeData(prevDate, currentDate, currentDate.timeStamp - prevDate.timeStamp);
     } catch (error) {
       if (keypoints) Object.assign(weather, keypoints);
       Time.setDate(prevDate);
       throw error;
     }
     void this.manager.core.trigger(':timeChange', eventData);
-    this.trigger('onTimeTravel', {
-      ...eventData,
-      prev: prevDate,
-      current: currentDate,
-      diffSeconds: elapsedSeconds,
-      direction: elapsedSeconds >= 0 ? 'forward' : 'backward',
-      isLeap: window.DateTime.isLeapYear(currentDate.year)
-    });
+    this.trigger('onTimeTravel', eventData);
     return result;
   }
 
@@ -357,9 +307,10 @@ export class TimeManager {
     const absoluteSeconds = Math.abs(elapsedSeconds);
     const prevYear = prevDate.year > 0 ? prevDate.year : prevDate.year + 1;
     const currentYear = currentDate.year > 0 ? currentDate.year : currentDate.year + 1;
-    const dayCrossed = prevDate.day !== currentDate.day || prevDate.month !== currentDate.month || prevDate.year !== currentDate.year;
-    const monthCrossed = prevDate.month !== currentDate.month || prevDate.year !== currentDate.year;
     const yearCrossed = prevDate.year !== currentDate.year;
+    const monthCrossed = yearCrossed || prevDate.month !== currentDate.month;
+    const dayCrossed = monthCrossed || prevDate.day !== currentDate.day;
+    const hourCrossed = dayCrossed || prevDate.hour !== currentDate.hour;
     const weekCrossed =
       Math.floor(prevDate.timeStamp / this.TimeConstants.secondsPerDay) - prevDate.weekDay !== Math.floor(currentDate.timeStamp / this.TimeConstants.secondsPerDay) - currentDate.weekDay;
     const changes: Record<TimeUnit, number> = {
@@ -391,8 +342,8 @@ export class TimeManager {
       detailedDiff: prevDate.compareWith(currentDate),
       changes,
       exactPoints: {
-        min: prevDate.minute !== currentDate.minute || prevDate.hour !== currentDate.hour || dayCrossed,
-        hour: prevDate.hour !== currentDate.hour || dayCrossed,
+        min: hourCrossed || prevDate.minute !== currentDate.minute,
+        hour: hourCrossed,
         day: dayCrossed,
         week: weekCrossed,
         month: monthCrossed,
@@ -402,31 +353,10 @@ export class TimeManager {
     };
   }
 
-  private triggerUnitEvents(eventData: TimeData): void {
-    for (const item of unitEvents) {
-      const hasElapsed = (eventData.changes?.[item.unit] || 0) > 0;
-      const hasCrossed = item.exact ? !!eventData.exactPoints?.[item.exact] : false;
-      this.trigger(item.type, eventData, !hasElapsed && !hasCrossed);
-    }
-  }
-
   private trigger(type: TimeEventType, eventData: TimeData, accumulatedOnly = false): void {
     const events = this.timeEvents[type];
-    if (!events) {
-      this.log(`事件类型未注册: ${type}`, 'WARN');
-      return;
-    }
-    const eventsToRemove: string[] = [];
-    for (const event of events.list().sort((a, b) => b.priority - a.priority)) {
-      try {
-        if (event.tryRun(eventData, accumulatedOnly)) eventsToRemove.push(event.id);
-      } catch (error) {
-        this.log(`事件执行错误: ${type}.${event.id} - ${Diagnostics.message(error)}`, 'ERROR');
-      }
-    }
-    for (const eventId of eventsToRemove) {
-      events.remove(eventId);
-      this.log(`移除一次性事件: ${type}.${eventId}`, 'DEBUG');
+    for (const { value: event } of events.ordered) {
+      if (event.tryRun(eventData, accumulatedOnly)) events.remove(event.id);
     }
   }
 }

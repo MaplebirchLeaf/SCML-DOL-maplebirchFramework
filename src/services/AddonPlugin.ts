@@ -55,6 +55,8 @@ export class AddonPlugin extends Hooks<[BootTask], void> {
   private readonly disabledMods = new Set<string>();
   public readonly blockedPassages = new Set(['Start']);
   public readonly excludedMods = new Set<string>();
+  public readonly bindings: (keyof SugarCube['scope'])[] = [];
+  public readonly constants: (keyof SugarCube['scope'])[] = [];
   private readonly bootQueue = new Map<string, BootTask[]>();
   private readonly files: Files;
 
@@ -142,7 +144,7 @@ export class AddonPlugin extends Hooks<[BootTask], void> {
 
   public async afterEarlyLoad(): Promise<void> {
     this.modloader!.resources.clear();
-    await this.events.trigger(':addon:afterEarlyLoad', this);
+    await this.events.trigger(':addon:early', this);
   }
 
   public async registerMod(addonName: string, modInfo: ModInfo, modZip: ModZipReader): Promise<void> {
@@ -169,30 +171,37 @@ export class AddonPlugin extends Hooks<[BootTask], void> {
   }
 
   public async beforePatchModToGame(): Promise<void> {
-    await this.events.trigger(':addon:repair', this);
-    await this.events.trigger(':addon:preparePatch', this);
+    await this.events.trigger(':addon:prepare', this);
     await this.flushBoot();
     await this.events.trigger(':import');
-    await this.events.trigger(':addon:beforePatch', this);
+    await this.events.trigger(':addon:zones', this);
   }
 
   public async PatchModToGame_start(): Promise<void> {
-    await this.events.trigger(':addon:patchStart', this);
+    await this.events.trigger(':addon:patch', this);
+    const accessors = this.bindings.map(name => `get ${name}() { return typeof ${name} === 'undefined' ? undefined : ${name}; }, set ${name}(fn) { ${name} = window.${name} = fn; }`);
+    for (const name of this.constants) accessors.push(`${name}: typeof ${name} === 'undefined' ? undefined : ${name}`);
     this.modloader!.defineTwineAsset(
       'script',
       'maplebirch/sugarcube-bridge.js',
-      `(function(maplebirch){'use strict';maplebirch.host.sugarcube.runtime={Browser,Config,Dialog,Engine,Fullscreen,Has,L10n,Macro,Passage,Save,Scripting,Setting,SimpleAudio,State,Story,UI,UIBar,DebugBar,Util,Visibility,Wikifier,session,settings,setup,storage,version};if(typeof throwError==='function')throwError=maplebirch.host.sugarcube.captureErrors(throwError,maplebirch.infra.diagnostics);void maplebirch.trigger(':sugarcube');})(window.maplebirch);`
+      `(function(maplebirch) {
+        'use strict';
+        const host = maplebirch.host.sugarcube;
+        host.runtime = {Browser,Config,Dialog,Engine,Fullscreen,Has,L10n,Macro,Passage,Save,Scripting,Setting,SimpleAudio,State,Story,UI,UIBar,DebugBar,Util,Visibility,Wikifier,session,settings,setup,storage,version};
+        host.scope = {${accessors.join(',\n')}};
+        if (typeof throwError === 'function') throwError = host.captureErrors(throwError, maplebirch.infra.diagnostics);
+        void maplebirch.trigger(':sugarcube');
+      })(window.maplebirch);`
     );
     this.modloader!.defineTwineAsset('style', 'maplebirch-styles.css', MaplebrichStyles);
   }
 
   public async afterPatchModToGame(): Promise<void> {
-    await this.events.trigger(':addon:verify', this);
-    await this.events.trigger(':addon:afterPatch', this);
+    await this.events.trigger(':addon:patched', this);
   }
 
   public async afterPreload(): Promise<void> {
-    await this.events.trigger(':addon:afterPreload', this);
+    await this.events.trigger(':addon:preload', this);
   }
 
   public async whenSC2StoryReady(): Promise<void> {
@@ -275,4 +284,5 @@ export class AddonPlugin extends Hooks<[BootTask], void> {
     await this.call(name, task);
   }
 }
+
 export default AddonPlugin;

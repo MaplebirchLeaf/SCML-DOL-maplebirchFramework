@@ -120,8 +120,10 @@ export class Translator extends Catalog<string, Translation> {
             return null;
           })) as LanguageSetting | null);
     const code = String(language ?? saved?.value ?? browserLanguage).toUpperCase();
+    const previous = this.language;
     this.language = (Translator.DEFAULT_LANGS as readonly string[]).includes(code) ? (code as LanguageCode) : browserLanguage;
     this.write(`语言设置为: ${this.language}`, 'DEBUG');
+    if (language && this.language !== previous) await this.events.trigger(':language', this.language);
     return this.language;
   }
 

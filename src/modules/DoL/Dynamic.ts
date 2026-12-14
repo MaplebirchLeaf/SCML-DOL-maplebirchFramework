@@ -1,7 +1,7 @@
 import BaseDynamic from '../Dynamic';
-import type { StateEventOptions, StateManager } from '../State';
-import { TimeManager, type TimeEventOptions, type TimeTravelOptions, type TimeEventType } from '../TimeStateWeather/TimeEvents';
-import { WeatherManager, type WeatherEventOptions, type WeatherTypeConfig, type WeatherException } from '../TimeStateWeather/WeatherEvents';
+import type { StateManager } from '../State';
+import type { TimeManager } from '../TimeStateWeather/TimeEvents';
+import type { WeatherManager } from '../TimeStateWeather/WeatherEvents';
 
 type DynamicTask = (...args: any[]) => any;
 
@@ -16,50 +16,6 @@ class DoLDynamic extends BaseDynamic {
 
   public get Weather(): WeatherManager {
     return this.get('Weather') as WeatherManager;
-  }
-
-  public regStateEvent(type: 'gate' | 'append', eventId: string, options: StateEventOptions): boolean {
-    return this.State.register(type, eventId, options);
-  }
-
-  public delStateEvent(type: 'gate' | 'append', eventId: string): boolean {
-    return this.State.unregister(type, eventId);
-  }
-
-  public trigger(type: 'gate' | 'append'): string {
-    return this.State.trigger(type);
-  }
-
-  public get StateEvents(): StateManager['events'] {
-    return this.State.events;
-  }
-
-  public regTimeEvent(type: TimeEventType, eventId: string, options: TimeEventOptions): boolean {
-    return this.Time.register(type, eventId, options);
-  }
-
-  public delTimeEvent(type: TimeEventType, eventId: string): boolean {
-    return this.Time.unregister(type, eventId);
-  }
-
-  public timeTravel(options: TimeTravelOptions = {}): boolean {
-    return this.Time.timeTravel(options);
-  }
-
-  public get TimeEvents(): TimeManager['events'] {
-    return this.Time.events;
-  }
-
-  public regWeatherEvent(eventId: string, options: WeatherEventOptions): boolean {
-    return this.Weather.register(eventId, options);
-  }
-
-  public delWeatherEvent(eventId: string): boolean {
-    return this.Weather.unregister(eventId);
-  }
-
-  public addWeather(data: WeatherException | WeatherTypeConfig): boolean | void {
-    return this.Weather.addWeatherData(data);
   }
 
   public override Init(): void {

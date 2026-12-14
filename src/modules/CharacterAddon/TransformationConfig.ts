@@ -21,38 +21,6 @@ export interface NativeHistoryEntry {
 }
 
 // prettier-ignore
-export const DecayConditions: Record<string, DecayCondition[]> = {
-  wolf: [
-    () => dol.variables.wolfbuild >= 1,
-    () => dol.variables.worn.neck.name !== 'spiked collar',
-    () => dol.variables.worn.neck.name !== 'spiked collar with leash',
-    () => playerNormalPregnancyType() !== 'wolf'
-  ],
-  cat: [
-    () => dol.variables.catbuild >= 1,
-    () => dol.variables.worn.neck.name !== 'cat bell collar',
-    () => playerNormalPregnancyType() !== 'cat'
-  ],
-  cow: [
-    () => dol.variables.cowbuild >= 1,
-    () => dol.variables.worn.neck.name !== 'cow bell',
-    () => playerNormalPregnancyType() !== 'cow'
-  ],
-  bird: [
-    () => dol.variables.birdbuild >= 1,
-    () => dol.variables.worn.head.name !== 'feathered hair clip',
-    () => dol.variables.worn.neck.name !== 'feather necklace',
-    () => playerNormalPregnancyType() !== 'hawk'
-  ],
-  fox: [
-    () => dol.variables.foxbuild >= 1,
-    () => dol.variables.worn.head.name !== 'spirit mask',
-    () => dol.variables.worn.neck.name !== 'jasper pendant',
-    () => playerNormalPregnancyType() !== 'fox'
-  ]
-};
-
-// prettier-ignore
 export const SuppressConditions: Record<string, SuppressCondition[]> = {
   wolf: [
     (sourceName: string) => sourceName !== 'wolf',
@@ -96,19 +64,6 @@ export const AnimalMacros: NativeMacroMap = {
   bird : ['harpyTransform' , () => dol.variables.harpy],
   fox  : ['foxTransform'   , () => dol.variables.fox]
 };
-
-// prettier-ignore
-export const HistoryTransforms: NativeHistoryEntry[] = [
-  { name: 'angel'      , level: () => dol.variables.angel, max: 6 },
-  { name: 'fallenangel', level: () => dol.variables.fallenangel, max: 2 },
-  { name: 'demon'      , level: () => dol.variables.demon, max: 6 },
-  { name: 'dryad'      , level: () => dol.variables.dryad, max: 6 },
-  { name: 'wolfgirl'   , level: () => dol.variables.wolfgirl, max: 6 },
-  { name: 'cat'        , level: () => dol.variables.cat, max: 6 },
-  { name: 'cow'        , level: () => dol.variables.cow, max: 6 },
-  { name: 'harpy'      , level: () => dol.variables.harpy, max: 6 },
-  { name: 'fox'        , level: () => dol.variables.fox, max: 6 }
-];
 
 // prettier-ignore
 export const BuildUpdaters: Record<string, BuildUpdater> = {

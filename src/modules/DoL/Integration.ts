@@ -1,4 +1,5 @@
 import type { MaplebirchCore } from '../../core';
+import { TimeConstants } from '../../constants';
 import ImageLoader from './ImageLoader';
 
 export default class DoLIntegration {
@@ -6,7 +7,54 @@ export default class DoLIntegration {
 
   public install(): void {
     Object.defineProperty(window, 'loadImage', { value: ImageLoader.load, enumerable: true, writable: false, configurable: false });
-    this.core.infra.events.once(':addon:afterPreload', () => this.preloadFaceStyles());
+    const addon = this.core.services.addonPlugin;
+    const { events } = this.core.infra;
+    addon.bindings.push(
+      'combatListColor',
+      'isPossibleLoveInterest',
+      'storeNPC',
+      'childBaseSpecies',
+      'playerSpeciesPregnancyEnabled',
+      'offspringSpecies',
+      'createPregnancy',
+      'getRobinLocation',
+      'getBaileyLocation',
+      'gwylanSchedule',
+      'getKylarLocation',
+      'sydneySchedule',
+      'getClothingTraitOptions'
+    );
+    addon.constants.push('wardrobeTabGroupList', 'randomCarrierTypes');
+    addon.excludedMods.add('Simple Frameworks');
+    addon.blockedPassages.add('Downgrade Waiting Room');
+    events.once(':addon:zones', () => this.core.tool.zone.patchModToGame());
+    events.once(':addon:patch', () => this.scripts());
+    this.core.tool.onInit(() => this.core.tool.zone.install());
+    events.once(':addon:preload', () => this.preloadFaceStyles());
+  }
+
+  private scripts(): void {
+    const loader = this.core.host.modLoader;
+    const { timeStamp, year } = TimeConstants.MIN_DATE;
+    loader.defineTwineAsset(
+      'script',
+      'game/00-framework-tools/10-time/00-time-constants.js',
+      source => loader.replace(source, [[/(const\s+MIN_DATE\s*=\s*Object\.freeze\(\{\s*)timeStamp:\s*0,(\s*)year:\s*1,/, `$1timeStamp: ${timeStamp},$2year: ${year},`]], 'TimeConstants minimum date'),
+      'patch'
+    );
+    for (const [file, code] of [
+      ['game/00-framework-tools/10-time/datetime.js', 'DateTime = window.DateTime = maplebirch.dynamic.Time.patchDateTime(DateTime);'],
+      ['game/03-JavaScript/05-renderer/00-canvasmodel.js', 'CanvasModel = window.CanvasModel = maplebirch.char.canvas.install(CanvasModel);'],
+      ['game/03-JavaScript/weather/03-canvas/01-src/00-layer-manager.js', 'maplebirch.dynamic.Weather.bindLayers(Weather.Renderer.Layers);']
+    ]) {
+      loader.defineTwineAsset('script', file, source => source + '\n' + code, 'patch');
+    }
+    loader.defineTwineAsset(
+      'script',
+      'game/base-system/effect.js',
+      source => loader.replace(source, [[/errors\.pushUnique\(messageKey\);/, 'if (!maplebirch.char.transformation.message(messageKey, { element, wikifier })) $&']], 'Effect'),
+      'patch'
+    );
   }
 
   private preloadFaceStyles(): void {
@@ -15,7 +63,7 @@ export default class DoLIntegration {
       if (modName === 'ModI18N') continue;
       try {
         const files = modUtils.getModZip(modName)?.zip?.files;
-        if (files) this.core.char.faceStyleImagePaths(files);
+        if (files) this.core.char.canvas.face.scan(files);
       } catch (error) {
         this.core.log(`读取 ${modName} 的人像文件失败`, 'WARN', error);
         continue;

@@ -1,4 +1,4 @@
-import { isKey, isRecord } from './config';
+import { isKey, isRecord } from '../../../utils/config';
 import dol from '../../../host/DoL';
 
 export interface BodywritingConfig {
@@ -40,7 +40,6 @@ class Bodywriting {
   }
 
   public static apply(): void {
-    if (!dol.has('setup') || !isRecord(dol.setup.bodywriting) || !Array.isArray(dol.setup.bodywriting_namebyindex)) return;
     for (const [key, data] of Object.entries(bodywritingData)) {
       if (data.operation === 'del') {
         Bodywriting.remove(key);

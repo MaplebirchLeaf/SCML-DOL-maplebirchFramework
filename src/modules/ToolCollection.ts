@@ -10,6 +10,8 @@ import applyLinkZone from './Frameworks/ApplyLinkZone';
 import Patch from './Frameworks/Patch';
 import Diagnostics from '../infra/Diagnostics';
 
+export type { MacroPhase };
+
 type ToolConstructors = {
   console?: new (manager: ToolCollection) => Console;
   macro?: new (manager: ToolCollection) => defineMacros;
@@ -38,14 +40,17 @@ class ToolCollection {
   }
 
   public onInit(...widgets: InitFunction[]): void {
-    this.zone.onInit(...widgets);
+    for (const widget of widgets) {
+      if (typeof widget === 'string') this.zone.addTo('Init', widget);
+      else this.core.once(':storyinit', widget);
+    }
   }
 
-  public define<Args extends unknown[]>(name: string, fn: MacroFunction<Args>, tags?: MacroTags, skipArgs?: SkipArgs, isAsync = false, phase: MacroPhase = 'sugarcube'): void {
+  public define<Args extends unknown[]>(name: string, fn: MacroFunction<Args>, tags?: MacroTags, skipArgs?: SkipArgs, isAsync?: boolean, phase?: MacroPhase): void {
     this.macro.define(name, fn, tags, skipArgs, isAsync, phase);
   }
 
-  public defineS<Args extends unknown[]>(name: string, fn: SimpleMacroFunction<Args>, tags?: MacroTags, skipArgs?: SkipArgs, maintainContext = false, phase: MacroPhase = 'sugarcube'): void {
+  public defineS<Args extends unknown[]>(name: string, fn: SimpleMacroFunction<Args>, tags?: MacroTags, skipArgs?: SkipArgs, maintainContext?: boolean, phase?: MacroPhase): void {
     this.macro.defineS(name, fn, tags, skipArgs, maintainContext, phase);
   }
 

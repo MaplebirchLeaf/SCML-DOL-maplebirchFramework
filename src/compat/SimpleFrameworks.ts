@@ -56,7 +56,7 @@ class SimpleFrameworks {
     private _cond: TimeEventHandler = () => true;
     private _action: TimeEventHandler = () => {};
     private options: CompatTimeEventOptions = { exact: true };
-    private registered = false;
+    private active = false;
 
     public constructor(
       private readonly type: TimeEventType,
@@ -71,7 +71,7 @@ class SimpleFrameworks {
 
     public Action(handler: TimeEventHandler): this {
       this._action = handler;
-      this.register();
+      this.refresh(true);
       return this;
     }
 
@@ -87,22 +87,15 @@ class SimpleFrameworks {
       return this;
     }
 
-    private refresh(): void {
-      if (!this.registered) return;
-
-      maplebirch.dynamic.delTimeEvent(this.type, this.eventId);
-      this.registered = false;
-      this.register();
-    }
-
-    private register(): void {
-      const success = maplebirch.dynamic.regTimeEvent(this.type, this.eventId, {
+    private refresh(start = false): void {
+      if (!this.active && !start) return;
+      const { Time } = maplebirch.dynamic;
+      if (this.active) Time.remove(this.type, this.eventId);
+      this.active = Time.add(this.type, this.eventId, {
         ...this.options,
         cond: (timeData: any) => !!this._cond(SimpleFrameworks.compatTimeData(timeData)),
         action: (timeData: any) => this._action(SimpleFrameworks.compatTimeData(timeData))
       });
-
-      this.registered = !!success;
     }
   };
 }

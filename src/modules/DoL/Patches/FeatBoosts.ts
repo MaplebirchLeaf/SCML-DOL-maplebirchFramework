@@ -2,7 +2,7 @@ import maplebirch from '../../../core';
 import type ToolCollection from '../../ToolCollection';
 import dol from '../../../host/DoL';
 import { clone } from '../../../utils/object';
-import { isKey, isKeyList, isRecord } from './config';
+import { isKey, isKeyList, isRecord } from '../../../utils/config';
 
 type FeatBoostText = string | (() => string);
 type FeatBoostField = 'name' | 'missing' | 'text' | 'upgrade';
@@ -97,23 +97,8 @@ class FeatBoosts {
 
   public static install(tool: ToolCollection): void {
     // 原版先创建加成目录，开局结算后会清除购买明细。
-    tool.wrap(
-      'setupFeatBoosts',
-      next => {
-        const result = next();
-        FeatBoosts.setup();
-        return result;
-      },
-      'storyinit'
-    );
-    tool.wrap(
-      'applyFeatBoosts',
-      next => {
-        FeatBoosts.apply();
-        return next();
-      },
-      'storyinit'
-    );
+    tool.macro.after('setupFeatBoosts', FeatBoosts.setup, 'storyinit');
+    tool.macro.before('applyFeatBoosts', FeatBoosts.apply, 'storyinit');
   }
 }
 

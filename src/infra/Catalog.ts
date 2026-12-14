@@ -42,4 +42,33 @@ export class Catalog<Key, Value> extends Diagnostics {
   }
 }
 
+export class OrderedCatalog<T> extends Catalog<string, T> {
+  private snapshot: readonly { name: string; value: T; order: number }[] = [];
+
+  public constructor(modloader?: ModLoader) {
+    super(modloader);
+  }
+
+  public get ordered() {
+    return this.snapshot;
+  }
+
+  public override add(name: string, value: T, order = 0): boolean {
+    if (!super.add(name, value)) return false;
+    this.snapshot = [...this.snapshot, { name, value, order }].sort((a, b) => a.order - b.order);
+    return true;
+  }
+
+  public override remove(name: string): boolean {
+    if (!super.remove(name)) return false;
+    this.snapshot = this.snapshot.filter(entry => entry.name !== name);
+    return true;
+  }
+
+  public override clear(): void {
+    super.clear();
+    this.snapshot = [];
+  }
+}
+
 export default Catalog;

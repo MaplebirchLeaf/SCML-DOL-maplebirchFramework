@@ -1,22 +1,7 @@
 // .src/modules/TimeStateWeather/DateTime.ts
 
 import { TimeConstants } from '../../constants';
-import maplebirch from '../../core';
 import dol from '../../host/DoL';
-
-export function patchTimeConstantsAsset(content: string): string {
-  if (content.includes(`timeStamp: ${TimeConstants.MIN_DATE.timeStamp}`)) return content;
-  return maplebirch.host.modLoader.replace(
-    content,
-    [[/(const\s+MIN_DATE\s*=\s*Object\.freeze\(\{\s*)timeStamp:\s*0,(\s*)year:\s*1,/, `$1timeStamp: ${TimeConstants.MIN_DATE.timeStamp},$2year: ${TimeConstants.MIN_DATE.year},`]],
-    'TimeConstants minimum date'
-  );
-}
-
-export function patchDateTimeAsset(content: string): string {
-  if (content.includes('maplebirch.dynamic.Time.patchDateTime(DateTime)')) return content;
-  return maplebirch.host.modLoader.replace(content, [[/(\r?\n?window\.DateTime\s*=\s*DateTime\s*;)/, `\nDateTime = maplebirch.dynamic.Time.patchDateTime(DateTime);$1`]], 'DateTime asset patch');
-}
 
 function patchDateTime(BaseDateTime: DateTimeConstructor): DateTimeConstructor {
   const constants = window.TimeConstants ?? TimeConstants;

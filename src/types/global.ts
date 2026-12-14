@@ -6,12 +6,15 @@ import { Gui } from '@scml/types/Mod_LoaderGui/Gui';
 import { ModUtils } from '@scml/types/sugarcube-2-ModLoader/Utils';
 import { _languageSwitch } from '../macros';
 import ImageLoader from '../modules/DoL/ImageLoader';
-import type { ActionType, ActionValue } from '../modules/CombatAddon/CombatAction';
-import type { NPCChildRecord, NPCPregnancyOrifice, NPCPregnancyRecord, NPCPregnancySpecies, NPCTryConceiveOptions } from '../modules/NamedNPCAddon/NPCPregnancy';
+import type { ActionType, ActionValue } from '../modules/Combat/Actions';
 import type { TimeConstants as FrameworkTimeConstants } from '../constants';
-import type { DolStateMoment, TwineSugarCube } from './twine-sugarcube';
+import type { ChildRecord, DolStateMoment, PregnancyOrifice, PregnancyRecord, TwineSugarCube } from './twine-sugarcube';
+
+import type { CoreModules } from '../modules/DoL';
 
 declare global {
+  interface MaplebirchExtensions extends CoreModules {}
+
   interface DoLSaveDetails {
     date?: number;
     title?: string;
@@ -121,37 +124,73 @@ declare global {
   const Renderer: { CanvasModels: { main: any }; [key: string]: any };
   const ZIndices: { [key: string]: number };
   function wikifier(widget: string, ...args: any): DocumentFragment;
+  function storeNPC(slot: number, name: string): string | null;
+  function childBaseSpecies(donorSpecies: string): ChildRecord['species'];
+  function playerSpeciesPregnancyEnabled(species: string): boolean;
+  function offspringSpecies(donorSpecies: string, carrierSpecies: string): string | null;
+  function createPregnancy(
+    carrier: string,
+    carrierSpecies: string,
+    donor: string,
+    donorSpecies: string,
+    possibleDonors: { name: string; species: string }[],
+    conceivedDate: number,
+    orifice: PregnancyOrifice,
+    conceivedLocation: string,
+    litterSize?: number
+  ): number;
   function playerNormalPregnancyType(): string;
-  function getActivePregnancies(carrier: string): NPCPregnancyRecord[];
-  function getChildrenOf(pregnancyId: number): NPCChildRecord[];
-  function pregnancyProgress(record: NPCPregnancyRecord): number;
-  function getDueDate(record: NPCPregnancyRecord): number;
+  function playerPregnancyPossibleWith(npc: string | { fullDescription: string }): boolean;
+  function NPCPregnancyPossibleWithPlayer(npc: string | { fullDescription: string }): boolean;
+  function getPlayerPregnancy(): PregnancyRecord | undefined;
+  function getActivePregnancies(carrier: string): PregnancyRecord[];
+  function getChildrenOf(pregnancyId: number): ChildRecord[];
+  function pregnancyProgress(record: PregnancyRecord): number;
+  function getDueDate(record: PregnancyRecord): number;
   function npcMenstrualFertility(npcName: string): number;
+  function playerBellySize(pregnancyOnly?: boolean): number;
   function npcBellySize(npcName: string): number;
-  function pregnancyDaysEta(record: NPCPregnancyRecord): number;
+  function pregnancyDaysEta(record: PregnancyRecord): number;
   function pregnancyDaysEta(record: null | undefined): null;
   function getChildDays(childId: number): number;
   function setKnowsPregnancy(pregnancyId: number, who: string): void;
   function setKnowsDonor(pregnancyId: number, who: string): void;
   function npcPregnancyRoll(
     carrier: string,
-    carrierSpecies: NPCPregnancySpecies,
+    carrierSpecies: string,
     donor: string,
-    donorSpecies: NPCPregnancySpecies,
-    orifice: NPCPregnancyOrifice,
-    depth?: NPCTryConceiveOptions['depth'],
+    donorSpecies: string,
+    orifice: PregnancyOrifice,
+    depth?: 'outside' | 'imminent' | 'deep',
     location?: string,
     donorFertility?: number,
-    slot?: number | null
+    slot?: number | null,
+    forced?: boolean
   ): number | null;
   function hasSexStat(input: string, required: number, modifiers?: boolean): boolean;
+  function getClothingTraitOptions(traits: string[]): { value: string; label: string }[];
   function clothesIndex(slot: string, itemToIndex: object): number;
   function integrityKeyword(worn: object, slot: string): string;
   function between(value: number, min: number, max: number): boolean;
+  function initCNPC(): void;
+  interface NPCMemory {
+    add(key: string): void;
+    has(key: string): boolean;
+    hasAny?(...keys: string[]): boolean;
+    hasAll?(...keys: string[]): boolean;
+    delete(key: string): void;
+  }
+  const Memories: Record<string, NPCMemory>;
+  function isLoveInterest(name: string): boolean;
+  function isPossibleLoveInterestVirginity(taker: unknown): boolean;
   let isPossibleLoveInterest: (name: string) => boolean;
   let combatListColor: (name: any, value: any, type?: any) => any;
   const combatActionColours: CombatActionColours;
+  function getRobinLocation(): string | undefined;
+  function getKylarLocation(): { area: string; state: string };
+  function getBaileyLocation(): string;
   function gwylanSchedule(): string;
+  function sydneySchedule(): void;
   interface CombatActionColours {
     [category: string]: { [attitude: string]: string[] };
   }
