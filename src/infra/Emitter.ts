@@ -2,13 +2,10 @@ import type { Passage } from '@scml/types/sugarcube-2-ModLoader/SugarCube2';
 import type { LanguageCode } from '../constants';
 import type { Save } from '../host/SugarCube';
 import type { AudioEventData } from '../modules/Audio';
-import type { MemoryKey, MemoryEntry } from '../modules/NPC/Memory';
-import type { TimeData } from '../modules/TimeStateWeather/TimeEvents';
-import type { VariableSource } from '../modules/Variables';
 import type AddonPlugin from '../services/AddonPlugin';
 import Diagnostics from './Diagnostics';
 
-export interface EventMap {
+export interface EventMap extends MaplebirchEvents {
   ':indexedDB': [];
   ':idbReady': [];
   ':addon:early': [addon: AddonPlugin];
@@ -29,15 +26,7 @@ export interface EventMap {
   ':passageend': [passage: Passage, content: HTMLDivElement];
   ':onSave': [save: Save];
   ':onLoad': [save: Save];
-  ':variable': [source: VariableSource];
   ':language': [language: LanguageCode];
-  ':options': [action: 'reset' | 'restore'];
-  ':npcInit': [name: string];
-  ':npcInject': [name: string, index: number];
-  ':npcMemory': [name: string, key: MemoryKey, entry: MemoryEntry];
-  ':timeChange': [data: TimeData];
-  ':modifyWeather': [];
-  ':onWeather': [change?: { previousWeatherIndex?: number; incomingWeatherIndex?: number }];
   ':audio': [data: AudioEventData];
 }
 
@@ -53,7 +42,7 @@ class EventChannel {
 
 export class Emitter extends Diagnostics {
   private static readonly replay = new Set<string>([':indexedDB', ':idbReady', ':modLoaderEnd', ':sugarcube', ':storyinit', ':storyready', ':language'] satisfies (keyof EventMap)[]);
-  private static readonly sync = new Set<string>([':sugarcube', ':storyinit', ':onSave', ':onLoad', ':variable', ':npcInit', ':npcInject', ':modifyWeather', ':options'] satisfies (keyof EventMap)[]);
+  public readonly sync = new Set<string>([':sugarcube', ':storyinit', ':onSave', ':onLoad'] satisfies (keyof EventMap)[]);
   private readonly events = new Map<string, EventChannel>();
 
   public on<Name extends string, Args extends unknown[]>(name: Name, callback: EventCallback<EventArgs<Name, Args>>, description = ''): boolean {
@@ -134,7 +123,7 @@ export class Emitter extends Diagnostics {
       const result = fn(...args) as PromiseLike<unknown> | undefined;
       if (typeof result?.then !== 'function') return;
       const pending = Promise.resolve(result).catch(error => this.failure(name, error));
-      if (!Emitter.sync.has(name)) return pending;
+      if (!this.sync.has(name)) return pending;
       this.record(`${name} 事件回调必须同步执行`, 'ERROR', 'events');
     } catch (error) {
       this.failure(name, error);

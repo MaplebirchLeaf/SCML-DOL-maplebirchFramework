@@ -1,5 +1,5 @@
 import Diagnostics from '../../infra/Diagnostics';
-import { TimeConstants } from '../../constants';
+import { TimeConstants } from '../TimeStateWeather/DateTime';
 import type { MaplebirchCore } from '../../core';
 
 type TimeTravelField = 'year' | 'month' | 'day' | 'hour' | 'minute';

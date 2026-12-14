@@ -36,7 +36,6 @@ export async function generateTypesPackage(rootDir: string = defaultRootDir): Pr
   typesPackage.version = version;
   await Promise.all([
     writeFile(distTypes, declarations),
-    copyFile(path.join(templateDir, 'package.d.ts'), path.join(distDir, 'package.d.ts')),
     copyFile(path.join(templateDir, 'README.md'), path.join(distDir, 'README.md')),
     copyFile(path.join(rootDir, 'LICENSE'), path.join(distDir, 'LICENSE')),
     copyFile(path.join(rootDir, 'LICENSE-CC-BY-NC-SA-4.0'), path.join(distDir, 'LICENSE-CC-BY-NC-SA-4.0')),

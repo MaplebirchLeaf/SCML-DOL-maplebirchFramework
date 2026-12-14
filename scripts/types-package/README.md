@@ -39,6 +39,20 @@ one source file is sufficient:
 import type {} from '@scml-dol-maplebirch/types';
 ```
 
+## Choosing an entry point
+
+Use the package root for DoL. It includes the game modules, story bindings and typed events such as `:npcMemory`.
+
+For a different SugarCube story that uses the shared framework, import the core declarations with a package-aware module resolver such as `bundler`.
+
+```ts
+import type { EventMap } from '@scml-dol-maplebirch/types/core';
+
+type PassageStart = EventMap[':passagestart'];
+```
+
+Load one entry per TypeScript project. If your `types` list already includes the DoL package root, remove it before using `/core` alone. TypeScript merges global declarations from every included entry. The core declarations describe the shared services and utilities. Each game supplies its own mounted modules, events and story bindings.
+
 ## Global API
 
 The package declares the global `maplebirch` instance and the framework's public utility globals:

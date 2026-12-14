@@ -4,7 +4,6 @@ import type { IDBPObjectStore } from 'idb';
 import type { ModSubUiAngularJsModeExportInterface } from '@scml/types/Mod_SubUiAngularJs/ModSubUiAngularJsModeExportInterface';
 import type { ModSubUiAngularJsService } from '@scml/types/Mod_LoaderGui/ModSubUiAngularJsService';
 import type ModLoader from '../host/ModLoader';
-import dol from '../host/DoL';
 import type Emitter from '../infra/Emitter';
 import Gui from '@/twee/Gui.twee?raw';
 import RepairGui from '@/twee/RepairGui.twee?raw';
@@ -121,6 +120,7 @@ interface ScriptSource {
 }
 
 export class GUIControl {
+  public gameVersion?: () => string;
   public enabledModules: ModuleInfo[] = [];
   public disabledModules: ModuleInfo[] = [];
   public enabledScripts: string[] = [];
@@ -326,7 +326,7 @@ export class GUIControl {
     const names: string[] = modUtils.getModListNameNoAlias();
     return JSON.stringify(
       {
-        game: dol.gameVersion || modUtils.getMod('GameVersion')?.version,
+        game: this.gameVersion?.() || modUtils.getMod('GameVersion')?.version,
         modLoader: modUtils.version,
         language: this.translator.language,
         passage: typeof State !== 'undefined' ? State.passage : undefined,

@@ -1,11 +1,10 @@
 // ./src/modules/TimeStateWeather/TimeEvents.ts
 
-import { TimeConstants } from '../../constants';
 import Diagnostics from '../../infra/Diagnostics';
 import type DoLDynamic from '../DoL/Dynamic';
 import { OrderedCatalog } from '../../infra/Catalog';
 import Event, { type EventOptions } from '../Event';
-import patchDateTime from './DateTime';
+import patchDateTime, { TimeConstants } from './DateTime';
 import dol from '../../host/DoL';
 
 const eventTypes = ['onSec', 'onMin', 'onHour', 'onDay', 'onWeek', 'onMonth', 'onYear', 'onBefore', 'onThread', 'onAfter', 'onTimeTravel'] as const;

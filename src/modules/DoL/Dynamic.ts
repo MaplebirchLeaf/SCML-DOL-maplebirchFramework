@@ -3,6 +3,9 @@ import type { StateManager } from '../State';
 import type { TimeManager } from '../TimeStateWeather/TimeEvents';
 import type { WeatherManager } from '../TimeStateWeather/WeatherEvents';
 
+export type { TimeData, TimeEventType, TimeEventOptions, TimeTravelOptions } from '../TimeStateWeather/TimeEvents';
+export type { WeatherEventOptions, WeatherTypeConfig, WeatherException } from '../TimeStateWeather/WeatherEvents';
+
 type DynamicTask = (...args: any[]) => any;
 
 class DoLDynamic extends BaseDynamic {

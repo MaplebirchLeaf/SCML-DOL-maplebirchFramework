@@ -2,8 +2,34 @@
 
 import Diagnostics from '../infra/Diagnostics';
 import type SugarCube from '../host/SugarCube';
-import type { DolStateMoment } from '../types/twine-sugarcube';
+import type { StateMoment } from '../types/twine-sugarcube';
 import { clone } from '../utils/object';
+
+export interface SaveDetails {
+  date?: number;
+  title?: string;
+  idx?: unknown;
+  metadata?: { saveName?: string; [key: string]: unknown };
+  [key: string]: unknown;
+}
+
+export interface SaveState {
+  history?: StateMoment[];
+  delta?: unknown;
+  [key: string]: unknown;
+}
+
+export interface SaveDatabase {
+  getItem(slot: number): Promise<{ data?: SaveState } | null | undefined>;
+  getSaveDetails(): Promise<Array<{ slot: number; data?: SaveDetails }> | null | undefined>;
+  setItem(slot: number, save: SaveState, details?: SaveDetails): Promise<boolean | void>;
+}
+
+export interface SaveCompression {
+  isCompressionEnabled?(): boolean;
+  disableCompression?(): void;
+  enableCompression?(): void;
+}
 
 type CloudSaveSlot = number;
 
@@ -17,8 +43,8 @@ interface CloudSaveConfig {
 
 interface CloudSaveRecord {
   slot: CloudSaveSlot;
-  details: DoLSaveDetails | null;
-  save: DoLSaveState;
+  details: SaveDetails | null;
+  save: SaveState;
   exportedAt: number;
   gameId?: string;
 }
@@ -32,7 +58,7 @@ interface CloudSaveCodeRecord {
 interface CloudSaveRemoteItem {
   slot: CloudSaveSlot;
   updatedAt: number;
-  details?: DoLSaveDetails | null;
+  details?: SaveDetails | null;
   payload?: CloudSaveRecord;
 }
 
@@ -51,6 +77,8 @@ interface CloudSaveTools {
 export class CloudSave {
   private static readonly PANEL_STORAGE_KEY = 'maplebirch.cloudSave.panel';
   private static readonly REQUEST_TIMEOUT = 15_000;
+  public database?: () => SaveDatabase | undefined;
+  public compression?: () => SaveCompression | undefined;
   private config: CloudSaveConfig | null = null;
   private mountFrame: number | null = null;
   private busy = false;
@@ -76,7 +104,7 @@ export class CloudSave {
     await this.listRemote();
   }
 
-  /** 从 DoL 原生 IndexedDB 读取本地存档。 */
+  /** 从游戏的存档库 读取本地存档。 */
   public async exportSlot(slot: CloudSaveSlot): Promise<CloudSaveRecord> {
     this.validateSlot(slot);
     const [item, details] = await Promise.all([this.saveDB.getItem(slot), this.saveDB.getSaveDetails()]);
@@ -90,7 +118,7 @@ export class CloudSave {
     };
   }
 
-  /** 将云端存档写回 DoL 原生 IndexedDB。 */
+  /** 将云端存档写回游戏的存档库。 */
   public async importSlot(record: CloudSaveRecord, targetSlot: CloudSaveSlot = record.slot): Promise<boolean> {
     this.validateRecord(record);
     this.validateSlot(targetSlot);
@@ -162,13 +190,13 @@ export class CloudSave {
   public exportCode(): string {
     const save = this.sugarcube.runtime?.Save;
     if (typeof save?.serialize !== 'function') throw new Error('SugarCube.Save.serialize is not available.');
-    const dolSave = window.DoLSave;
-    const compressed = dolSave?.isCompressionEnabled?.() === true;
-    if (compressed) dolSave.disableCompression?.();
+    const compression = this.compression?.();
+    const compressed = compression?.isCompressionEnabled?.() === true;
+    if (compressed) compression.disableCompression?.();
     try {
       return save.serialize();
     } finally {
-      if (compressed) dolSave.enableCompression?.();
+      if (compressed) compression.enableCompression?.();
     }
   }
 
@@ -550,7 +578,7 @@ export class CloudSave {
   }
 
   /** SugarCube delta 存档还原为完整 history。 */
-  private normalizeSave(save: DoLSaveState): DoLSaveState & { history: DolStateMoment[] } {
+  private normalizeSave(save: SaveState): SaveState & { history: StateMoment[] } {
     const state = clone(save);
     if (!state.history && state.delta) {
       const decode = this.sugarcube.runtime?.State?.deltaDecode;
@@ -626,7 +654,7 @@ export class CloudSave {
       if (!Array.isArray(detailsList)) return;
 
       const selected = select.querySelector('optgroup') ? select.value : '';
-      const existingSlots = new Map<number, DoLSaveDetails>();
+      const existingSlots = new Map<number, SaveDetails>();
       let latestSlot: number | null = null;
       let latestDate = 0;
 
@@ -720,9 +748,9 @@ export class CloudSave {
     status.classList.add('visible');
   }
 
-  private get saveDB(): DoLSaveDatabase {
-    const db = window.idb;
-    if (!db || typeof db.getItem !== 'function' || typeof db.getSaveDetails !== 'function' || typeof db.setItem !== 'function') throw new Error('DoL IndexedDB is not available.');
+  private get saveDB(): SaveDatabase {
+    const db = this.database?.();
+    if (!db || typeof db.getItem !== 'function' || typeof db.getSaveDetails !== 'function' || typeof db.setItem !== 'function') throw new Error('Save database is not available.');
     return db;
   }
 

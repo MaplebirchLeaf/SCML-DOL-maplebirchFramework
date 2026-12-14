@@ -6,6 +6,9 @@ import Canvas from './CharacterAddon/Canvas';
 import Pet from './CharacterAddon/Pet';
 import Transformation from './CharacterAddon/Transformation';
 
+export type { OutfitConfig } from './CharacterAddon/Clothes';
+export type { SlotConfig } from './CharacterAddon/Clothes/Slots';
+
 export type ProcessType = 'before' | 'pre' | 'post';
 export type ModelTarget<TModel = CanvasModel | CanvasModelOptions> = string | string[] | ((modelName: string, model?: TModel) => boolean);
 export type ProcessHandler = (options: any, model?: CanvasModel) => void;

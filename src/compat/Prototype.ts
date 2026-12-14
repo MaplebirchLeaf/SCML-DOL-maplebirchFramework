@@ -1,55 +1,8 @@
 // ./src/compat/Prototype.ts
 
-import { merge, append, cover, mergeFn, appendFn, coverFn } from '../utils/object';
-
-import type { MergeFilterFn } from '../utils/object';
-
-import { contains, randomNumber, randomPick, clamp } from '../utils/array';
-
-import type { ContainsMode, ContainsOptions } from '../utils/array';
-
-import { convert } from '../utils/string';
-
-import type { ConvertMode } from '../utils/string';
-
-declare global {
-  interface ObjectConstructor {
-    merge<T extends object = Record<string, unknown>>(...sources: unknown[]): T;
-    append<T extends object = Record<string, unknown>>(...sources: unknown[]): T;
-    cover<T extends object = Record<string, unknown>>(...sources: unknown[]): T;
-    mergefn<T extends object = Record<string, unknown>>(filterFn: MergeFilterFn | null, ...sources: unknown[]): T;
-    appendfn<T extends object = Record<string, unknown>>(filterFn: MergeFilterFn | null, ...sources: unknown[]): T;
-    coverfn<T extends object = Record<string, unknown>>(filterFn: MergeFilterFn | null, ...sources: unknown[]): T;
-  }
-
-  interface Array<T> {
-    contains(value: unknown, mode?: ContainsMode, options?: ContainsOptions): boolean;
-    either(weights?: number[], allowNull?: boolean): T | null | undefined;
-  }
-
-  interface ArrayConstructor {
-    merge<T>(...sources: readonly T[][]): T[];
-    append<T>(...sources: readonly T[][]): T[];
-    cover<T>(...sources: readonly T[][]): T[];
-  }
-
-  interface ReadonlyArray<T> {
-    contains(value: unknown, mode?: ContainsMode, options?: ContainsOptions): boolean;
-    either(weights?: number[], allowNull?: boolean): T | null | undefined;
-  }
-
-  interface String {
-    contains(value: string, options?: { case?: boolean }): boolean;
-    convert(mode?: ConvertMode, options?: { delimiter?: string; acronym?: boolean }): string;
-  }
-
-  interface Math {
-    random(): number;
-    random(max: number): number;
-    random(min: number, max: number, float?: boolean): number;
-    clamp(value: unknown, min: number, max: number, fallback?: number): number;
-  }
-}
+import { merge, append, cover, mergeFn, appendFn, coverFn, type MergeFilterFn } from '../utils/object';
+import { contains, randomNumber, randomPick, clamp, type ContainsMode, type ContainsOptions } from '../utils/array';
+import { convert, type ConvertMode } from '../utils/string';
 
 function definePrototype<T extends object>(target: T, name: string, value: (...args: never[]) => unknown, override = false): void {
   if (!override && Object.prototype.hasOwnProperty.call(target, name)) {

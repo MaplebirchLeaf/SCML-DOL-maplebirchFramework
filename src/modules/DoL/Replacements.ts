@@ -5,6 +5,16 @@ import Options from '@/twee/Options.twee?raw';
 import Cheats from '@/twee/Cheats.twee?raw';
 import CloudSave from '@/twee/CloudSave.twee?raw';
 
+// prettier-ignore
+export const zones = [
+  'Information', 'Options', 'Cheats', 'Statistics', 'CloudSave',
+  'Journal', 'CaptionDescription', 'StatusBar', 'MenuBig', 'MenuSmall',
+  'CaptionAfterDescription', 'HintMobile', 'MobileStats', 'CharaDescription', 'DegreesBonusDisplay',
+  'DegreesBox', 'SkillsBonusDisplay', 'SkillsBox', 'SubjectBoxBonusDisplay', 'SchoolSubjectsBox',
+  'SchoolMarksText', 'WeaponBox', 'ReputationModify', 'Reputation', 'FameModify',
+  'Fame', 'StatusSocial', 'NPCinit', 'NPCinject',
+] as const;
+
 const specialWidget = widgets(CloudSave, TransformationMirror, NPCHairStyleOptions);
 
 // prettier-ignore

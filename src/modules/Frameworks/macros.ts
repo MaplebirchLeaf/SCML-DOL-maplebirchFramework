@@ -2,9 +2,24 @@ import Diagnostics from '../../infra/Diagnostics';
 import type { MaplebirchCore } from '../../core';
 import type { EventMap } from '../../infra/Emitter';
 import type { ScopedLog } from '../../infra/Diagnostics';
-import type { MacroContext } from '../../macros';
 import type ToolCollection from '../ToolCollection';
 import type { MacroDefinition, MacroContext as NativeMacroContext } from 'twine-sugarcube';
+
+export type MacroArgs = unknown[] & { full?: string; raw?: string };
+
+export interface MacroPayload {
+  name: string;
+  args: MacroArgs;
+  contents?: string;
+}
+
+export interface MacroContext extends Omit<NativeMacroContext, 'args' | 'createShadowWrapper' | 'error' | 'payload'> {
+  args: MacroArgs;
+  payload?: MacroPayload[] | null;
+  error(msg: string): void;
+  createShadowWrapper(callback: (...args: never[]) => unknown, doneCallback?: (...args: never[]) => unknown, startCallback?: (...args: never[]) => unknown): (...args: unknown[]) => void;
+  passageObj?: { title: string };
+}
 
 export type MacroFunction<Args extends unknown[] = unknown[]> = (this: MacroContext, ...args: Args) => unknown;
 export type SimpleMacroFunction<Args extends unknown[]> = (this: MacroContext | null, ...args: Args) => unknown;

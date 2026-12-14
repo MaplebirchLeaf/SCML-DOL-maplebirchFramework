@@ -22,10 +22,13 @@
     "LICENSE-CC-BY-NC-SA-4.0"
   ],
   "sideEffects": false,
-  "types": "package.d.ts",
+  "types": "index.d.ts",
   "exports": {
     ".": {
-      "types": "./package.d.ts"
+      "types": "./index.d.ts"
+    },
+    "./core": {
+      "types": "./main.d.ts"
     }
   },
   "publishConfig": {

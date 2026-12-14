@@ -43,48 +43,11 @@ export class ZonesManager {
   private readonly functionNames = new WeakMap<ZoneFunction, string>();
   private nextFunction = 0;
 
-  public constructor(core: MaplebirchCore) {
+  public constructor(core: MaplebirchCore, zones: readonly string[] = []) {
     this.log = core.infra.diagnostics.scoped('zone');
     this.core = core;
-    // prettier-ignore
-    this.data = {
-      Init                   : [],
-      State                  : [],
-      Header                 : [],
-      Footer                 : [],
-      Information            : [],
-      Options                : [],
-      Cheats                 : [],
-      Statistics             : [],
-      CloudSave              : [],
-      Journal                : [],
-      BeforeLinkZone         : [],
-      AfterLinkZone          : [],
-      CustomLinkZone         : [],
-      CaptionDescription     : [],
-      StatusBar              : [],
-      MenuBig                : [],
-      MenuSmall              : [],
-      CaptionAfterDescription: [],
-      HintMobile             : [],
-      MobileStats            : [],
-      CharaDescription       : [],
-      DegreesBonusDisplay    : [],
-      DegreesBox             : [],
-      SkillsBonusDisplay     : [],
-      SkillsBox              : [],
-      SubjectBoxBonusDisplay : [],
-      SchoolSubjectsBox      : [],
-      SchoolMarksText        : [],
-      WeaponBox              : [],
-      ReputationModify       : [],
-      Reputation             : [],
-      FameModify             : [],
-      Fame                   : [],
-      StatusSocial           : [],
-      NPCinit                : [],
-      NPCinject              : [],
-    };
+    const names = ['Init', 'State', 'Header', 'Footer', 'BeforeLinkZone', 'AfterLinkZone', 'CustomLinkZone', ...zones];
+    this.data = Object.fromEntries(names.map(name => [name, []]));
   }
 
   public inject(...databases: Partial<Pick<ZonesManager, 'specialWidget' | 'defaultData' | 'locationPassage' | 'widgetPassage'>>[]): void {

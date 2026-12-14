@@ -26,7 +26,7 @@ interface Utils {
 }
 
 class Migration {
-  public static readonly log: ScopedLog = (message, level = 'INFO', ...objects) => maplebirch.tool.log(message, level, ...objects);
+  public static readonly log: ScopedLog = maplebirch.infra.diagnostics.scoped('migration');
 
   public static create(): Migration {
     return new Migration();

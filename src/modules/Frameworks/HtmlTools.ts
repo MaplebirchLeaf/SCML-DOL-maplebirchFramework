@@ -1,8 +1,7 @@
 import Diagnostics from '../../infra/Diagnostics';
-import maplebirch, { type MaplebirchCore } from '../../core';
+import type { MaplebirchCore } from '../../core';
 import type { ScopedLog } from '../../infra/Diagnostics';
-import type { MacroFunction } from './macros';
-import type { MacroContext } from '../../macros';
+import type { MacroContext, MacroFunction } from './macros';
 
 export type HtmlRoot = Element | DocumentFragment;
 export interface TextContext {
@@ -94,8 +93,11 @@ class htmlTools {
   public readonly log: ScopedLog;
   private uid = 0;
   private readonly store = new Map<string, TextHandler[]>();
-  public constructor(readonly core: MaplebirchCore) {
-    this.log = maplebirch.infra.diagnostics.scoped('text');
+  public constructor(
+    readonly core: MaplebirchCore,
+    private readonly label: (source: string) => string
+  ) {
+    this.log = core.infra.diagnostics.scoped('text');
   }
 
   public get Wikifier(): MaplebirchCore['SugarCube']['Wikifier'] {
@@ -104,8 +106,8 @@ class htmlTools {
 
   public replaceText(oldText: string, newText: string, root: HtmlRoot | null = document.getElementById('passage-content')): number {
     if (!root) return 0;
-    const target = window.lanSwitch(oldText);
-    const replacement = window.lanSwitch(newText);
+    const target = this.label(oldText);
+    const replacement = this.label(newText);
     if (!target || !root.textContent?.includes(target)) return 0;
     const walker = root.ownerDocument.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     let count = 0;
@@ -123,7 +125,7 @@ class htmlTools {
   public renameLink(target: string | Element, label: string, root: HtmlRoot | null = document.getElementById('passage-content')): boolean {
     const link = this.findLink(target, root);
     if (!link) return false;
-    link.textContent = window.lanSwitch(label);
+    link.textContent = this.label(label);
     return true;
   }
 
@@ -132,7 +134,7 @@ class htmlTools {
     if (!link?.parentNode) return false;
     const container = link.ownerDocument.createElement('span');
     try {
-      new this.Wikifier(container, window.lanSwitch(source));
+      new this.Wikifier(container, this.label(source));
       if (container.querySelector('.error')) return false;
       link.replaceWith(container);
       return true;
@@ -144,7 +146,7 @@ class htmlTools {
 
   private findLink(target: string | Element, root: HtmlRoot | null): Element | undefined {
     if (typeof target !== 'string') return target;
-    const label = window.lanSwitch(target);
+    const label = this.label(target);
     if (!root || !label) return;
     const selector = '.macro-link, .link-internal';
     const links = [...(root instanceof Element && root.matches(selector) ? [root] : []), ...root.querySelectorAll(selector)];

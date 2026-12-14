@@ -6,13 +6,16 @@ import randSystem from './Frameworks/RandSystem';
 import defineMacros, { type MacroFunction, type SimpleMacroFunction, type MacroTags, type SkipArgs, type MacroPhase } from './Frameworks/macros';
 import htmlTools from './Frameworks/HtmlTools';
 import { ZonesManager, type InitFunction, type ZoneWidget } from './Frameworks/ZonesManager';
-import applyLinkZone from './Frameworks/ApplyLinkZone';
+import LinkZoneManager from './Frameworks/ApplyLinkZone';
 import Patch from './Frameworks/Patch';
 import Diagnostics from '../infra/Diagnostics';
 
-export type { MacroPhase };
+export type { MacroPhase, MacroFunction, ZoneWidget };
+export type { MacroContext, MacroWrapper } from './Frameworks/macros';
 
-type ToolConstructors = {
+export type ToolOptions = {
+  zones?: readonly string[];
+  label?: (en: string, cn?: string) => string;
   console?: new (manager: ToolCollection) => Console;
   macro?: new (manager: ToolCollection) => defineMacros;
 };
@@ -25,17 +28,20 @@ class ToolCollection {
   public readonly macro: defineMacros;
   public readonly text: htmlTools;
   public readonly zone: ZonesManager;
-  public readonly link: typeof applyLinkZone = Object.freeze(applyLinkZone);
+  public readonly link: typeof LinkZoneManager;
+  public readonly label: (en: string, cn?: string) => string;
   public readonly patch: Patch;
 
   public constructor(
     readonly core: MaplebirchCore,
-    constructors: ToolConstructors = {}
+    options: ToolOptions = {}
   ) {
-    this.console = Object.seal(new (constructors.console ?? Console)(this));
-    this.zone = Object.seal(new ZonesManager(core));
-    this.macro = Object.freeze(new (constructors.macro ?? defineMacros)(this)) as defineMacros;
-    this.text = Object.seal(new htmlTools(core));
+    this.label = options.label ?? ((en, cn) => (core.Language === 'CN' ? (cn ?? en) : en));
+    this.console = Object.seal(new (options.console ?? Console)(this));
+    this.zone = Object.seal(new ZonesManager(core, options.zones));
+    this.link = Object.freeze(LinkZoneManager.install(this));
+    this.macro = Object.freeze(new (options.macro ?? defineMacros)(this)) as defineMacros;
+    this.text = Object.seal(new htmlTools(core, this.label));
     this.patch = new Patch((name, error) => core.infra.diagnostics.record(`Patch ${name}: ${Diagnostics.message(error)}`, 'ERROR', 'patch', error));
   }
 

@@ -1,7 +1,7 @@
 // ./src/modules/NPC.ts
 
 import type { MaplebirchCore } from '../core';
-import type { ChildRecord } from '../types/twine-sugarcube';
+import type { ChildRecord } from '../types/DoL';
 import type { ScopedLog } from '../infra/Diagnostics';
 import type { Translation } from '../services/Translator';
 import type { BootTask } from '../services/AddonPlugin';
@@ -18,10 +18,11 @@ import NPCSidebar, { type NPCSidebarBootConfig } from './NPC/Sidebar';
 import NPCFluids from './NPC/Fluids';
 import NPCTransformation, { type NPCTransformationConfig } from './NPC/Transformation';
 
-export type { Profile };
+export type { Profile, NPCSidebarBootConfig, NPCTransformationConfig };
+export type { PregnancyRecord as NPCPregnancyRecord, ChildRecord as NPCChildRecord } from '../types/DoL';
 export type { MemoryEntry, MemoryKey, MemoryMap } from './NPC/Memory';
 export type { NPCPregnancyConfig } from './NPC/Roster';
-export type { ScheduleConfig, ScheduleEntry, ScheduleBuilder, EnhancedDate } from './NPC/Schedule';
+export type { ScheduleConfig, ScheduleEntry, ScheduleBuilder, ScheduleCondition, ScheduleTime, ScheduleLocation, DailyScheduleConfig, SpecialScheduleConfig, EnhancedDate } from './NPC/Schedule';
 export { NamedNPC, type NPCData, type NPCStatConfig };
 
 export type PronounCode = 'm' | 'f' | 'i' | 'n' | 't';

@@ -1,5 +1,11 @@
 import type { MaplebirchCore } from '../../core';
-import { TimeConstants } from '../../constants';
+import { TimeConstants } from '../TimeStateWeather/DateTime';
+import { Translations } from '../../constants';
+import characterCN from '@/assets/translations/CN/Character.yaml?raw';
+import traitsCN from '@/assets/translations/CN/Traits.yaml?raw';
+import characterEN from '@/assets/translations/EN/Character.yaml?raw';
+import traitsEN from '@/assets/translations/EN/Traits.yaml?raw';
+import dol from '../../host/DoL';
 import ImageLoader from './ImageLoader';
 
 export default class DoLIntegration {
@@ -7,6 +13,12 @@ export default class DoLIntegration {
 
   public install(): void {
     Object.defineProperty(window, 'loadImage', { value: ImageLoader.load, enumerable: true, writable: false, configurable: false });
+    const { gui, cloudSave } = this.core.services;
+    gui.gameVersion = () => dol.gameVersion;
+    cloudSave.database = () => window.idb;
+    cloudSave.compression = () => window.DoLSave;
+    Translations.CN.push(characterCN, traitsCN);
+    Translations.EN.push(characterEN, traitsEN);
     const addon = this.core.services.addonPlugin;
     const { events } = this.core.infra;
     addon.bindings.push(

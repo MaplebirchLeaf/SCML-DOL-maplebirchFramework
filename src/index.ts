@@ -1,20 +1,3 @@
-import './modules/DoL';
-import './compat/SimpleFrameworks';
-import './compat/Prototype';
-import './types/global';
-
 export { default } from './main';
 export * from './main';
-export { default as dol, DoL, type DoLHost, type DoLGlobalScope } from './host/DoL';
-export type { CoreModules } from './modules/DoL';
-export type { OutfitConfig } from './modules/CharacterAddon/Clothes';
-export type { SlotConfig } from './modules/CharacterAddon/Clothes/Slots';
-export type { Profile, PronounCode, NPCData, NPCConfig, NPCStatConfig, NPCTypeConfig, NPCBase, MemoryEntry, MemoryKey, MemoryMap } from './modules/NPC';
-export type { NPCPregnancyConfig, ScheduleConfig, ScheduleEntry, ScheduleBuilder, EnhancedDate } from './modules/NPC';
-export type { Player, PregnancySpecies, PregnancyOrifice, PregnancyRecord, ChildRecord, PregnancyRecord as NPCPregnancyRecord, ChildRecord as NPCChildRecord } from './types/twine-sugarcube';
-export { default as DoLDynamic } from './modules/DoL/Dynamic';
-export { default as DoLToolCollection } from './modules/DoL/ToolCollection';
-export { default as ImageLoader } from './modules/DoL/ImageLoader';
-export { default as DoLP } from './compat/DoLP';
-export { default as DoLX } from './compat/DoLX';
-export { default as NewWorld } from './compat/NewWorld';
+export * from './modules/DoL';

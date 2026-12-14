@@ -41,10 +41,6 @@ renderer.heading = function (token: marked.Tokens.Heading) {
 };
 marked.setOptions({ renderer, gfm: true, breaks: true, pedantic: false });
 
-declare global {
-  interface MaplebirchExtensions {}
-}
-
 interface Extensions extends MaplebirchExtensions {}
 
 export interface Host {

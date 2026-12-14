@@ -28,6 +28,7 @@ export default defineConfig({
   },
   output: {
     target: 'web',
+    copy: [{ from: '**/global.d.ts', context: path.resolve(rootDir, 'src'), to: '[path][name][ext]' }],
     distPath: {
       root: 'dist',
       js: './'

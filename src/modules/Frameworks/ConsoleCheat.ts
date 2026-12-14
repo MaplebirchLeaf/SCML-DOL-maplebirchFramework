@@ -1,5 +1,5 @@
 import Diagnostics from '../../infra/Diagnostics';
-import maplebirch, { type MaplebirchCore } from '../../core';
+import type { MaplebirchCore } from '../../core';
 import type { ScopedLog } from '../../infra/Diagnostics';
 import type ToolCollection from '../ToolCollection';
 
@@ -39,15 +39,15 @@ class CheatConsole {
   private readonly twineOutputs = ['#twine-cheat-console-output', '#your-output-container'];
 
   public constructor(readonly manager: ToolCollection) {
-    this.log = maplebirch.infra.diagnostics.scoped('console');
+    this.log = manager.core.infra.diagnostics.scoped('console');
     this.core = manager.core;
   }
 
   public executeJS(code: string = ''): JSExecutionResult {
     $(this.jsStatus).empty().removeClass('success error visible');
     if (typeof code !== 'string' || code.trim() === '') {
-      const error = lanSwitch('Please enter valid JavaScript code.', '请输入有效的 JavaScript 代码。');
-      const message = lanSwitch('Execution failed: Please enter valid JavaScript code.', '执行失败：请输入有效的 JavaScript 代码。');
+      const error = this.manager.label('Please enter valid JavaScript code.', '请输入有效的 JavaScript 代码。');
+      const message = this.manager.label('Execution failed: Please enter valid JavaScript code.', '执行失败：请输入有效的 JavaScript 代码。');
       this.showStatus(this.jsStatus, message, false);
       return {
         success: false,
@@ -59,7 +59,7 @@ class CheatConsole {
       const result = this.runJavaScript(code);
       if (result instanceof Error) throw result;
       const hasReturn = /\breturn\b\s*[^;]*;?$|return;/.test(code);
-      const message = hasReturn ? lanSwitch('Execution successful → ', '执行成功 → ') + this.format(result) : lanSwitch('Code executed.', '代码已执行。');
+      const message = hasReturn ? this.manager.label('Execution successful → ', '执行成功 → ') + this.format(result) : this.manager.label('Code executed.', '代码已执行。');
       this.showStatus(this.jsStatus, message, true);
       return {
         success: true,
@@ -68,8 +68,8 @@ class CheatConsole {
         globals: this.globals
       };
     } catch (error) {
-      const errorText = Diagnostics.message(error) || lanSwitch('Unknown error', '未知错误');
-      const message = lanSwitch('Execution error → ', '执行错误 → ') + errorText;
+      const errorText = Diagnostics.message(error) || this.manager.label('Unknown error', '未知错误');
+      const message = this.manager.label('Execution error → ', '执行错误 → ') + errorText;
       this.showStatus(this.jsStatus, message, false);
       return {
         success: false,
@@ -82,8 +82,8 @@ class CheatConsole {
   public executeTwine(code: string = ''): TwineExecutionResult {
     $(this.twineStatus).empty().removeClass('success error visible');
     if (typeof code !== 'string' || code.trim() === '') {
-      const error = lanSwitch('Please enter valid Twine code.', '请输入有效的 Twine 代码。');
-      const message = lanSwitch('Execution failed: Please enter valid Twine code.', '执行失败：请输入有效的 Twine 代码。');
+      const error = this.manager.label('Please enter valid Twine code.', '请输入有效的 Twine 代码。');
+      const message = this.manager.label('Execution failed: Please enter valid Twine code.', '执行失败：请输入有效的 Twine 代码。');
       this.showStatus(this.twineStatus, message, false);
       return {
         success: false,
@@ -99,33 +99,33 @@ class CheatConsole {
         if (hasOutputMacro) {
           const target = this.linkTarget(code);
           if (target) {
-            this.showStatus(this.twineStatus, lanSwitch('Execution successful, redirecting...', '执行成功，即将跳转...'), true);
+            this.showStatus(this.twineStatus, this.manager.label('Execution successful, redirecting...', '执行成功，即将跳转...'), true);
             setTimeout(() => this.core.SugarCube.Engine.play(target), 300);
             return {
               success: true,
-              message: lanSwitch('Code executed successfully.', '代码执行成功。'),
+              message: this.manager.label('Code executed successfully.', '代码执行成功。'),
               hasNavigation: true
             };
           }
           const output = this.twineOutputs.map(selector => document.querySelector(selector)).find(Boolean);
           if (output) output.appendChild(fragment.cloneNode(true));
-          this.showStatus(this.twineStatus, lanSwitch('Execution successful', '执行成功'), true);
+          this.showStatus(this.twineStatus, this.manager.label('Execution successful', '执行成功'), true);
           return {
             success: true,
-            message: lanSwitch('Code executed successfully.', '代码执行成功。'),
+            message: this.manager.label('Code executed successfully.', '代码执行成功。'),
             hasNavigation: true,
             parsedContent: this.html(fragment)
           };
         }
-        this.showStatus(this.twineStatus, lanSwitch('Execution successful', '执行成功'), true);
+        this.showStatus(this.twineStatus, this.manager.label('Execution successful', '执行成功'), true);
         return {
           success: true,
-          message: lanSwitch('Code executed successfully.', '代码执行成功。'),
+          message: this.manager.label('Code executed successfully.', '代码执行成功。'),
           parsedContent: this.html(fragment)
         };
       } catch (error) {
-        const errorText = Diagnostics.message(error) || lanSwitch('Wikifier parsing error', 'Wikifier 解析错误');
-        const message = lanSwitch('Parsing error: ', '解析错误: ') + errorText;
+        const errorText = Diagnostics.message(error) || this.manager.label('Wikifier parsing error', 'Wikifier 解析错误');
+        const message = this.manager.label('Parsing error: ', '解析错误: ') + errorText;
         this.showStatus(this.twineStatus, message, false);
         this.log('Twine代码解析失败', 'ERROR', error);
         return {
@@ -135,8 +135,8 @@ class CheatConsole {
         };
       }
     } catch (error) {
-      const errorText = Diagnostics.message(error) || lanSwitch('Unknown error', '未知错误');
-      const message = lanSwitch('Execution error: ', '执行错误: ') + errorText;
+      const errorText = Diagnostics.message(error) || this.manager.label('Unknown error', '未知错误');
+      const message = this.manager.label('Execution error: ', '执行错误: ') + errorText;
       this.showStatus(this.twineStatus, message, false);
       return {
         success: false,
@@ -149,7 +149,7 @@ class CheatConsole {
   public execute(type: 'javascript' | 'twine', code?: string): ExecutionResult {
     if (type === 'javascript') return this.executeJS(code) as ExecutionResult;
     if (type === 'twine') return this.executeTwine(code) as ExecutionResult;
-    const message = lanSwitch('Unknown execution type: ', '未知执行类型: ') + type;
+    const message = this.manager.label('Unknown execution type: ', '未知执行类型: ') + type;
     this.log(`未知执行类型: ${type as any}`, 'ERROR');
     return {
       success: false,
@@ -173,7 +173,7 @@ class CheatConsole {
 
       set: (_target, key: string | symbol, value: any) => {
         if (typeof key === 'symbol') return false;
-        if (key === 'global') throw new Error(lanSwitch('Cannot override global', '不能覆盖 global'));
+        if (key === 'global') throw new Error(this.manager.label('Cannot override global', '不能覆盖 global'));
         if (key in window) {
           (window as any)[key] = value;
           return true;

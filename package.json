@@ -22,7 +22,7 @@
     "build:all": "bun run notices && bun run types && bun run package && bun run package:verify",
     "bump": "bumpp --no-push",
     "release": "bumpp --push --tag maplebirch-release-v%s",
-    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.worker.json",
+    "typecheck": "tsc --noEmit -p tsconfig.core.json && tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.worker.json",
     "verify": "bun run typecheck && bun run check && bun run notices:check",
     "check": "oxlint && oxfmt --check && bun run docs:check",
     "fix": "oxlint --fix && oxfmt",

@@ -1,4 +1,4 @@
-import maplebirch, { type MaplebirchCore } from '../../core';
+import type ToolCollection from '../ToolCollection';
 import type { ScopedLog } from '../../infra/Diagnostics';
 interface CustomZone {
   position: number;
@@ -22,7 +22,7 @@ const LINK_TAGS = 'a, .macro-link, .link-internal';
 const BLOCK_TAGS = ['DIV', 'P', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'UL', 'OL', 'LI', 'TABLE'];
 const BLOCK_DISPLAYS = ['block', 'flex', 'grid', 'table', 'table-row', 'table-cell'];
 
-class LinkZoneManager {
+export default class LinkZoneManager {
   declare public static readonly apply: (config?: Partial<LinkZoneConfig>) => boolean;
   declare public static readonly add: (config: LinkZoneConfig, customZones: CustomZone[]) => void;
   declare public static readonly defaultConfig: LinkZoneConfig;
@@ -197,85 +197,81 @@ class LinkZoneManager {
     const rect = element.getBoundingClientRect();
     return rect.width > 0 && rect.height > 0;
   }
+
+  public static install(tool: ToolCollection): typeof LinkZoneManager {
+    const { core } = tool;
+
+    const defaultConfig: LinkZoneConfig = {
+      containerId: 'passage-content',
+      linkSelector: '.macro-link',
+      beforeMacro: () => tool.zone.play('BeforeLinkZone'),
+      afterMacro: () => tool.zone.play('AfterLinkZone'),
+      customMacro: () => tool.zone.play('CustomLinkZone'),
+      zoneStyle: {
+        display: 'none',
+        verticalAlign: 'top'
+      },
+      onBeforeApply: null,
+      onAfterApply: null,
+      debug: false
+    };
+
+    function apply(userConfig: Partial<LinkZoneConfig> = {}): boolean {
+      const config = Object.merge<LinkZoneConfig>(defaultConfig, userConfig);
+      config.zoneStyle = Object.merge<Partial<CSSStyleDeclaration>>(defaultConfig.zoneStyle, userConfig.zoneStyle ?? {});
+      const customMacro = config.customMacro();
+      const customZones = Array.isArray(customMacro) ? customMacro : [];
+      config.onBeforeApply?.();
+      document.getElementById('beforeLinkZone')?.remove();
+      document.getElementById('afterLinkZone')?.remove();
+      document.querySelectorAll('[data-link-zone-position]').forEach(zone => zone.remove());
+      const manager = new LinkZoneManager(config.containerId, config.linkSelector, tool.log);
+      const result = manager.applyZones(config, customZones);
+      if (result) fillZones(config, customZones);
+      config.onAfterApply?.(result, config);
+      return result;
+    }
+
+    function fillZones(config: LinkZoneConfig, customZones: CustomZone[]): void {
+      fill(document.getElementById('beforeLinkZone'), config.beforeMacro(), config);
+      fill(document.getElementById('afterLinkZone'), config.afterMacro(), config);
+      for (const zone of customZones) fill(document.querySelector(`[data-link-zone-position='${zone.position}']`), zone.macro, config);
+    }
+
+    function fill(element: Element | null, macro: string, config: LinkZoneConfig): void {
+      if (!element) return;
+      const html = element as HTMLElement;
+      html.innerHTML = '';
+      if (!macro) {
+        html.style.display = 'none';
+        return;
+      }
+      const container = document.createElement('div');
+      const wiki = $(container).wiki;
+      if (typeof wiki === 'function') {
+        $(container).wiki(macro);
+      } else if (core.host.sugarcube.runtime?.Wikifier) {
+        new core.SugarCube.Wikifier(container, macro);
+      } else {
+        container.innerHTML = macro;
+      }
+      html.append(...Array.from(container.childNodes));
+      html.querySelectorAll('script').forEach(script => {
+        const replacement = document.createElement('script');
+        replacement.textContent = script.textContent;
+        script.replaceWith(replacement);
+      });
+      html.style.display = html.childElementCount > 0 || html.textContent?.trim() ? 'block' : 'none';
+      if (config.debug) tool.log('[link] 添加内容到区域', 'DEBUG', macro);
+    }
+
+    core.once(':storyready', () => apply({ debug: true }));
+    core.on(':passagedisplay', () => apply(), 'applylinkzone');
+
+    return class Links extends LinkZoneManager {
+      public static readonly apply = apply;
+      public static readonly add = fillZones;
+      public static readonly defaultConfig = defaultConfig;
+    };
+  }
 }
-
-const applyLinkZone = ((core: MaplebirchCore) => {
-  'use strict';
-
-  const defaultConfig: LinkZoneConfig = {
-    containerId: 'passage-content',
-    linkSelector: '.macro-link',
-    beforeMacro: () => core.tool.zone.play('BeforeLinkZone'),
-    afterMacro: () => core.tool.zone.play('AfterLinkZone'),
-    customMacro: () => core.tool.zone.play('CustomLinkZone'),
-    zoneStyle: {
-      display: 'none',
-      verticalAlign: 'top'
-    },
-    onBeforeApply: null,
-    onAfterApply: null,
-    debug: false
-  };
-
-  function apply(userConfig: Partial<LinkZoneConfig> = {}): boolean {
-    const config = Object.merge<LinkZoneConfig>(defaultConfig, userConfig);
-    config.zoneStyle = Object.merge<Partial<CSSStyleDeclaration>>(defaultConfig.zoneStyle, userConfig.zoneStyle ?? {});
-    const customMacro = config.customMacro();
-    const customZones = Array.isArray(customMacro) ? customMacro : [];
-    config.onBeforeApply?.();
-    document.getElementById('beforeLinkZone')?.remove();
-    document.getElementById('afterLinkZone')?.remove();
-    document.querySelectorAll('[data-link-zone-position]').forEach(zone => zone.remove());
-    const manager = new LinkZoneManager(config.containerId, config.linkSelector, core.tool.log);
-    const result = manager.applyZones(config, customZones);
-    if (result) fillZones(config, customZones);
-    config.onAfterApply?.(result, config);
-    return result;
-  }
-
-  function fillZones(config: LinkZoneConfig, customZones: CustomZone[]): void {
-    fill(document.getElementById('beforeLinkZone'), config.beforeMacro(), config);
-    fill(document.getElementById('afterLinkZone'), config.afterMacro(), config);
-    for (const zone of customZones) fill(document.querySelector(`[data-link-zone-position='${zone.position}']`), zone.macro, config);
-  }
-
-  function fill(element: Element | null, macro: string, config: LinkZoneConfig): void {
-    if (!element) return;
-    const html = element as HTMLElement;
-    html.innerHTML = '';
-    if (!macro) {
-      html.style.display = 'none';
-      return;
-    }
-    const container = document.createElement('div');
-    const wiki = $(container).wiki;
-    if (typeof wiki === 'function') {
-      $(container).wiki(macro);
-    } else if (core.host.sugarcube.runtime?.Wikifier) {
-      new core.SugarCube.Wikifier(container, macro);
-    } else {
-      container.innerHTML = macro;
-    }
-    html.append(...Array.from(container.childNodes));
-    html.querySelectorAll('script').forEach(script => {
-      const replacement = document.createElement('script');
-      replacement.textContent = script.textContent;
-      script.replaceWith(replacement);
-    });
-    html.style.display = html.childElementCount > 0 || html.textContent?.trim() ? 'block' : 'none';
-    if (config.debug) core.tool.log('[link] 添加内容到区域', 'DEBUG', macro);
-  }
-
-  Object.defineProperties(LinkZoneManager, {
-    apply: { value: apply },
-    add: { value: fillZones },
-    defaultConfig: { get: () => defaultConfig }
-  });
-
-  core.once(':storyready', () => apply({ debug: true }));
-  core.on(':passagedisplay', () => apply(), 'applylinkzone');
-
-  return LinkZoneManager;
-})(maplebirch);
-
-export default applyLinkZone;

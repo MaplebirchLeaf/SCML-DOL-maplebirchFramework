@@ -9,6 +9,8 @@ import Dispatch from './Combat/Dispatch';
 import dol from '../host/DoL';
 import DoLX from '../compat/DoLX';
 
+export type { ActionType, ActionValue, CombatType, OptionType, OptionsTable } from './Combat/Actions';
+
 class Combat {
   public readonly log!: ScopedLog;
   public readonly actions = new Actions();

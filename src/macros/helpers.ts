@@ -1,26 +1,10 @@
 import maplebirch, { type MaplebirchCore } from '../core';
-import type { MacroContext as SugarCubeMacroContext } from 'twine-sugarcube';
+import type { MacroArgs } from '../modules/Frameworks/macros';
+export type { MacroArgs, MacroContext, MacroPayload } from '../modules/Frameworks/macros';
 import dol from '../host/DoL';
 
 export const CONVERT_MODES = ['lower', 'upper', 'capitalize', 'title', 'camel', 'pascal', 'snake', 'kebab', 'constant'] as const;
 export type ConvertMode = (typeof CONVERT_MODES)[number];
-
-export type MacroArgs = unknown[] & { full?: string; raw?: string };
-
-export interface MacroPayload {
-  name: string;
-  args: MacroArgs;
-  contents?: string;
-}
-
-export interface MacroContext extends Omit<SugarCubeMacroContext, 'args' | 'createShadowWrapper' | 'error' | 'payload'> {
-  args: MacroArgs;
-  payload?: MacroPayload[] | null;
-  error(msg: string): void;
-  createShadowWrapper(callback: (...args: never[]) => unknown, doneCallback?: (...args: never[]) => unknown, startCallback?: (...args: never[]) => unknown): (...args: unknown[]) => void;
-  passageObj?: { title: string };
-  lanListboxCache?: Record<string, { options: ListboxOption[]; selectedIdx: number }>;
-}
 
 export function parseLanguageArgs(args: MacroArgs): void {
   if (args.length || args.raw == null) return;

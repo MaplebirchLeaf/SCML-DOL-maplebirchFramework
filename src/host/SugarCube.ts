@@ -1,12 +1,12 @@
 // ./src/host/SugarCube.ts
 
 import type { Passage } from '@scml/types/sugarcube-2-ModLoader/SugarCube2';
-import type { DolStateAPI, DolStateMoment, TwineSugarCube } from '../types/twine-sugarcube';
+import type { StateAPI, StateMoment, TwineSugarCube } from '../types/twine-sugarcube';
 import type Diagnostics from '../infra/Diagnostics';
 import { clone, isRecord } from '../utils/object';
 
 export interface SaveObject {
-  state: { history: DolStateMoment[]; index?: number; [key: string]: unknown };
+  state: { history: StateMoment[]; index?: number; [key: string]: unknown };
   [key: string]: unknown;
 }
 
@@ -19,7 +19,7 @@ export class Save {
   public readonly saveObj: SaveObject;
 
   public constructor(
-    private readonly state: DolStateAPI,
+    private readonly state: StateAPI,
     saveObj: unknown,
     public readonly details?: unknown
   ) {
@@ -61,7 +61,7 @@ export class Save {
   }
 }
 
-export interface StoryScope {}
+export type StoryScope = MaplebirchStory;
 
 export class SugarCube {
   public scope!: StoryScope;
