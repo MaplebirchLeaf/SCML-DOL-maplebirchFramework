@@ -17,6 +17,20 @@ export interface RepairTarget {
   reference?: string;
 }
 
+export interface RepairOverlay {
+  target: Omit<RepairTarget, 'content'>;
+  before: string;
+  after: string;
+  fingerprint: string;
+  replacement?: { before: string; after: string; introduced?: string[] };
+}
+
+interface RepairEdit {
+  target: RepairTarget;
+  after: string;
+  replacement?: RepairOverlay['replacement'];
+}
+
 export interface RepairContext {
   requestId: string;
   mods: string[];
@@ -335,9 +349,7 @@ export class RepairRecipeParser {
     return before.slice(0, tail.expressionStart) + current.slice(next.expressionStart, next.expressionEnd) + before.slice(tail.expressionEnd);
   }
 
-  public static rebase(target: RepairTarget, replace: string, context?: RepairContext): { before: string; after: string; introduced?: string[] } | undefined {
-    if (target.kind !== 'twee-replacer') return;
-    const binding = NativeJSON.parse(replace) as { passage: string; findString: string; rebase?: true; expressions?: unknown };
+  private static rebase(target: RepairTarget, binding: { passage: string; findString: string; rebase?: unknown; expressions?: unknown }, context: RepairContext): RepairOverlay['replacement'] {
     if (!binding.rebase && binding.expressions === undefined) return;
     const original = NativeJSON.parse(target.content) as { findString: string };
     const signature = NativeJSON.parse(target.signature || '{}') as { companion?: { replace?: string }; replacement?: string };
@@ -347,7 +359,7 @@ export class RepairRecipeParser {
       ? RepairRebase.apply(original.findString, before, binding.findString, () => RepairRecipeParser.inheritedBranch(original.findString, before, binding.findString))
       : before;
     if (binding.expressions === undefined) return { before, after: rebased };
-    const source = context?.passages?.find(item => item.name === binding.passage);
+    const source = context.passages?.find(item => item.name === binding.passage);
     if (source?.current === undefined) throw new Error('Replacement migration requires current passage source');
     const reference = source.excerpts ? source.excerpts.map(excerpt => excerpt.content).join('\n') : source.current;
     const { after, introduced } = RepairBody.apply(before, rebased, binding.expressions, reference, binding.findString, RepairRecipeParser.macroRanges, source.current);
@@ -358,7 +370,7 @@ export class RepairRecipeParser {
     return /^target-\d+$/.test(id) ? id : 'target';
   }
 
-  private static validateBinding(target: RepairTarget, operation: RepairSourceOperation, context: RepairContext): void {
+  private static patchBinding(target: RepairTarget, operation: RepairSourceOperation, context: RepairContext): string {
     if (operation.find !== target.content || operation.expectedMatches !== 1) throw new Error('ReplacePatcher repairs update one complete search binding');
     const [prefix, location, kind, index, field, extra] = target.path.split('|');
     if (
@@ -390,10 +402,13 @@ export class RepairRecipeParser {
     if (kind === 'twee') RepairRecipeParser.validateTweeAnchor(source.current, anchor, target.id);
     if (source.excerpts && !source.excerpts.some(excerpt => excerpt.content.includes(anchor))) throw new Error('ReplacePatcher anchor is outside supplied source excerpts');
     const before = NativeJSON.parse(target.content) as Record<string, string>;
-    if (before[destination] === value[destination] && before.from === value.from) throw new Error('Unchanged ReplacePatcher search binding');
+    if (before[destination] === name && before.from === anchor) throw new Error('Unchanged ReplacePatcher search binding');
+    return NativeJSON.stringify({ [destination]: name, from: anchor });
   }
 
-  private static validateOperation(target: RepairTarget, operation: RepairSourceOperation, context: RepairContext): void {
+  private static edit(target: RepairTarget, operation: RepairOperation, context: RepairContext): RepairEdit {
+    if (operation.type === 'state') return { target, after: RepairState.validate(RepairState.binding(target), target.content, operation.changes) };
+    if (operation.type === 'ast') return { target, after: RepairAst.apply(target, operation, RepairRecipeParser.macroRanges) };
     if (target.kind === 'state') throw new Error('State repairs require a state operation');
     const { find, replace } = operation;
     const name = RepairRecipeParser.targetName(target.id);
@@ -415,24 +430,22 @@ export class RepairRecipeParser {
         /[\r\n]/.test(value.passage)
       )
         throw new Error('Invalid TweeReplacer search binding');
-      const replacement = RepairRecipeParser.rebase(target, replace, context);
-      if (NativeJSON.stringify({ passage: value.passage, findString: value.findString }) === target.content && (!replacement || replacement.before === replacement.after))
-        throw new Error('Unchanged TweeReplacer search binding');
-      const { passage, findString: anchor } = value;
+      const { passage, findString: anchor, rebase, expressions } = value;
+      const after = NativeJSON.stringify({ passage, findString: anchor });
+      const replacement = RepairRecipeParser.rebase(target, { passage, findString: anchor, rebase, expressions }, context);
+      if (after === target.content && (!replacement || replacement.before === replacement.after)) throw new Error('Unchanged TweeReplacer search binding');
       const source = context.passages?.find(item => item.name === passage);
       const current = source?.current;
       if (current === undefined) throw new Error(`TweeReplacer current source unavailable: ${name}`);
       RepairRecipeParser.validateTweeAnchor(current, anchor, target.id);
       if (source?.excerpts && !source.excerpts.some(excerpt => excerpt.content.includes(anchor))) throw new Error('TweeReplacer anchor is outside supplied source excerpts');
-      return;
+      return { target, after, replacement };
     }
-    if (target.kind === 'replace-patcher' && target.path.endsWith('|binding')) {
-      RepairRecipeParser.validateBinding(target, operation, context);
-      return;
-    }
+    if (target.kind === 'replace-patcher' && target.path.endsWith('|binding')) return { target, after: RepairRecipeParser.patchBinding(target, operation, context) };
+    const after = target.content.split(find).join(replace);
     if (target.kind === 'patch-anchor' || target.kind === 'replace-patcher') {
       if (!replace || Array.from(replace).some(character => character.charCodeAt(0) < 32 && ![9, 10, 13].includes(character.charCodeAt(0)))) throw new Error('Invalid patch anchor');
-      return;
+      return { target, after };
     }
     if (target.kind === 'css') {
       if (!/^[\w\s#.,%()+*/-]+$/.test(replace) || /\/\*|\*\/|\b(?:url|expression)\s*\(/i.test(replace)) throw new Error('CSS repair must be a local declaration value');
@@ -448,7 +461,7 @@ export class RepairRecipeParser {
           .join(replace);
         if (/[<>@\\]|\b(?:url|expression)\s*\(|(?:javascript|https?)\s*:/i.test(value)) throw new Error('CSS repair cannot load or execute content');
       }
-      return;
+      return { target, after };
     }
     const guard = RepairRecipeParser.propertyGuard(find);
     const rename = RepairRecipeParser.codePath(find) && RepairRecipeParser.codePath(replace);
@@ -468,23 +481,13 @@ export class RepairRecipeParser {
         if (/^(?:\s|\/\*[\s\S]*?\*\/|\/\/[^\n]*(?:\n|$))*`/.test(target.content.slice(end))) throw new Error('Property guard cannot modify a tagged template');
       }
       if (rename && !RepairRecipeParser.observedPath(context, replace)) throw new Error('Replacement path is not observed in current source');
-      return;
+      return { target, after };
     }
     if (target.kind !== 'twee') throw new Error('JS repair requires a framework property guard');
     if (/[<>[\]{}$&`\\]|_[A-Za-z]/.test(find + replace)) throw new Error('Twee repair must be plain text or a framework property guard');
     if (RepairRecipeParser.tweeRegions(target.content).some(region => positions.some(start => start < region.end && start + find.length > region.start)))
       throw new Error('Twee text repair overlaps executable markup');
-  }
-
-  public static stateResult(target: RepairTarget, changes: RepairStateChange[]): string {
-    if (target.kind !== 'state') throw new Error('State operation requires a state target');
-    const policy = RepairState.policy(NativeJSON.parse(target.signature || '{}'));
-    if (policy.modName !== target.modName || NativeJSON.stringify(policy.path) !== target.path || NativeJSON.stringify(policy) !== target.signature) throw new Error('Invalid state target identity');
-    return RepairState.validate(policy, target.content, changes);
-  }
-
-  public static sourceResult(target: RepairTarget, operation: RepairSourceOperation | RepairAstOperation): string {
-    return operation.type === 'ast' ? RepairAst.apply(target, operation, RepairRecipeParser.macroRanges) : target.content.split(operation.find).join(operation.replace);
+    return { target, after };
   }
 
   private static read(json: string, context: RepairContext): { recipe: RepairRecipe; targets: Map<string, RepairTarget>; atomic: boolean } {
@@ -502,6 +505,11 @@ export class RepairRecipeParser {
     const operations: RepairOperation[] = [];
     for (const value of recipe.operations) {
       if (!RepairRecipeParser.object(value)) throw new Error('Invalid operation fields');
+      if (!RepairRecipeParser.text(value.targetId, 200) || !RepairRecipeParser.text(value.reason, 2000)) throw new Error('Invalid operation text');
+      const target = targets.get(value.targetId);
+      if (!target || !/^sha256:[a-f0-9]{64}$/.test(target.fingerprint)) throw new Error('Unknown or unbound target');
+      if (seen.has(target.id)) throw new Error('Duplicate operation target');
+      seen.add(target.id);
       if (value.type === 'ast') {
         const fields = ['type', 'targetId', 'action', 'selector', 'reason', ...(value.action !== 'deleteStatement' ? ['code'] : [])];
         if (
@@ -512,28 +520,17 @@ export class RepairRecipeParser {
         )
           throw new Error('Invalid AST operation fields');
         if (
-          !RepairRecipeParser.text(value.targetId, 200) ||
-          !RepairRecipeParser.text(value.reason, 2000) ||
           !RepairRecipeParser.text(value.selector.nodeType, 80) ||
           !RepairRecipeParser.text(value.selector.source, 32000) ||
           (value.action !== 'deleteStatement' && !RepairRecipeParser.text(value.code, 32000))
         )
           throw new Error('Invalid AST operation text');
-        const target = targets.get(value.targetId);
-        if (!target || !/^sha256:[a-f0-9]{64}$/.test(target.fingerprint)) throw new Error('Unknown or unbound target');
-        if (seen.has(target.id)) throw new Error('Duplicate operation target');
-        seen.add(target.id);
         operations.push(value as unknown as RepairAstOperation);
         continue;
       }
       if (value.type === 'state') {
         if (!RepairRecipeParser.keys(value, ['type', 'targetId', 'changes', 'reason'])) throw new Error('Invalid operation fields');
-        if (!RepairRecipeParser.text(value.targetId, 200) || !RepairRecipeParser.text(value.reason, 2000)) throw new Error('Invalid operation text');
-        const target = targets.get(value.targetId);
-        if (!target || !/^sha256:[a-f0-9]{64}$/.test(target.fingerprint)) throw new Error('Unknown or unbound target');
-        if (seen.has(target.id)) throw new Error('Duplicate operation target');
-        seen.add(target.id);
-        operations.push({ type: 'state', targetId: value.targetId, changes: RepairState.changes(value.changes), reason: value.reason });
+        operations.push(value as unknown as RepairStateOperation);
         continue;
       }
       const typed = Object.hasOwn(value, 'type');
@@ -541,20 +538,14 @@ export class RepairRecipeParser {
       const fields = ['targetId', 'find', 'expectedMatches', 'reason', ...(type !== 'delete' ? ['replace'] : []), ...(typed ? ['type'] : [])];
       if (!['replace', 'insertBefore', 'insertAfter', 'delete'].includes(String(type)) || !RepairRecipeParser.keys(value, fields)) throw new Error('Invalid operation fields');
       if (
-        !RepairRecipeParser.text(value.targetId, 200) ||
         !RepairRecipeParser.text(value.find, 32000) ||
         (type !== 'delete' && (typeof value.replace !== 'string' || value.replace.length > 32000)) ||
-        ((type === 'insertBefore' || type === 'insertAfter') && !value.replace) ||
-        !RepairRecipeParser.text(value.reason, 2000)
+        ((type === 'insertBefore' || type === 'insertAfter') && !value.replace)
       )
         throw new Error('Invalid operation text');
       const replace = type === 'delete' ? '' : type === 'insertBefore' ? value.replace + value.find : type === 'insertAfter' ? value.find + value.replace : (value.replace as string);
       if (replace.length > 32000) throw new Error('Invalid operation text');
       const operation = { targetId: value.targetId, find: value.find, replace, expectedMatches: value.expectedMatches, reason: value.reason };
-      const target = targets.get(operation.targetId);
-      if (!target || !/^sha256:[a-f0-9]{64}$/.test(target.fingerprint)) throw new Error('Unknown or unbound target');
-      if (seen.has(target.id)) throw new Error('Duplicate operation target');
-      seen.add(target.id);
       if (!Number.isSafeInteger(operation.expectedMatches) || Number(operation.expectedMatches) < 1 || Number(operation.expectedMatches) > 32) throw new Error('Invalid match count');
       operations.push({ ...operation, expectedMatches: Number(operation.expectedMatches) });
     }
@@ -572,15 +563,14 @@ export class RepairRecipeParser {
     return { recipe: { ...recipe, operations } as unknown as RepairRecipe, targets, atomic };
   }
 
-  private static inspect(json: string, context: RepairContext, partial: boolean): { recipe: RepairRecipe; rejected: Array<{ targetId: string; reason: string }> } {
+  public static review(json: string, context: RepairContext, partial = false) {
+    const edits: RepairEdit[] = [];
     const { recipe, targets, atomic } = RepairRecipeParser.read(json, context);
     const operations: RepairOperation[] = [];
     const rejected: Array<{ targetId: string; reason: string }> = [];
     for (const operation of recipe.operations) {
       try {
-        if (operation.type === 'state') RepairRecipeParser.stateResult(targets.get(operation.targetId)!, operation.changes);
-        else if (operation.type === 'ast') RepairRecipeParser.sourceResult(targets.get(operation.targetId)!, operation);
-        else RepairRecipeParser.validateOperation(targets.get(operation.targetId)!, operation, context);
+        edits.push(RepairRecipeParser.edit(targets.get(operation.targetId)!, operation, context));
         operations.push(operation);
       } catch (error) {
         if (!partial || atomic) throw error;
@@ -596,15 +586,19 @@ export class RepairRecipeParser {
       if (paths.some(previous => RepairState.overlaps(previous, path))) throw new Error('Overlapping repair state targets');
       paths.push(path);
     }
-    return { recipe: { ...recipe, operations }, rejected };
+    return { recipe: { ...recipe, operations }, edits, rejected };
   }
 
-  public static parse(json: string, context: RepairContext): RepairRecipe {
-    return RepairRecipeParser.inspect(json, context, false).recipe;
-  }
-
-  public static review(json: string, context: RepairContext): { recipe: RepairRecipe; rejected: Array<{ targetId: string; reason: string }> } {
-    return RepairRecipeParser.inspect(json, context, true);
+  // 校验操作时已经算出了修改结果。异步计算指纹后再确认原文没有变化。
+  public static async prepare(edits: RepairEdit[], resolve: (target: RepairTarget) => string | undefined): Promise<RepairOverlay[]> {
+    const overlays: RepairOverlay[] = [];
+    for (const { target, after, replacement } of edits) {
+      const { content: before, ...identity } = target;
+      if (resolve(target) !== before || (await RepairRecipeParser.fingerprint(before)) !== identity.fingerprint) throw new Error(`Repair target changed: ${identity.id}`);
+      overlays.push({ target: identity, before, after, fingerprint: await RepairRecipeParser.fingerprint(after), ...(replacement && { replacement }) });
+    }
+    if (overlays.some(overlay => resolve({ ...overlay.target, content: overlay.before }) !== overlay.before)) throw new Error('Repair inputs changed during preparation');
+    return overlays;
   }
 
   public static async fingerprint(content: string): Promise<string> {

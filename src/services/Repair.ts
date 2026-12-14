@@ -8,16 +8,15 @@ import type IndexedDB from './IndexedDB';
 import { textToBytes } from '../utils/binary';
 import { RepairConnection, type RepairConnectionInput, type ConnectionResult } from './Repair/Connection';
 import { RepairAgent } from './Repair/Agent';
-import { RepairEngine, type RepairOverlay } from './Repair/Engine';
 import { NativeJSON } from './Repair/Json';
 import { RepairProof, type ReplacePatchProof } from './Repair/Proof';
 import RepairBody from './Repair/Body';
 import RepairState, { type RepairStatePolicy, type RepairStateHandle } from './Repair/State';
 import { RepairSources, type RepairSource } from './Repair/Source';
-import { RepairRecipeParser, type RepairContext, type RepairRecipe, type RepairTarget } from './Repair/Recipe';
+import { RepairRecipeParser, type RepairContext, type RepairOverlay, type RepairRecipe, type RepairTarget } from './Repair/Recipe';
 import { RepairTargets, type RepairZone, type RepairAnchors, type RepairHandle } from './Repair/Targets';
 
-export interface RepairMemory {
+export interface RepairMemory extends RepairStep {
   id: string;
   summary: string;
   state: 'pending' | 'trial' | 'active' | 'disabled' | 'stale' | 'failed';
@@ -25,9 +24,7 @@ export interface RepairMemory {
   createdAt: string;
   verifiedAt?: string;
   error?: string;
-  recipe: RepairRecipe;
-  context: RepairContext;
-  steps?: Array<{ recipe: RepairRecipe; context: RepairContext }>;
+  steps?: RepairStep[];
 }
 
 interface RepairSecret {
@@ -42,10 +39,9 @@ interface RepairConfig {
   secret?: RepairSecret;
 }
 
-interface RepairProposal {
+interface RepairStep {
   recipe: RepairRecipe;
   context: RepairContext;
-  overlays: RepairOverlay[];
 }
 
 interface AppliedRepair {
@@ -115,14 +111,13 @@ export class Repair extends Diagnostics {
   private storageFailure?: string;
   private storageKey?: CryptoKey;
   private savedConnection?: RepairConnectionInput;
-  private proposal?: RepairProposal;
+  private proposal?: { json: string; context: RepairContext };
   private readonly applied: AppliedRepair[] = [];
   private readonly verifiedTrials = new Set<string>();
   private readonly sessionRepairs = new Map<string, RepairMemory>();
   private readonly stateSnapshots = new WeakMap<RepairOverlay, string[]>();
   private readonly memories = new Map<string, AppliedRepair>();
   private readonly revoked = new Set<string>();
-  private loaded = false;
   private readonly busyTargets = new Set<string>();
   private anchors: RepairAnchors = new Map();
   private originalPassages: ReadonlyMap<string, string> = new Map();
@@ -143,13 +138,6 @@ export class Repair extends Diagnostics {
     events.once(':addon:patched', () => this.verify());
     events.once(':modLoaderEnd', () => this.verify(true));
     events.on(':variable', () => this.applyStates());
-  }
-
-  private statePolicy(target: Pick<RepairTarget, 'modName' | 'path' | 'signature'>): RepairStatePolicy {
-    const policy = RepairState.policy(NativeJSON.parse(target.signature || '{}'));
-    if (policy.modName !== target.modName || NativeJSON.stringify(policy.path) !== target.path || NativeJSON.stringify(policy) !== target.signature || policy.modName !== 'maplebirch')
-      throw new Error('Repair state binding changed');
-    return policy;
   }
 
   private async stateTargets(paths: Iterable<string[]>): Promise<RepairTarget[]> {
@@ -203,7 +191,8 @@ export class Repair extends Diagnostics {
   }
 
   public get connectionSaved(): boolean {
-    return !!this.savedConnection && (['apiType', 'apiUrl', 'apiKey', 'model'] as const).every(name => this.connection[name] === this.savedConnection![name]);
+    const saved = this.savedConnection;
+    return !!saved && (['apiType', 'apiUrl', 'apiKey', 'model'] as const).every(name => this.connection[name] === saved[name]);
   }
 
   private async writeConnection(connection: RepairConnectionInput): Promise<void> {
@@ -229,7 +218,7 @@ export class Repair extends Diagnostics {
   }
 
   private async loadConnection(): Promise<void> {
-    if (this.loaded) return;
+    if (this.savedConnection) return;
     try {
       const record = (await this.idb.with(Repair.STORE, 'readonly', tx => tx.objectStore(Repair.STORE).get('connection'))) as RepairConfig | undefined;
       let config = record?.connection;
@@ -243,11 +232,10 @@ export class Repair extends Diagnostics {
         const connection = { ...this.connection };
         if (RepairConnection.TYPES.includes(config.apiType!)) connection.apiType = config.apiType;
         for (const name of ['apiUrl', 'apiKey', 'model'] as const) if (typeof config[name] === 'string') connection[name] = config[name];
-        if (!record?.secret) await this.writeConnection(connection);
+        if (connection.apiKey && !record?.secret && Cipher.available) await this.writeConnection(connection);
         Object.assign(this.connection, connection);
         this.savedConnection = connection;
       }
-      this.loaded = true;
       this.storageFailure = undefined;
     } catch (error) {
       this.storageFailure = Repair.errorMessage(error);
@@ -256,35 +244,30 @@ export class Repair extends Diagnostics {
   }
 
   public async saveConnection(): Promise<void> {
-    if (!RepairConnection.TYPES.includes(this.connection.apiType || 'openai') || /[\r\n]/.test(this.connection.apiKey)) throw new Error('Invalid repair connection');
-    RepairConnection.endpoint(this.connection.apiUrl, this.connection.apiType, this.connection.model);
-    const connection = {
-      ...this.connection,
-      apiType: this.connection.apiType || 'openai',
-      apiUrl: this.connection.apiUrl.trim(),
-      apiKey: this.connection.apiKey.trim(),
-      model: this.connection.model.trim()
-    };
-    await this.writeConnection(connection);
+    const { apiUrl, apiKey, model } = this.connection;
+    const apiType = this.connection.apiType || 'openai';
+    if (!RepairConnection.TYPES.includes(apiType) || /[\r\n]/.test(apiKey)) throw new Error('Invalid repair connection');
+    const connection = { apiType, apiUrl: apiUrl.trim(), apiKey: apiKey.trim(), model: model.trim() };
+    RepairConnection.endpoint(connection.apiUrl, apiType, connection.model);
     Object.assign(this.connection, connection);
+    if (this.connectionSaved && !this.storageFailure) return;
+    await this.writeConnection(connection);
     this.savedConnection = connection;
-    this.loaded = true;
-    this.storageFailure = undefined;
   }
 
   public async test(signal: AbortSignal): Promise<ConnectionResult> {
     if (signal.aborted) return 'timeout';
     await this.saveConnection();
-    return RepairConnection.test({ ...this.connection }, signal);
+    return RepairConnection.test(this.savedConnection!, signal);
   }
 
   public async fetchModels(signal: AbortSignal): ReturnType<typeof RepairConnection.listModels> {
     if (signal.aborted) return { result: 'timeout', models: [] };
     await this.saveConnection();
-    const input = { ...this.connection };
+    const input = this.savedConnection!;
     const response = await RepairConnection.listModels(input, signal);
-    if (!signal.aborted && response.result === 'success') {
-      this.connection.model = response.models.includes(input.model) ? input.model : response.models[0];
+    if (!signal.aborted && response.result === 'success' && this.savedConnection === input && this.connectionSaved && !response.models.includes(input.model)) {
+      this.connection.model = response.models[0];
       await this.saveConnection();
     }
     return response;
@@ -292,7 +275,7 @@ export class Repair extends Diagnostics {
 
   private resolve = (target: RepairTarget): string | undefined => {
     if (target.kind !== 'state') return RepairTargets.handle(this.host, target, this.anchors)?.read();
-    const policy = this.statePolicy(target);
+    const policy = RepairState.binding(target);
     const root = this.variables();
     return root && RepairState.read(policy.path, root);
   };
@@ -320,17 +303,18 @@ export class Repair extends Diagnostics {
     this.proposal = undefined;
     if (signal.aborted) return { result: 'timeout' };
     await this.saveConnection();
-    const input = { ...this.connection };
+    const input = this.savedConnection!;
     const context = await RepairAgent.context(this.host, input.apiKey, await this.anchorTargets(), this.originalPassages, paths => this.stateTargets(paths));
     if (signal.aborted) return { result: 'timeout' };
     this.write(`Repair request: ${context.targets.length} targets`);
     const response = await RepairAgent.analyze(input, context, signal, language);
     if (!signal.aborted && (response.result !== 'success' || response.reason)) this.write(`Repair analysis: ${response.result}${response.reason ? ` (${response.reason})` : ''}`, 'WARN');
     if (signal.aborted) return { result: 'timeout' };
-    if (response.result !== 'success' || !response.recipe) return { result: response.result, ...(response.reason && { reason: response.reason }) };
+    if (!response.plan) return { result: response.result, ...(response.reason && { reason: response.reason }) };
+    const { recipe, edits } = response.plan;
     let overlays: RepairOverlay[];
     try {
-      overlays = await RepairEngine.prepare(response.recipe, context, this.resolve);
+      overlays = await RepairRecipeParser.prepare(edits, this.resolve);
     } catch (error) {
       if (signal.aborted) return { result: 'timeout' };
       const message = error instanceof Error ? error.message : '';
@@ -339,8 +323,8 @@ export class Repair extends Diagnostics {
       return { result: 'preflight', reason };
     }
     if (signal.aborted) return { result: 'timeout' };
-    this.proposal = { recipe: response.recipe, context, overlays };
-    return { ...response, overlays };
+    if (overlays.length) this.proposal = { json: NativeJSON.stringify(recipe), context };
+    return { result: 'success', recipe, overlays, ...(response.reason && { reason: response.reason }) };
   }
 
   public async list(): Promise<RepairMemory[]> {
@@ -350,12 +334,13 @@ export class Repair extends Diagnostics {
 
   public async stage(): Promise<void> {
     const proposal = this.proposal;
-    if (!proposal?.overlays.length) throw new Error('No executable repair proposal');
-    await RepairEngine.prepare(proposal.recipe, proposal.context, this.resolve);
-    const ids = new Set(proposal.recipe.operations.map(operation => operation.targetId));
-    const sourceRepair = proposal.overlays.some(overlay => overlay.target.kind === 'js' || overlay.target.kind === 'twee');
+    if (!proposal) throw new Error('No executable repair proposal');
+    const { recipe, edits } = RepairRecipeParser.review(proposal.json, proposal.context);
+    const overlays = await RepairRecipeParser.prepare(edits, this.resolve);
+    const ids = new Set(recipe.operations.map(operation => operation.targetId));
+    const sourceRepair = overlays.some(overlay => overlay.target.kind === 'js' || overlay.target.kind === 'twee');
     const destinations = new Set<string>();
-    for (const overlay of proposal.overlays) {
+    for (const overlay of overlays) {
       if (overlay.target.kind !== 'twee-replacer' && !(overlay.target.kind === 'replace-patcher' && overlay.target.path.endsWith('|binding'))) continue;
       const binding = NativeJSON.parse(overlay.after) as { passage?: string; passageName?: string; fileName?: string };
       destinations.add((binding.passage ?? binding.passageName ?? binding.fileName)!);
@@ -381,17 +366,17 @@ export class Repair extends Diagnostics {
     }
     const record: RepairMemory = {
       id: `memory:${crypto.randomUUID()}`,
-      summary: proposal.recipe.summary,
+      summary: recipe.summary,
       state: 'pending',
       enabled: true,
       createdAt: new Date().toISOString(),
-      recipe: proposal.recipe,
+      recipe,
       context
     };
-    const inherited = [...this.sessionRepairs.values()].filter(row => Repair.memoryTargets(row).some(target => proposal.overlays.some(overlay => Repair.overlaps(target, overlay.target))));
+    const inherited = [...this.sessionRepairs.values()].filter(row => Repair.memoryTargets(row).some(target => overlays.some(overlay => Repair.overlaps(target, overlay.target))));
     const steps = inherited.flatMap(row => {
       const states = this.memories.get(row.id)?.stateOverlays ?? this.applied.find(item => item.record.id === row.id)?.stateOverlays ?? [];
-      const replaced = states.filter(old => proposal.overlays.some(next => next.target.kind === 'state' && Repair.overlaps(next.target, old.target) && !this.stateContinues(old, next)));
+      const replaced = states.filter(old => overlays.some(next => next.target.kind === 'state' && Repair.overlaps(next.target, old.target) && !this.stateContinues(old, next)));
       return [...(row.steps || []), { recipe: row.recipe, context: row.context }].flatMap(step => {
         const targets = new Map(step.context.targets.map(target => [target.id, target]));
         const retained = (target: RepairTarget) => target.kind !== 'state' || !replaced.some(old => Repair.overlaps(target, old.target));
@@ -401,13 +386,16 @@ export class Repair extends Diagnostics {
       });
     });
     if (steps.length > 16) throw new Error('Repair memory steps limit reached');
-    if (steps.length) record.steps = steps;
-    await this.prepareMemory(record, true);
+    if (steps.length) {
+      record.steps = steps;
+      await this.prepareMemory(record, true);
+    }
     if (NativeJSON.stringify(record).length > 512000) throw new Error('Repair memory is too large');
     await this.idb.with(Repair.STORE, 'readwrite', async tx => {
       const store = tx.objectStore(Repair.STORE);
       const memories = Repair.memoryRows(await store.getAll());
-      const replaced = memories.filter(row => Repair.memoryTargets(row).some(target => Repair.memoryTargets(record).some(next => Repair.overlaps(target, next))));
+      const targets = Repair.memoryTargets(record);
+      const replaced = memories.filter(row => Repair.memoryTargets(row).some(target => targets.some(next => Repair.overlaps(target, next))));
       if (memories.length - replaced.length >= 100) throw new Error('Repair memory limit reached');
       for (const old of replaced) await store.delete(old.id);
       await store.put(record);
@@ -517,7 +505,7 @@ export class Repair extends Diagnostics {
     return live;
   }
 
-  private static *pathSteps(steps: NonNullable<RepairMemory['steps']>): Generator<{ recipe: RepairRecipe; context: RepairContext }> {
+  private validatePaths(steps: RepairStep[], finalOnly = false): void {
     const later = new Map<string, Set<string>>();
     for (let index = steps.length - 1; index >= 0; index--) {
       const { recipe, context } = steps[index];
@@ -533,14 +521,15 @@ export class Repair extends Diagnostics {
         finds.add(operation.find);
         return retained;
       });
-      yield { recipe: { ...recipe, operations }, context };
+      const retained = { ...recipe, operations };
+      if (RepairRecipeParser.validatePaths(retained, context)) RepairRecipeParser.validatePaths(retained, this.livePathContext(context, finalOnly));
     }
   }
 
   private stateContinues(previous: RepairOverlay, next: RepairOverlay): boolean {
     try {
-      const before = this.statePolicy(previous.target);
-      const after = this.statePolicy(next.target);
+      const before = RepairState.binding(previous.target);
+      const after = RepairState.binding(next.target);
       if (before.path.length === after.path.length && (Repair.targetKey(previous.target) !== Repair.targetKey(next.target) || previous.target.signature !== next.target.signature)) return false;
       return before.path.length <= after.path.length
         ? RepairState.fragment(before, previous.after, after.path) === next.before
@@ -551,23 +540,23 @@ export class Repair extends Diagnostics {
   }
 
   private async foldStates(history: RepairOverlay[]): Promise<RepairOverlay> {
-    const anchor = history.reduce((parent, overlay) => (this.statePolicy(overlay.target).path.length < this.statePolicy(parent.target).path.length ? overlay : parent));
+    const anchor = history.reduce((parent, overlay) => (RepairState.binding(overlay.target).path.length < RepairState.binding(parent.target).path.length ? overlay : parent));
     const index = history.indexOf(anchor);
-    const policy = this.statePolicy(anchor.target);
+    const policy = RepairState.binding(anchor.target);
     let before = anchor.before;
     const snapshots = new Set([before]);
     for (let step = index - 1; step >= 0; step--) {
       const overlay = history[step];
-      before = RepairState.replaceFragment(policy, before, this.statePolicy(overlay.target).path, overlay.after, overlay.before);
+      before = RepairState.replaceFragment(policy, before, RepairState.binding(overlay.target).path, overlay.after, overlay.before);
       snapshots.add(before);
     }
     let after = anchor.before;
     for (const overlay of history.slice(index)) {
-      after = RepairState.replaceFragment(policy, after, this.statePolicy(overlay.target).path, overlay.before, overlay.after);
+      after = RepairState.replaceFragment(policy, after, RepairState.binding(overlay.target).path, overlay.before, overlay.after);
       snapshots.add(after);
     }
     const folded = { ...anchor, target: { ...anchor.target, fingerprint: await RepairRecipeParser.fingerprint(before) }, before, after, fingerprint: await RepairRecipeParser.fingerprint(after) };
-    if (history.length > 1) this.stateSnapshots.set(folded, [...snapshots]);
+    this.stateSnapshots.set(folded, [...snapshots]);
     return folded;
   }
 
@@ -582,19 +571,17 @@ export class Repair extends Diagnostics {
       return operations.length ? [{ recipe: { ...step.recipe, operations }, context: { ...step.context, targets: step.context.targets.filter(target => ids.has(target.id)) } }] : [];
     });
     const history: RepairOverlay[] = [];
-    for (const step of Repair.pathSteps(steps)) {
-      if (RepairRecipeParser.validatePaths(step.recipe, step.context)) RepairRecipeParser.validatePaths(step.recipe, this.livePathContext(step.context));
-    }
+    this.validatePaths(steps);
     for (const step of steps) {
-      const overlays = await RepairEngine.prepare(step.recipe, step.context, target => {
-        if (target.kind === 'state') this.statePolicy(target);
+      const { edits } = RepairRecipeParser.review(NativeJSON.stringify(step.recipe), step.context);
+      const overlays = await RepairRecipeParser.prepare(edits, target => {
         const previous = staged.get(Repair.targetKey(target));
         if (!previous) {
           if (target.kind !== 'state') return this.resolve(target);
           const parent = [...staged.values()].find(
-            overlay => overlay.target.kind === 'state' && Repair.overlaps(overlay.target, target) && this.statePolicy(overlay.target).path.length < this.statePolicy(target).path.length
+            overlay => overlay.target.kind === 'state' && Repair.overlaps(overlay.target, target) && RepairState.binding(overlay.target).path.length < RepairState.binding(target).path.length
           );
-          return parent ? RepairState.fragment(this.statePolicy(parent.target), parent.after, this.statePolicy(target).path) : target.content;
+          return parent ? RepairState.fragment(RepairState.binding(parent.target), parent.after, RepairState.binding(target).path) : target.content;
         }
         const signature = previous.replacement ? RepairTargets.companionForBody(previous.target.signature!, previous.replacement.after) : previous.target.signature;
         if (target.signature !== signature) throw new Error('Repair companion changed between memory steps');
@@ -604,7 +591,11 @@ export class Repair extends Diagnostics {
         if (overlay.target.kind === 'state') {
           history.push(overlay);
           const previous = [...staged.values()].filter(item => item.target.kind === 'state' && Repair.overlaps(item.target, overlay.target));
-          const parent = [...previous, overlay].reduce((left, right) => (this.statePolicy(left.target).path.length <= this.statePolicy(right.target).path.length ? left : right));
+          if (!previous.length) {
+            staged.set(Repair.targetKey(overlay.target), overlay);
+            continue;
+          }
+          const parent = [...previous, overlay].reduce((left, right) => (RepairState.binding(left.target).path.length <= RepairState.binding(right.target).path.length ? left : right));
           const folded = await this.foldStates(history.filter(item => Repair.overlaps(item.target, parent.target)));
           for (const item of previous) staged.delete(Repair.targetKey(item.target));
           staged.set(Repair.targetKey(folded.target), folded);
@@ -627,17 +618,18 @@ export class Repair extends Diagnostics {
         staged.set(id, { ...overlay, before: previous.before, target: previous.target, ...(replacement && { replacement }) });
       }
     }
-    if ([...staged.values()].some(overlay => overlay.target.kind !== 'state' && this.resolve({ ...overlay.target, content: overlay.before }) !== overlay.before))
+    const prepared = [...staged.values()];
+    if (prepared.some(overlay => overlay.target.kind !== 'state' && this.resolve({ ...overlay.target, content: overlay.before }) !== overlay.before))
       throw new Error('Repair sources changed during preparation');
-    this.validateStateTargets([...staged.values()]);
-    return [...staged.values()];
+    this.validateStateTargets(prepared, stateOnly ? [] : [...this.applied, ...this.memories.values()]);
+    return prepared;
   }
 
-  private validateStateTargets(overlays: RepairOverlay[], previous: Iterable<AppliedRepair> = []): void {
-    const paths = [...previous].flatMap(applied => applied.stateOverlays.map(overlay => this.statePolicy(overlay.target).path));
+  private validateStateTargets(overlays: RepairOverlay[], previous: AppliedRepair[]): void {
+    const paths = previous.flatMap(applied => applied.stateOverlays.map(overlay => RepairState.binding(overlay.target).path));
     for (const overlay of overlays) {
       if (overlay.target.kind !== 'state') continue;
-      const path = this.statePolicy(overlay.target).path;
+      const path = RepairState.binding(overlay.target).path;
       if (paths.some(existing => RepairState.overlaps(existing, path))) throw new Error('Overlapping repair state targets');
       paths.push(path);
     }
@@ -646,31 +638,30 @@ export class Repair extends Diagnostics {
   private async replay(): Promise<void> {
     try {
       this.anchors = RepairTargets.captureAnchors(this.zone());
-      const memories = await this.list();
-      if (memories.some(record => record.enabled && ['pending', 'trial', 'active'].includes(record.state) && Repair.memoryTargets(record).some(target => target.kind === 'twee-replacer')))
-        await RepairTargets.prepareRules(this.host);
+      const memories = (await this.list()).filter(record => record.enabled && ['pending', 'trial', 'active'].includes(record.state));
+      if (memories.some(record => Repair.memoryTargets(record).some(target => target.kind === 'twee-replacer'))) await RepairTargets.prepareRules(this.host);
       this.originalPassages = RepairSources.captureOriginalPassages(
         this.host,
         [...this.anchors.values()].map(anchor => anchor.title)
       );
       for (const record of memories) {
-        if (!record.enabled || !['pending', 'trial', 'active'].includes(record.state)) continue;
         try {
           const prepared = await this.prepareMemory(record);
           if (!prepared.length) throw new Error('Empty repair');
-          this.validateStateTargets(prepared, [...this.applied, ...this.memories.values()]);
           const keys = prepared.map(overlay => Repair.targetKey(overlay.target));
           if (keys.some(key => this.busyTargets.has(key))) throw new Error('Conflicting repair targets');
           const stateOverlays = prepared.filter(overlay => overlay.target.kind === 'state');
           const overlays = prepared.filter(overlay => overlay.target.kind !== 'state');
-          const handles = overlays.map(overlay => RepairTargets.handle(this.host, { ...overlay.target, content: overlay.before }, this.anchors));
-          if (handles.some(handle => !handle)) throw new Error('Repair target unavailable');
-          const ready = handles as RepairHandle[];
+          const handles = overlays.map(overlay => {
+            const handle = RepairTargets.handle(this.host, { ...overlay.target, content: overlay.before }, this.anchors);
+            if (!handle) throw new Error('Repair target unavailable');
+            return handle;
+          });
           let applied: AppliedRepair | undefined;
           const guard = overlays.some(overlay => overlay.replacement?.introduced?.length)
             ? {
                 validate: (handle: RepairHandle, source: string) => {
-                  const overlay = overlays[ready.indexOf(handle)];
+                  const overlay = overlays[handles.indexOf(handle)];
                   if (!overlay.replacement?.introduced?.length || !handle.twee) return;
                   RepairBody.validateScope(source, handle.twee.rule.findString || '', overlay.replacement.introduced, RepairRecipeParser.macroRanges);
                 },
@@ -681,20 +672,20 @@ export class Repair extends Diagnostics {
                 }
               }
             : undefined;
-          const proof = RepairProof.observe(ready, this, guard);
+          const proof = RepairProof.observe(handles, this, guard);
           let written = 0;
           try {
             for (let index = 0; index < overlays.length; index++) {
               written++;
-              ready[index].write(overlays[index].after, overlays[index].replacement?.after);
+              handles[index].write(overlays[index].after, overlays[index].replacement?.after);
             }
           } catch (error) {
             proof.restore();
             for (let index = written - 1; index >= 0; index--) {
               try {
-                ready[index].write(overlays[index].before, overlays[index].replacement?.before);
+                handles[index].write(overlays[index].before, overlays[index].replacement?.before);
               } catch (error) {
-                this.write(`Repair rollback failed: ${record.id} (${ready[index].output.kind}: ${ready[index].output.path})`, 'WARN', this.scope, error);
+                this.write(`Repair rollback failed: ${record.id} (${handles[index].output.kind}: ${handles[index].output.path})`, 'WARN', this.scope, error);
               }
             }
             throw error;
@@ -703,7 +694,7 @@ export class Repair extends Diagnostics {
           applied = {
             record,
             overlays,
-            handles: ready,
+            handles,
             proof,
             anchorOutputs: new Map(),
             stateOverlays,
@@ -746,7 +737,7 @@ export class Repair extends Diagnostics {
   private writeStates(overlays: RepairOverlay[]): RepairStateHandle[] {
     const root = this.variables();
     if (!root) throw new Error('Repair variables are not ready');
-    const handles = overlays.map(overlay => RepairState.handle(root, this.statePolicy(overlay.target)));
+    const handles = overlays.map(overlay => RepairState.handle(root, RepairState.binding(overlay.target)));
     const before = handles.map(handle => handle.read());
     if (
       before.some(
@@ -870,7 +861,6 @@ export class Repair extends Diagnostics {
       if (!updated || this.revoked.has(applied.record.id)) return;
       if (state === 'trial') this.verifiedTrials.add(applied.record.id);
       if (applied.stateOverlays.length) this.memories.set(applied.record.id, applied);
-      applied.proof.restore();
       applied.stateHandles = [];
     } catch (error) {
       this.rollback(applied);
@@ -921,9 +911,7 @@ export class Repair extends Diagnostics {
           } else if (!survived(overlay.after)) throw new Error('Repaired output was overwritten');
         }
         if (!atEnd) continue;
-        for (const step of Repair.pathSteps([...(applied.record.steps || []), { recipe: applied.record.recipe, context: applied.record.context }])) {
-          if (RepairRecipeParser.validatePaths(step.recipe, step.context)) RepairRecipeParser.validatePaths(step.recipe, this.livePathContext(step.context, true));
-        }
+        this.validatePaths([...(applied.record.steps || []), applied.record], true);
         applied.sourceVerified = true;
         if (applied.stateVerified) await this.finish(applied);
       } catch (error) {

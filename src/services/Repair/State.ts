@@ -1,6 +1,7 @@
 // ./src/services/Repair/State.ts
 
 import { NativeJSON } from './Json';
+import type { RepairTarget } from './Recipe';
 
 export type JSONValue = null | string | number | boolean | JSONValue[] | { [key: string]: JSONValue };
 export interface RepairStatePolicy {
@@ -30,11 +31,19 @@ export class RepairState {
   private static readonly DEPTH = 32;
   private static readonly unsafe = new Set(['__proto__', 'prototype', 'constructor', 'V', 'T', 'C', 'setup', 'window', 'globalThis', 'State', 'Story', 'Renderer']);
 
-  public static policy(value: unknown): RepairStatePolicy {
-    const policy = RepairState.detach(value) as unknown as RepairStatePolicy;
+  public static binding(target: Pick<RepairTarget, 'kind' | 'modName' | 'path' | 'signature'>): RepairStatePolicy {
+    if (target.kind !== 'state') throw new Error('State operation requires a state target');
+    const policy = RepairState.detach(NativeJSON.parse(target.signature || '{}')) as unknown as RepairStatePolicy;
     RepairState.keys(policy, ['modName', 'path', 'scope']);
-    if (typeof policy.modName !== 'string' || !policy.modName.trim() || policy.modName.length > 128 || policy.scope !== 'state') throw new Error('Invalid state policy');
     RepairState.path(policy.path);
+    if (
+      policy.scope !== 'state' ||
+      policy.modName !== 'maplebirch' ||
+      policy.modName !== target.modName ||
+      NativeJSON.stringify(policy.path) !== target.path ||
+      NativeJSON.stringify(policy) !== target.signature
+    )
+      throw new Error('Repair state binding changed');
     return policy;
   }
 
@@ -110,15 +119,13 @@ export class RepairState {
     return RepairState.inside(left, right) || RepairState.inside(right, left);
   }
 
-  public static fragment(policyValue: RepairStatePolicy, content: string, path: string[]): string {
-    const policy = RepairState.policy(policyValue);
+  public static fragment(policy: RepairStatePolicy, content: string, path: string[]): string {
     RepairState.path(path);
     if (!RepairState.inside(path, policy.path)) throw new Error('State fragment escapes its target');
     return RepairState.read(['value', ...path.slice(policy.path.length)], RepairState.envelope(content));
   }
 
-  public static replaceFragment(policyValue: RepairStatePolicy, content: string, path: string[], expected: string, replacement: string): string {
-    const policy = RepairState.policy(policyValue);
+  public static replaceFragment(policy: RepairStatePolicy, content: string, path: string[], expected: string, replacement: string): string {
     if (RepairState.fragment(policy, content, path) !== expected) throw new Error('Repair state fragment changed');
     const before = RepairState.envelope(expected);
     const next = RepairState.envelope(replacement);
@@ -127,7 +134,7 @@ export class RepairState {
     return RepairState.validate(policy, content, [next.exists ? { type: 'set', path, value: next.value! } : { type: 'delete', path }]);
   }
 
-  public static changes(value: unknown): RepairStateChange[] {
+  private static changes(value: unknown): RepairStateChange[] {
     const changes = RepairState.detach(value) as unknown as RepairStateChange[];
     if (!Array.isArray(changes) || !changes.length || changes.length > 128) throw new Error('Invalid state changes');
     for (const change of changes) {
@@ -141,11 +148,10 @@ export class RepairState {
     return changes;
   }
 
-  public static validate(policyValue: RepairStatePolicy, content: string, input: RepairStateChange[]): string {
-    const policy = RepairState.policy(policyValue);
+  public static validate(policy: RepairStatePolicy, content: string, changes: RepairStateChange[]): string {
     const state = RepairState.envelope(content);
-    const changes = RepairState.changes(input);
-    for (const change of changes) {
+    // 模拟时后续操作可能会修改前一步写入的对象。保留原提案供确认和重载时复核。
+    for (const change of RepairState.changes(changes)) {
       for (const path of [change.path, ...(change.to ? [change.to] : [])]) {
         if (!RepairState.inside(path, policy.path)) throw new Error('State change escapes its policy');
       }
@@ -198,9 +204,7 @@ export class RepairState {
     return RepairState.encode({ exists: true, value: RepairState.detach(current) as JSONValue });
   }
 
-  public static handle(root: object, policyValue: RepairStatePolicy): RepairStateHandle {
-    const policy = RepairState.policy(policyValue);
-    RepairState.read(policy.path, root);
+  public static handle(root: object, policy: RepairStatePolicy): RepairStateHandle {
     const snapshots: Slot[] = [];
     const rollback = (): void => {
       for (const { parent, key, descriptor } of [...snapshots].reverse()) {

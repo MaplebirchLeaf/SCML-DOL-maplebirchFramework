@@ -5,8 +5,7 @@ import type Repair from '../Repair';
 import type { RepairMemory } from '../Repair';
 import type Translator from '../Translator';
 import type { RepairConnectionInput } from './Connection';
-import type { RepairOverlay } from './Engine';
-import type { RepairRecipe } from './Recipe';
+import type { RepairOverlay, RepairRecipe } from './Recipe';
 
 type RepairStatus = keyof typeof Config.RepairStatus;
 
@@ -94,14 +93,7 @@ export default class RepairGUI {
   }
 
   public saveConnection(): Promise<void> {
-    return this.run(
-      'saving',
-      async () => {
-        await this.repair.saveConnection();
-        return 'completed';
-      },
-      'saveFailed'
-    );
+    return this.run('saving', () => this.repair.saveConnection(), 'saveFailed');
   }
 
   public testConnection(): Promise<void> {
@@ -176,7 +168,7 @@ export default class RepairGUI {
     );
   }
 
-  private async run(status: RepairStatus, task: (signal: AbortSignal) => Promise<RepairStatus>, failure: RepairStatus, timeout?: number): Promise<void> {
+  private async run(status: RepairStatus, task: (signal: AbortSignal) => Promise<RepairStatus | void>, failure: RepairStatus, timeout?: number): Promise<void> {
     if (this.destroyed || this.busy) return;
     this.busy = true;
     this.reason = '';
@@ -185,7 +177,7 @@ export default class RepairGUI {
     const timer = timeout ? setTimeout(() => controller.abort(), timeout) : undefined;
     try {
       const result = await task(controller.signal);
-      this.status = Config.RepairStatus[result];
+      this.status = Config.RepairStatus[result ?? 'completed'];
     } catch {
       this.repair.write(`Repair GUI action failed: ${status}`, 'WARN');
       if (status === 'analyzing') this.reason = 'Repair analysis failed';

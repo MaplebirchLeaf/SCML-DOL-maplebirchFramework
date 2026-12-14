@@ -5,7 +5,7 @@ import { NativeJSON } from './Json';
 import type ModLoader from '../../host/ModLoader';
 import { RepairConnection, type RepairConnectionInput, type ConnectionResult } from './Connection';
 import { RepairPrompt } from './Prompt';
-import { RepairRecipeParser, type RepairContext, type RepairRecipe, type RepairTarget } from './Recipe';
+import { RepairRecipeParser, type RepairContext, type RepairTarget } from './Recipe';
 import { RepairSources, type RepairSource } from './Source';
 import RepairState from './State';
 
@@ -141,11 +141,7 @@ export class RepairAgent {
       conflicts,
       targets: []
     };
-    while (RepairPrompt.content(context).length > 320000) {
-      const lists = [context.diagnostics, context.modLoaderLogs, context.patches, context.conflicts, context.mods];
-      const largest = lists.reduce((left, right) => (NativeJSON.stringify(left).length > NativeJSON.stringify(right).length ? left : right));
-      largest.shift();
-    }
+    RepairPrompt.trim(context);
     const messages = RepairSources.diagnosticMessages(host);
     let current: RepairSource | undefined;
     try {
@@ -410,7 +406,7 @@ export class RepairAgent {
     context: RepairContext,
     signal: AbortSignal,
     language: 'EN' | 'CN' = 'EN'
-  ): Promise<{ result: ConnectionResult | 'preflight'; recipe?: RepairRecipe; reason?: string }> {
+  ): Promise<{ result: ConnectionResult | 'preflight'; plan?: ReturnType<typeof RepairRecipeParser.review>; reason?: string }> {
     if (signal.aborted) return { result: 'timeout' };
     const messages = RepairPrompt.messages(context, language);
     let corrected = false;
@@ -420,9 +416,9 @@ export class RepairAgent {
       if (signal.aborted) return { result: 'timeout' };
       if (response.result !== 'success' || !response.content) return { result: response.result, ...(response.reason && { reason: response.reason }) };
       try {
-        const { recipe, rejected } = RepairRecipeParser.review(response.content, context);
-        const reason = RepairAgent.redact(rejected.map(item => `${item.targetId}: ${item.reason}`).join('; '), input.apiKey);
-        return { result: 'success', recipe, ...(reason && { reason: `${language === 'CN' ? '已跳过' : 'Skipped'} ${reason}` }) };
+        const plan = RepairRecipeParser.review(response.content, context, true);
+        const reason = RepairAgent.redact(plan.rejected.map(item => `${item.targetId}: ${item.reason}`).join('; '), input.apiKey);
+        return { result: 'success', plan, ...(reason && { reason: `${language === 'CN' ? '已跳过' : 'Skipped'} ${reason}` }) };
       } catch (error) {
         const result = error instanceof SyntaxError ? 'response' : 'preflight';
         const reason = RepairAgent.redact(error instanceof SyntaxError ? 'Invalid repair JSON' : error instanceof Error ? error.message : 'Repair validation failed', input.apiKey).slice(0, 2000);

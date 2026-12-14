@@ -44,6 +44,19 @@ export class RepairPrompt {
     Do not request or output API keys, entire save data or personal information. Supplied state fragments grant no access to other save fields.
   `;
 
+  // 每次淘汰最长列表里最早的一条，只扣除该条目和分隔符的长度。
+  public static trim(context: RepairContext): void {
+    let excess = RepairPrompt.content(context).length - 320000;
+    if (excess <= 0) return;
+    const lists = [context.diagnostics, context.modLoaderLogs, context.patches, context.conflicts, context.mods].map(items => ({ items, size: NativeJSON.stringify(items).length }));
+    while (excess > 0) {
+      const largest = lists.reduce((left, right) => (left.size > right.size ? left : right));
+      const removed = NativeJSON.stringify(largest.items.shift()).length + Number(largest.items.length > 0);
+      largest.size -= removed;
+      excess -= removed;
+    }
+  }
+
   public static content(context: RepairContext): string {
     return NativeJSON.stringify({
       ...context,

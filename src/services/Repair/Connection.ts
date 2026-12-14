@@ -39,48 +39,53 @@ export class RepairConnection {
     const url = new URL(apiUrl.trim());
     if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) throw new Error('Invalid API URL');
     url.pathname = url.pathname.replace(/\/+$/, '').replace(/\/(chat\/completions|messages|models(?:\/[^/]+:generateContent)?)$/, '');
-    const suffix = apiType === 'anthropic' ? '/messages' : apiType === 'gemini' ? `/models/${encodeURIComponent((model || '').replace(/^models\//, ''))}:generateContent` : '/chat/completions';
-    url.pathname += suffix;
+    if (model === undefined) url.pathname += '/models';
+    else if (apiType === 'gemini') url.pathname += `/models/${encodeURIComponent(model.replace(/^models\//, ''))}:generateContent`;
+    else url.pathname += apiType === 'anthropic' ? '/messages' : '/chat/completions';
     return url.href;
   }
 
-  private static async request(
-    input: RepairConnectionInput,
-    signal: AbortSignal,
-    list: boolean,
-    messages: RepairMessage[] = [{ role: 'user', content: 'Connection test. Reply briefly with OK.' }]
-  ): Promise<{ result: ConnectionResult; data?: ApiResponse | null; reason?: string }> {
-    let endpoint: string;
-    const type = input.apiType || 'openai';
-    try {
-      if (!RepairConnection.TYPES.includes(type) || (!list && !input.model.trim()) || /[\r\n]/.test(input.apiKey)) return { result: 'configuration' };
-      endpoint = RepairConnection.endpoint(input.apiUrl, type, input.model);
-      if (list) endpoint = endpoint.replace(/\/(chat\/completions|messages|models\/[^/]*:generateContent)$/, '/models');
-    } catch {
-      return { result: 'configuration' };
-    }
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-    const key = input.apiKey.trim();
-    if (key) headers[type === 'anthropic' ? 'x-api-key' : type === 'gemini' ? 'x-goog-api-key' : 'Authorization'] = type === 'openai' ? `Bearer ${key}` : key;
-    if (type === 'anthropic') {
-      headers['anthropic-version'] = '2023-06-01';
-      headers['anthropic-dangerous-direct-browser-access'] = 'true';
-    }
+  private static body(type: ApiType, model: string, messages: RepairMessage[]): string {
+    if (type === 'openai') return NativeJSON.stringify({ model, messages, stream: false });
     const system = messages
       .filter(message => message.role === 'system')
       .map(message => message.content)
       .join('\n');
     const users = messages.filter(message => message.role === 'user');
-    const body =
-      type === 'gemini'
-        ? { ...(system && { systemInstruction: { parts: [{ text: system }] } }), contents: users.map(message => ({ role: 'user', parts: [{ text: message.content }] })) }
-        : {
-            model: input.model.trim(),
-            messages: type === 'anthropic' ? users : messages,
-            ...(type === 'anthropic' ? { ...(system && { system }), max_tokens: system ? 8192 : 32 } : { stream: false })
-          };
+    if (type === 'anthropic') return NativeJSON.stringify({ model, messages: users, ...(system && { system }), max_tokens: system ? 8192 : 32 });
+    return NativeJSON.stringify({
+      ...(system && { systemInstruction: { parts: [{ text: system }] } }),
+      contents: users.map(message => ({ role: 'user', parts: [{ text: message.content }] }))
+    });
+  }
+
+  private static async request(input: RepairConnectionInput, signal: AbortSignal, messages?: RepairMessage[]): Promise<{ result: ConnectionResult; data?: ApiResponse | null; reason?: string }> {
+    let endpoint: string;
+    const type = input.apiType || 'openai';
     try {
-      const response = await fetch(endpoint, { method: list ? 'GET' : 'POST', headers, credentials: 'omit', redirect: 'error', signal, ...(!list && { body: NativeJSON.stringify(body) }) });
+      if (!RepairConnection.TYPES.includes(type) || (messages && !input.model.trim()) || /[\r\n]/.test(input.apiKey)) return { result: 'configuration' };
+      endpoint = RepairConnection.endpoint(input.apiUrl, type, messages ? input.model.trim() : undefined);
+    } catch {
+      return { result: 'configuration' };
+    }
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    const key = input.apiKey.trim();
+    if (type === 'anthropic') {
+      if (key) headers['x-api-key'] = key;
+      headers['anthropic-version'] = '2023-06-01';
+      headers['anthropic-dangerous-direct-browser-access'] = 'true';
+    } else if (type === 'gemini') {
+      if (key) headers['x-goog-api-key'] = key;
+    } else if (key) headers.Authorization = `Bearer ${key}`;
+    try {
+      const response = await fetch(endpoint, {
+        method: messages ? 'POST' : 'GET',
+        headers,
+        credentials: 'omit',
+        redirect: 'error',
+        signal,
+        body: messages && RepairConnection.body(type, input.model.trim(), messages)
+      });
       if (response.status === 401 || response.status === 403) return { result: 'unauthorized' };
       if (response.status === 429) return { result: 'rateLimit' };
       if (response.status >= 500) return { result: 'server' };
@@ -101,27 +106,28 @@ export class RepairConnection {
   }
 
   public static async complete(input: RepairConnectionInput, messages: RepairMessage[], signal: AbortSignal): Promise<{ result: ConnectionResult; content?: string; reason?: string }> {
-    const { result, data, reason } = await RepairConnection.request(input, signal, false, messages);
+    const { result, data, reason } = await RepairConnection.request(input, signal, messages);
     if (result !== 'success') return { result, ...(reason && { reason }) };
-    const type = input.apiType || 'openai';
-    const stop = type === 'anthropic' ? data?.stop_reason : type === 'gemini' ? data?.candidates?.[0]?.finishReason : data?.choices?.[0]?.finish_reason;
+    const stop = input.apiType === 'anthropic' ? data?.stop_reason : input.apiType === 'gemini' ? data?.candidates?.[0]?.finishReason : data?.choices?.[0]?.finish_reason;
     if (['length', 'max_tokens', 'model_context_window_exceeded', 'MAX_TOKENS'].includes(stop || '')) return { result: 'truncated' };
-    const content =
-      type === 'anthropic'
-        ? Array.isArray(data?.content)
-          ? data.content
-              .filter(part => part?.type === 'text' && typeof part.text === 'string')
-              .map(part => part.text)
-              .join('')
-          : undefined
-        : type === 'gemini'
-          ? Array.isArray(data?.candidates?.[0]?.content?.parts)
-            ? data.candidates[0]
-                .content!.parts!.filter(part => !part?.thought && typeof part?.text === 'string')
-                .map(part => part.text)
-                .join('')
-            : undefined
-          : data?.choices?.[0]?.message?.content;
+    let content: unknown;
+    if (input.apiType === 'anthropic') {
+      if (Array.isArray(data?.content))
+        content = data.content
+          .filter(part => part?.type === 'text' && typeof part.text === 'string')
+          .map(part => part.text)
+          .join('');
+    } else if (input.apiType === 'gemini') {
+      const candidate = data?.candidates?.[0];
+      const parts = candidate?.content?.parts;
+      if (Array.isArray(parts))
+        content = parts
+          .filter(part => !part?.thought && typeof part?.text === 'string')
+          .map(part => part.text)
+          .join('');
+    } else {
+      content = data?.choices?.[0]?.message?.content;
+    }
     if (typeof content === 'string' && content.length > RepairRecipeParser.MAX_LENGTH) return { result: 'oversized' };
     return typeof content === 'string' && content.trim() ? { result: 'success', content } : { result: 'response', reason: 'API response contains no text' };
   }
@@ -131,19 +137,19 @@ export class RepairConnection {
   }
 
   public static async listModels(input: RepairConnectionInput, signal: AbortSignal): Promise<{ result: ConnectionResult; models: string[] }> {
-    const { result, data } = await RepairConnection.request(input, signal, true);
+    const { result, data } = await RepairConnection.request(input, signal);
     if (result !== 'success') return { result, models: [] };
-    const entries =
-      input.apiType === 'gemini'
-        ? Array.isArray(data?.models)
-          ? data.models
-              .filter(item => typeof item?.name === 'string' && Array.isArray(item.supportedGenerationMethods) && item.supportedGenerationMethods.includes('generateContent'))
-              .map(item => item.name!.replace(/^models\//, ''))
-          : []
-        : Array.isArray(data?.data)
-          ? data.data.map(item => item?.id)
-          : [];
-    const models = [...new Set(entries.filter((id): id is string => typeof id === 'string' && !!id))].sort();
+    const ids = new Set<string>();
+    if (input.apiType === 'gemini') {
+      for (const item of Array.isArray(data?.models) ? data.models : []) {
+        if (typeof item?.name !== 'string' || !Array.isArray(item.supportedGenerationMethods) || !item.supportedGenerationMethods.includes('generateContent')) continue;
+        const id = item.name.replace(/^models\//, '');
+        if (id) ids.add(id);
+      }
+    } else if (Array.isArray(data?.data)) {
+      for (const item of data.data) if (typeof item?.id === 'string' && item.id) ids.add(item.id);
+    }
+    const models = [...ids].sort();
     return { result: models.length ? 'success' : 'response', models };
   }
 }
