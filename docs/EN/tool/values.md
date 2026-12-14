@@ -350,7 +350,7 @@ Allow `null`:
 ['a', 'b'].either(undefined, true);
 ```
 
-For reproducible random sequences, use [randSystem](random.md).
+For reproducible random sequences, use [`maplebirch.tool.rand`](random.md).
 
 ## convert
 

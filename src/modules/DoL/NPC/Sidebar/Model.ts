@@ -1,8 +1,8 @@
 import maplebirch from '../../../../core';
 import dol from '../../Host';
 import type NPCManager from '../../NPC';
-import Layer from '../SidebarConfig/Layer';
-import { transformationDefaults } from '../SidebarConfig/transformation_layers';
+import Layer from './Layers/Layer';
+import { transformationDefaults } from './Layers/Transformation';
 import Outfit from './Outfit';
 
 import type { NPCData } from '../../NPC';

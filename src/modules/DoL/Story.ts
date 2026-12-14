@@ -1,11 +1,11 @@
 import type { CombatState } from './Combat/Companions/Team';
 import type { NPCBase, NPCData } from './NPC';
-import type { BodywritingItem } from './Patches/Bodywriting';
-import type { FoodstuffItem } from './Patches/Foodstuff';
-import type { LocationConfig } from './Patches/Location';
-import type { FishData } from './Patches/Fishing';
-import type { AntiqueConfig } from './Patches/Antiques';
-import type { TraitCategory } from './Patches/Traits';
+import type { BodywritingItem } from './ToolCollection/Patches/Bodywriting';
+import type { FoodstuffItem } from './ToolCollection/Patches/Foodstuff';
+import type { LocationConfig } from './ToolCollection/Patches/Location';
+import type { FishData } from './ToolCollection/Patches/Fishing';
+import type { AntiqueConfig } from './ToolCollection/Patches/Antiques';
+import type { TraitCategory } from './ToolCollection/Patches/Traits';
 
 // gameStartOnly 先创建基础字段，variablesStart2 才填入角色创建的结果。
 export interface Player {

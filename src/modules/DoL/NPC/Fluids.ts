@@ -1,5 +1,5 @@
 import dol from '../Host';
-import type { TimeManager } from '../Dynamic/TimeEvents';
+import type { TimeManager } from '../Dynamic/Time';
 
 export type NPCFluidPart = 'vagina' | 'vaginaoutside' | 'anus' | 'mouth' | 'penis' | 'chest' | 'face' | 'hair' | 'bottom' | 'feet' | 'leftarm' | 'rightarm' | 'neck' | 'thigh' | 'tummy';
 

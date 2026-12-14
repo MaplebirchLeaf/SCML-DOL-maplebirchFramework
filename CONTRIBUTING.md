@@ -54,13 +54,19 @@ flowchart TB
 
 ### 从一个改动找到文件
 
-下表中的 `DoL/` 指 `src/modules/DoL/`。一项业务用同名文件和目录组织，入口文件负责公开接口，目录收纳实现。比如 `DoL/NPC.ts` 汇总人物接口，`DoL/NPC/` 负责记忆、日程和场景人物。
+在 [src/modules/](src/modules) 里，先找模块的同名文件，再进同名目录。`ToolCollection.ts` 组装工具，`ToolCollection/Macros.ts` 实现宏工具。只有 DoL 才用得到的扩展放在 `DoL/ToolCollection/`。下表中的 `DoL/` 指 `src/modules/DoL/`。
+
+> [!TIP]
+> 要改 `tool.macro.after` 的执行顺序，去通用层的 `ToolCollection/Macros.ts`。要改 `<<lanButton>>` 的点击行为，去 `DoL/ToolCollection/Macros/lanButton.ts`。宏处理函数沿用宏名，类和模块文件使用 `PascalCase`。
 
 | 想做的事                        | 先读这里                                                                                                                                                 | 重点检查                                         |
 | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
 | 改变模块加载顺序                | `DoL/index.ts` → [Modules](src/services/Modules.ts)                                                                                                      | 声明依赖、检查循环和禁用后的连带影响             |
-| 增加原版宏的前后处理            | [宏工具](src/modules/Frameworks/macros.ts) → `DoL/Macros.ts`                                                                                             | 宏何时定义，回调是否保留原来的上下文和返回值     |
+| 增加原版宏的前后处理            | [宏工具](src/modules/ToolCollection/Macros.ts) → `DoL/ToolCollection/Macros.ts`                                                                          | 宏何时定义，回调是否保留原来的上下文和返回值     |
+| 调整音轨和播放列表              | [Audio.ts](src/modules/Audio.ts) → [Audio/Track.ts](src/modules/Audio/Track.ts)、[Audio/Playlist.ts](src/modules/Audio/Playlist.ts)                      | 切换音轨、循环、卸载后是否仍有播放回调           |
+| 修改存档迁移工具                | [ToolCollection.ts](src/modules/ToolCollection.ts) → [Migration.ts](src/modules/ToolCollection/Migration.ts)                                             | 只处理模组主动传入的数据                         |
 | 修改 NPC 的记忆、日程或场景注入 | `DoL/NPC.ts` → `DoL/NPC/Memory.ts`、`DoL/NPC/Schedule.ts`、`DoL/NPC/Roster.ts`                                                                           | 新开局、同一事件再次触发、读档后第一次查询       |
+| 调整 NPC 侧栏图层               | `DoL/NPC/Sidebar/Layers.ts` → `DoL/NPC/Sidebar/Layers/Face.ts` 等                                                                                        | 同时检查当前人物和上一位人物的图层               |
 | 给角色加衣物或画布处理          | `DoL/Character.ts` → `DoL/Character/Clothes.ts`                                                                                                          | 配置读取、渲染时机和图层排序                     |
 | 调整战斗操作或同伴回合          | `DoL/Combat.ts` → `DoL/Combat/Actions.ts`、`DoL/Combat/Companions.ts`                                                                                    | 操作提示、执行顺序、同伴回合是否只结算一次       |
 | 调整 AI 修复                    | [Repair](src/services/Repair.ts) → [Agent](src/services/Repair/Agent.ts)、[Recipe](src/services/Repair/Recipe.ts)、[State](src/services/Repair/State.ts) | 诊断脱敏、预览与保存的一致性、目标变化时拒绝应用 |
@@ -188,7 +194,7 @@ export * from './modules/Notebook';
 重新构建后，打开故事，在控制台检查 `Object.keys(maplebirch.dependencyGraph)`。应当只有 `tool` 和 `notes`。故事就绪后，`maplebirch.notes.opened` 应为 `true`。
 
 > [!NOTE]
-> 要给 DoL 增删单个模块，请同步调整 `DoL/index.ts` 中的依赖关系和 `CoreModules`。例如 `combat` 依赖 `npc`，直接删除 `NPC.ts` 会让战斗模块失去依赖。学校、社交等专属区域见 `DoL/Replacements.ts`。
+> 要给 DoL 增删单个模块，请同步调整 `DoL/index.ts` 中的依赖关系和 `CoreModules`。例如 `combat` 依赖 `npc`，直接删除 `NPC.ts` 会让战斗模块失去依赖。学校、社交等专属区域见 `DoL/ToolCollection/Zones.ts`。
 
 ## 选择事件与时机
 
@@ -204,13 +210,13 @@ export * from './modules/Notebook';
 
 **排查某个事件时，先看签名，再查触发点。** [Emitter](src/infra/Emitter.ts) 负责分发，具体业务决定何时通知。
 
-| DoL 事件                       | 触发位置                       | 同步约束       |
-| ------------------------------ | ------------------------------ | -------------- |
-| `:variable`、`:options`        | `DoL/Variables.ts`             | 同步           |
-| `:npcInit`、`:npcInject`       | `DoL/NPC/Roster.ts`            | 同步           |
-| `:npcMemory`                   | `DoL/NPC/Memory.ts`            | 可返回 Promise |
-| `:timeChange`                  | `DoL/Dynamic/TimeEvents.ts`    | 可返回 Promise |
-| `:modifyWeather`、`:onWeather` | `DoL/Dynamic/WeatherEvents.ts` | 前者同步       |
+| DoL 事件                       | 触发位置                 | 同步约束       |
+| ------------------------------ | ------------------------ | -------------- |
+| `:variable`、`:options`        | `DoL/Variables.ts`       | 同步           |
+| `:npcInit`、`:npcInject`       | `DoL/NPC/Roster.ts`      | 同步           |
+| `:npcMemory`                   | `DoL/NPC/Memory.ts`      | 可返回 Promise |
+| `:timeChange`                  | `DoL/Dynamic/Time.ts`    | 可返回 Promise |
+| `:modifyWeather`、`:onWeather` | `DoL/Dynamic/Weather.ts` | 前者同步       |
 
 允许异步回调的事件也要看调用点。`void core.trigger(...)` 会继续执行，后续逻辑不能假设异步任务已经完成。
 

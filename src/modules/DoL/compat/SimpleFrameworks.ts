@@ -1,5 +1,5 @@
 import maplebirch from '../../../core';
-import { TimeEventType } from '../Dynamic/TimeEvents';
+import { TimeEventType } from '../Dynamic/Time';
 
 interface CompatTimeData {
   prevDate?: DateTime;

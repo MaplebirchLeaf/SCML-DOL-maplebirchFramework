@@ -23,8 +23,7 @@ export { default as CredentialVault } from './services/CredentialVault';
 export * from './services/CloudSave';
 
 export { default as Audio, type AudioEventData } from './modules/Audio';
-export { default as Dynamic } from './modules/Dynamic';
-export * from './modules/State';
+export { default as Dynamic, StateManager, type StateEventOptions } from './modules/Dynamic';
 export { default as ToolCollection } from './modules/ToolCollection';
 export type * from './modules/ToolCollection';
 

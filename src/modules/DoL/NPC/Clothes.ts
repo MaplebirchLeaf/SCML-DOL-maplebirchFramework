@@ -1,21 +1,21 @@
 import type NPCManager from '../NPC';
-import NPCOutfitSets from './Clothes/NPCOutfitSets';
-import NPCSidebarArt from './Clothes/NPCSidebarArt';
-import NPCSidebarWardrobe from './Clothes/NPCSidebarWardrobe';
+import OutfitSets from './Clothes/OutfitSets';
+import Art from './Clothes/Art';
+import Wardrobe from './Clothes/Wardrobe';
 
 import { compileBooleanExpression } from '../../../utils/condition';
 
 export type Condition = boolean | string | (() => boolean) | Condition[];
 
 class NPCClothes {
-  public readonly outfitSets: NPCOutfitSets;
-  public readonly art: NPCSidebarArt;
-  public readonly wardrobe: NPCSidebarWardrobe;
+  public readonly outfitSets: OutfitSets;
+  public readonly art: Art;
+  public readonly wardrobe: Wardrobe;
 
   public constructor(private readonly manager: NPCManager) {
-    this.outfitSets = new NPCOutfitSets(manager);
-    this.art = new NPCSidebarArt(manager);
-    this.wardrobe = new NPCSidebarWardrobe(manager);
+    this.outfitSets = new OutfitSets(manager);
+    this.art = new Art(manager);
+    this.wardrobe = new Wardrobe(manager);
   }
 
   public matches(condition?: Condition): boolean {

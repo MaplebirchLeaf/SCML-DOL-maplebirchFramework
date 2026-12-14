@@ -195,16 +195,16 @@ maplebirch.audio.unbindProgress('music-progress', 'music-time');
 
 ## 内部结构
 
-音频模块入口仍然是 **`src/modules/Audio.ts`**，对外注册为 **`maplebirch.audio`**。辅助类拆到 **`src/modules/AudioAddon/`**：
+从 `src/modules/Audio.ts` 查看 `maplebirch.audio` 的公开方法。具体实现放在同名目录 `src/modules/Audio/` 中。
 
-| 文件                     | 作用                                            |
-| :----------------------- | :---------------------------------------------- |
-| `Audio.ts`               | `AudioManager`、IndexedDB、缓存、事件、对外 API |
-| `AudioAddon/Track.ts`    | 音轨数据对象                                    |
-| `AudioAddon/Playlist.ts` | 播放列表、播放模式、上一首/下一首/随机逻辑      |
-| `AudioAddon/Ambience.ts` | 独立环境音层、交叉淡化和释放                    |
-| `AudioAddon/Effects.ts`  | 短音效频道、冷却、过期取消和缓存                |
-| `AudioAddon/Sound.ts`    | 避免已卸载音频执行晚到的休眠恢复回调            |
+| 文件                | 作用                                       |
+| :------------------ | :----------------------------------------- |
+| `Audio.ts`          | `Audio`、IndexedDB、缓存、事件、对外 API   |
+| `Audio/Track.ts`    | 音轨数据对象                               |
+| `Audio/Playlist.ts` | 播放列表、播放模式、上一首/下一首/随机逻辑 |
+| `Audio/Ambience.ts` | 独立环境音层、交叉淡化和释放               |
+| `Audio/Effects.ts`  | 短音效频道、冷却、过期取消和缓存           |
+| `Audio/Sound.ts`    | 避免已卸载音频执行晚到的休眠恢复回调       |
 
 ---
 

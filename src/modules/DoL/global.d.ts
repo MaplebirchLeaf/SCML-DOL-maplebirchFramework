@@ -1,13 +1,13 @@
 import type { GameOriginalImagePack } from '@scml/types/GameOriginalImagePackMod/GameOriginalImagePack';
 import type { BeautySelectorAddon } from '@scml/types/AddonMod_BeautySelector/BeautySelectorAddon';
 import type { ImgLoaderHooker } from '@scml/types/Hook_ImgLoader/ImgLoaderHooker';
-import type { _languageSwitch } from './Macros/lanSwitch';
+import type { lanSwitch as switchLanguage } from './ToolCollection/Macros/lanSwitch';
 import type ImageLoader from './ImageLoader';
 import type { ActionType, ActionValue } from './Combat/Actions';
 import type { TimeConstants as FrameworkTimeConstants } from './Dynamic/DateTime';
 import type { SaveDatabase, SaveCompression, SaveDetails, SaveState } from '../../services/CloudSave';
 import type { ChildRecord, PregnancyOrifice, PregnancyRecord } from './Story';
-import type { TimeData } from './Dynamic/TimeEvents';
+import type { TimeData } from './Dynamic/Time';
 import type { NPCBase, NamedNPC, MemoryKey, MemoryEntry } from './NPC';
 import type { VariableSource } from './Variables';
 import type { SugarCubeStoryVariables, SugarCubeTemporaryVariables } from 'twine-sugarcube/userdata';
@@ -50,7 +50,7 @@ declare global {
     initPillContextButtons(item: { name: string; type: string }): void;
     closeOverlay(): void;
     updateOptions(): void;
-    lanSwitch: typeof _languageSwitch;
+    lanSwitch: typeof switchLanguage;
     readonly loadImage: typeof ImageLoader.load;
     readonly V: typeof V;
     readonly C: typeof C;
@@ -65,7 +65,7 @@ declare global {
   }
 
   const loadImage: typeof ImageLoader.load;
-  const lanSwitch: typeof _languageSwitch;
+  const lanSwitch: typeof switchLanguage;
 
   const StartConfig: { version: string };
   const statChange: { minPain(): number };

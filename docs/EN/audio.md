@@ -195,16 +195,16 @@ maplebirch.audio.unbindProgress('music-progress', 'music-time');
 
 ## Internal Structure
 
-The public module entry remains **`src/modules/Audio.ts`**, registered as **`maplebirch.audio`**. Supporting classes live in **`src/modules/AudioAddon/`**:
+Start with `src/modules/Audio.ts` for the public `maplebirch.audio` API. Its supporting classes live in `src/modules/Audio/`.
 
-| File                     | Purpose                                              |
-| :----------------------- | :--------------------------------------------------- |
-| `Audio.ts`               | `AudioManager`, IndexedDB, cache, events, public API |
-| `AudioAddon/Track.ts`    | Track data object                                    |
-| `AudioAddon/Playlist.ts` | Playlist, play modes, previous/next/shuffle logic    |
-| `AudioAddon/Ambience.ts` | Independent ambience layers, crossfades, and cleanup |
-| `AudioAddon/Effects.ts`  | Effect channels, cooldowns, expiry, and cache        |
-| `AudioAddon/Sound.ts`    | Guards late context-resume callbacks after unload    |
+| File                | Purpose                                              |
+| :------------------ | :--------------------------------------------------- |
+| `Audio.ts`          | `Audio`, IndexedDB, cache, events, public API        |
+| `Audio/Track.ts`    | Track data object                                    |
+| `Audio/Playlist.ts` | Playlist, play modes, previous/next/shuffle logic    |
+| `Audio/Ambience.ts` | Independent ambience layers, crossfades, and cleanup |
+| `Audio/Effects.ts`  | Effect channels, cooldowns, expiry, and cache        |
+| `Audio/Sound.ts`    | Guards late context-resume callbacks after unload    |
 
 ---
 

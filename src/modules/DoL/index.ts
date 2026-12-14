@@ -1,8 +1,8 @@
 import maplebirch from '../../core';
 import DoLDynamic from './Dynamic';
-import { StateManager } from '../State';
-import { TimeManager } from './Dynamic/TimeEvents';
-import { WeatherManager } from './Dynamic/WeatherEvents';
+import { StateManager } from '../Dynamic';
+import { TimeManager } from './Dynamic/Time';
+import { WeatherManager } from './Dynamic/Weather';
 import DoLToolCollection from './ToolCollection';
 import Audio from '../Audio';
 import Variables from './Variables';

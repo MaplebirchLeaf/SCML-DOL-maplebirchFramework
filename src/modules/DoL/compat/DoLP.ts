@@ -1,6 +1,6 @@
 import type { MaplebirchCore } from '../../../core';
 import type Transformation from '../Character/Transformation';
-import { type SuppressCondition } from '../Character/TransformationConfig';
+import { type SuppressCondition } from '../Character/Transformation/Config';
 import dol from '../Host';
 import Plus from './Plus';
 

@@ -1,7 +1,7 @@
 import { isRecord } from '../../../utils/object';
 import type NPCManager from '../NPC';
 import type { NPCBodyData, NPCSidebarState } from './Sidebar/Model';
-import { transformationDefaults } from './SidebarConfig/transformation_layers';
+import { transformationDefaults } from './Sidebar/Layers/Transformation';
 import dol from '../Host';
 
 export interface NPCTransformationState {

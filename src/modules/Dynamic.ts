@@ -4,6 +4,8 @@ import type { MaplebirchCore } from '../core';
 import type { ScopedLog } from '../infra/Diagnostics';
 import Lifecycle, { type LifecycleTarget } from '../infra/Lifecycle';
 
+export { StateManager, type StateEventOptions } from './Dynamic/State';
+
 class Dynamic extends Lifecycle<string, LifecycleTarget> {
   public readonly log: ScopedLog;
 

@@ -1,34 +1,33 @@
 import type { MaplebirchCore } from '../core';
-import type { ScopedLog } from '../infra/Diagnostics';
-import Migration from '../migrations/Migration';
-import Console from './Frameworks/ConsoleCheat';
-import randSystem from './Frameworks/RandSystem';
-import defineMacros, { type MacroFunction, type SimpleMacroFunction, type MacroTags, type SkipArgs, type MacroPhase } from './Frameworks/macros';
-import htmlTools from './Frameworks/HtmlTools';
-import { ZonesManager, type InitFunction, type ZoneWidget } from './Frameworks/ZonesManager';
-import LinkZoneManager from './Frameworks/ApplyLinkZone';
-import Patch from './Frameworks/Patch';
-import Diagnostics from '../infra/Diagnostics';
+import Diagnostics, { type ScopedLog } from '../infra/Diagnostics';
+import Migration from './ToolCollection/Migration';
+import Console from './ToolCollection/Console';
+import Random from './ToolCollection/Random';
+import Macros, { type MacroFunction, type SimpleMacroFunction, type MacroTags, type SkipArgs, type MacroPhase } from './ToolCollection/Macros';
+import Text from './ToolCollection/Text';
+import Zones, { type InitFunction, type ZoneWidget } from './ToolCollection/Zones';
+import LinkZone from './ToolCollection/LinkZone';
+import Patch from './ToolCollection/Patch';
 
 export type { MacroPhase, MacroFunction, ZoneWidget };
-export type { MacroContext, MacroWrapper } from './Frameworks/macros';
+export type { MacroContext, MacroWrapper } from './ToolCollection/Macros';
 
 export type ToolOptions = {
   zones?: readonly string[];
   label?: (en: string, cn?: string) => string;
   console?: new (manager: ToolCollection) => Console;
-  macro?: new (manager: ToolCollection) => defineMacros;
+  macro?: new (manager: ToolCollection) => Macros;
 };
 
 class ToolCollection {
   public readonly log!: ScopedLog;
   public readonly console: Console;
   public readonly migration: typeof Migration = Object.freeze(Migration);
-  public readonly rand: typeof randSystem = Object.freeze(randSystem);
-  public readonly macro: defineMacros;
-  public readonly text: htmlTools;
-  public readonly zone: ZonesManager;
-  public readonly link: typeof LinkZoneManager;
+  public readonly rand: typeof Random = Object.freeze(Random);
+  public readonly macro: Macros;
+  public readonly text: Text;
+  public readonly zone: Zones;
+  public readonly link: typeof LinkZone;
   public readonly label: (en: string, cn?: string) => string;
   public readonly patch: Patch;
 
@@ -38,10 +37,10 @@ class ToolCollection {
   ) {
     this.label = options.label ?? ((en, cn) => (core.Language === 'CN' ? (cn ?? en) : en));
     this.console = Object.seal(new (options.console ?? Console)(this));
-    this.zone = Object.seal(new ZonesManager(core, options.zones));
-    this.link = Object.freeze(LinkZoneManager.install(this));
-    this.macro = Object.freeze(new (options.macro ?? defineMacros)(this)) as defineMacros;
-    this.text = Object.seal(new htmlTools(core, this.label));
+    this.zone = Object.seal(new Zones(core, options.zones));
+    this.link = Object.freeze(LinkZone.install(this));
+    this.macro = Object.freeze(new (options.macro ?? Macros)(this)) as Macros;
+    this.text = Object.seal(new Text(core, this.label));
     this.patch = new Patch((name, error) => core.infra.diagnostics.record(`Patch ${name}: ${Diagnostics.message(error)}`, 'ERROR', 'patch', error));
   }
 
@@ -60,7 +59,7 @@ class ToolCollection {
     this.macro.defineS(name, fn, tags, skipArgs, maintainContext, phase);
   }
 
-  public wrap(...args: Parameters<defineMacros['wrap']>): void {
+  public wrap(...args: Parameters<Macros['wrap']>): void {
     this.macro.wrap(...args);
   }
 
@@ -68,7 +67,7 @@ class ToolCollection {
     this.zone.addTo(zone, ...widgets);
   }
 
-  public inject(...databases: Parameters<ZonesManager['inject']>): void {
+  public inject(...databases: Parameters<Zones['inject']>): void {
     this.zone.inject(...databases);
   }
 }

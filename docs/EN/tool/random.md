@@ -9,7 +9,7 @@ Should a book change when a choice is redrawn? Save the chosen book in `V` for a
 
 ## Purpose
 
-`randSystem` creates reproducible random number generators. Use it when a mod needs saved seeds, repeatable results, replayable random events, backtracking, or easier debugging.
+`maplebirch.tool.rand` creates reproducible random number generators. Use it when a mod needs saved seeds, repeatable results, replayable random events, backtracking, or easier debugging.
 
 For one-off randomness, the [Utilities](values.md) helpers `random()` or `either()` may be enough. Use **`maplebirch.tool.rand.create()`** when the same state should produce the same sequence.
 

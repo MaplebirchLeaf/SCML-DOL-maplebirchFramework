@@ -1,6 +1,6 @@
 import maplebirch from '../../../../core';
 import dol from '../../Host';
-import Layer from '../SidebarConfig/Layer';
+import Layer from './Layers/Layer';
 import type { NPCSidebarOptions } from './Model';
 
 // prettier-ignore

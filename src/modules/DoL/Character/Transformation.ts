@@ -4,7 +4,7 @@ import maplebirch from '../../../core';
 import type { ScopedLog } from '../../../infra/Diagnostics';
 import type { Translation } from '../../../services/Translator';
 import type Character from '../Character';
-import { AnimalMacros, AnimalTransforms, type NativeHistoryEntry, SuppressConditions, BuildUpdaters, type DecayCondition, type SuppressCondition, type BuildUpdater } from './TransformationConfig';
+import { AnimalMacros, AnimalTransforms, type NativeHistoryEntry, SuppressConditions, BuildUpdaters, type DecayCondition, type SuppressCondition, type BuildUpdater } from './Transformation/Config';
 import dol from '../Host';
 
 interface Part {

@@ -1,6 +1,6 @@
 import type { MaplebirchCore } from '../../../core';
 import type Transformation from '../Character/Transformation';
-import type { BuildUpdater, DecayCondition, NativeHistoryEntry, NativeMacroMap, NativeTransformState, SuppressCondition } from '../Character/TransformationConfig';
+import type { BuildUpdater, DecayCondition, NativeHistoryEntry, NativeMacroMap, NativeTransformState, SuppressCondition } from '../Character/Transformation/Config';
 import dol from '../Host';
 
 interface TransformationPart {

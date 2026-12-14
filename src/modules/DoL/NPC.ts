@@ -7,7 +7,7 @@ import { clone, fill, merge } from '../../utils';
 import dol, { type DoLVariables } from './Host';
 import { NamedNPC, type NPCData } from './NPC/NamedNPC';
 import Memory from './NPC/Memory';
-import { Profile } from './NPC/NPCProfile';
+import { Profile } from './NPC/Profile';
 import NPCRoster, { type NPCPregnancyConfig } from './NPC/Roster';
 import NPCSocial, { type SocialConfig, type NPCStatConfig } from './NPC/Social';
 import Schedule, { type ScheduleConfig, type ScheduleBuilder } from './NPC/Schedule';

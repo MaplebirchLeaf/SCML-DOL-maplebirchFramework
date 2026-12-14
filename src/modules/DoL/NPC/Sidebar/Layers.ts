@@ -2,33 +2,33 @@ import maplebirch from '../../../../core';
 import dol from '../../Host';
 import Model, { type NPCSidebarOptions } from './Model';
 import Portraits from './Portraits';
-import Layer from '../SidebarConfig/Layer';
-import base_layers from '../SidebarConfig/base_layers';
-import fluids_layers from '../SidebarConfig/fluids_layers';
-import head_layers from '../SidebarConfig/head_layers';
-import face_layers from '../SidebarConfig/face_layers';
-import neck_layers from '../SidebarConfig/neck_layers';
-import upper_layers from '../SidebarConfig/upper_layers';
-import lower_layers from '../SidebarConfig/lower_layers';
-import hands_layers from '../SidebarConfig/hands_layers';
-import handheld_layers from '../SidebarConfig/handheld_layers';
-import legs_layers from '../SidebarConfig/legs_layers';
-import feet_layers from '../SidebarConfig/feet_layers';
-import transformation_layers from '../SidebarConfig/transformation_layers';
+import Layer from './Layers/Layer';
+import base from './Layers/Base';
+import fluids from './Layers/Fluids';
+import head from './Layers/Head';
+import face from './Layers/Face';
+import neck from './Layers/Neck';
+import upper from './Layers/Upper';
+import lower from './Layers/Lower';
+import hands from './Layers/Hands';
+import handheld from './Layers/Handheld';
+import legs from './Layers/Legs';
+import feet from './Layers/Feet';
+import transformation from './Layers/Transformation';
 
-const npc_layers = {
-  ...base_layers,
-  ...fluids_layers,
-  ...head_layers,
-  ...face_layers,
-  ...neck_layers,
-  ...upper_layers,
-  ...lower_layers,
-  ...hands_layers,
-  ...handheld_layers,
-  ...legs_layers,
-  ...feet_layers,
-  ...transformation_layers,
+const npcLayers = {
+  ...base,
+  ...fluids,
+  ...head,
+  ...face,
+  ...neck,
+  ...upper,
+  ...lower,
+  ...hands,
+  ...handheld,
+  ...legs,
+  ...feet,
+  ...transformation,
   nnpc_genitals: Layer.clothes('genitals', 'main', {
     srcfn: (options: NPCSidebarOptions) => {
       const nnpc = options.maplebirch!.nnpc!;
@@ -75,7 +75,7 @@ const npc_layers = {
 };
 
 export default class Layers {
-  public static readonly main = { ...npc_layers, ...Layers.previous(npc_layers) };
+  public static readonly main = { ...npcLayers, ...Layers.previous(npcLayers) };
 
   private static previous(layers: Record<string, any>) {
     const remap_filters = (value: unknown) => (Array.isArray(value) ? value.map(Layer.previousFilter) : value);

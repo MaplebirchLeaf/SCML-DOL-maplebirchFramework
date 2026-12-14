@@ -4,11 +4,11 @@ import type { MaplebirchCore } from '../core';
 import type { ScopedLog } from '../infra/Diagnostics';
 import { Howler, type Howl, type HowlOptions } from 'howler';
 import { bytesToBase64 } from '../utils/binary';
-import Playlist, { PlayMode, type PlayModeType } from './AudioAddon/Playlist';
-import Track from './AudioAddon/Track';
-import Ambience from './AudioAddon/Ambience';
-import Effects from './AudioAddon/Effects';
-import Sound from './AudioAddon/Sound';
+import Playlist, { PlayMode, type PlayModeType } from './Audio/Playlist';
+import Track from './Audio/Track';
+import Ambience from './Audio/Ambience';
+import Effects from './Audio/Effects';
+import Sound from './Audio/Sound';
 
 const PlayState = {
   IDLE: 'idle',
