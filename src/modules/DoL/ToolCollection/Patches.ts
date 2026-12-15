@@ -15,6 +15,12 @@ import FeatBoosts from './Patches/FeatBoosts';
 export default class DoLPatches {
   public static install(tool: ToolCollection) {
     const { core, patch } = tool;
+    Location.configure('lake_ruin', {
+      base: {
+        bloodmoon: { condition: () => Weather.bloodMoon && !Weather.isSnow },
+        blood_moon_snow: { condition: () => Weather.bloodMoon && Weather.isSnow }
+      }
+    });
     FeatBoosts.install(tool);
     tool.macro.after('generateTipsList', () => Tips.inject(dol.setup.tipsList), 'storyinit');
     tool.macro.after('museumAntiqueText', () => Antiques.inject(dol.temporary.museumAntiqueText), 'storyinit');

@@ -2,7 +2,6 @@ import type { SC2DataManager } from '@scml/types/sugarcube-2-ModLoader/SC2DataMa
 import type { Gui } from '@scml/types/Mod_LoaderGui/Gui';
 import type { ModUtils } from '@scml/types/sugarcube-2-ModLoader/Utils';
 import type { MaplebirchCore } from '../core';
-import type { TwineSugarCube } from './twine-sugarcube';
 import type * as utils from '../utils';
 import type { MergeFilterFn } from '../utils/object';
 import type { ContainsMode, ContainsOptions } from '../utils/array';
@@ -11,7 +10,9 @@ import type { ConvertMode } from '../utils/string';
 type Utils = typeof utils.publicUtils;
 
 declare global {
-  // 游戏入口在自己的 global.d.ts 中扩展模块、事件和故事脚本。
+  // 服务和游戏在各自的 global.d.ts 中声明随入口挂载的接口。
+  interface MaplebirchServices {}
+  interface MaplebirchAddon {}
   interface MaplebirchExtensions {}
   interface MaplebirchEvents {}
   interface MaplebirchStory {}
@@ -36,8 +37,6 @@ declare global {
     modSC2DataManager: SC2DataManager;
     modLoaderGui: Gui;
     modUtils: ModUtils;
-    LZString?: { compressToBase64(value: string): string };
-    Config?: TwineSugarCube['Config'];
     readonly maplebirch: MaplebirchCore;
   }
 

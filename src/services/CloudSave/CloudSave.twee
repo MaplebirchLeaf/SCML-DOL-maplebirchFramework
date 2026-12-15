@@ -1,6 +1,5 @@
 :: Widget [widget]
 
-<<widget 'maplebirchCloudSave'>>
 <div id="maplebirch-cloud-save" class="maplebirch-cloud-save">
   <div class="settingsToggleItemWide maplebirch-cloud-save-auth">
     <div class="maplebirch-cloud-save-note">
@@ -84,4 +83,3 @@
 </div>
 
 <<run maplebirch.services.cloudSave.mountPanel()>>
-<</widget>>

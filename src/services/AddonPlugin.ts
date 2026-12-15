@@ -12,7 +12,6 @@ import type Emitter from '../infra/Emitter';
 import Catalog from '../infra/Catalog';
 import Hooks from '../infra/Hooks';
 import Diagnostics from '../infra/Diagnostics';
-import type { default as CredentialVault, CryptOptions } from './CredentialVault';
 import type GUIControl from './GUIControl';
 import type IndexedDB from './IndexedDB';
 import type Modules from './Modules';
@@ -37,7 +36,6 @@ export type BootHandler<T = unknown> = (task: BootTask<T>) => void | Promise<voi
 export interface AddonServices {
   translator(): Translator;
   gui(): GUIControl;
-  credential(): CredentialVault;
 }
 
 export class AddonPlugin extends Hooks<[BootTask], void> {
@@ -90,7 +88,7 @@ export class AddonPlugin extends Hooks<[BootTask], void> {
     this.SC2DataManager.getModLoadController().addLifeTimeCircleHook('maplebirchFramework', this);
     const modName = this.modUtils.getNowRunningModName();
     if (!modName) return;
-    const modInfo = this.modUtils.getMod(modName) as ModInfo | undefined;
+    const modInfo = this.modUtils.getMod(modName);
     if (!modInfo) return;
     modInfo.modRef = this;
     this.log('框架初始化流程结束', 'INFO');
@@ -232,18 +230,16 @@ export class AddonPlugin extends Hooks<[BootTask], void> {
     await this.events.trigger(':passageend', passage, content);
   }
 
-  public loadCrypt(options: CryptOptions): Promise<boolean> {
-    return this.services.credential().loadCrypt(options);
-  }
-
   private async loadFiles(): Promise<void> {
     for (const modName of this.modUtils.getModListNameNoAlias()) {
       try {
-        const mod = this.modUtils.getMod(modName) as ModInfo | undefined;
-        const modZip = this.modUtils.getModZip(modName);
-        if (!mod || !modZip) continue;
+        const mod = this.modUtils.getMod(modName);
+        if (!mod) continue;
+        if (mod.bootJson.dependenceInfo?.some(dep => dep.modName === 'maplebirch') && !this.modList.includes(mod.name)) this.modList.push(mod.name);
         const params = this.config(mod)?.params;
-        if (params) await this.files.load(modName, modZip, params);
+        if (!params) continue;
+        const modZip = this.modUtils.getModZip(modName);
+        if (modZip) await this.files.load(modName, modZip, params);
       } catch (error) {
         this.log(`加载模组脚本失败: ${modName} - ${Diagnostics.message(error)}`, 'ERROR', error);
       }

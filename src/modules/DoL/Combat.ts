@@ -1,7 +1,7 @@
 import type { MaplebirchCore } from '../../core';
 import type { ScopedLog } from '../../infra/Diagnostics';
 import Controls from './Combat/Controls';
-import Actions, { type ActionType, type CombatType } from './Combat/Actions';
+import Actions, { actionTypes, combatTypes, type ActionType, type CombatType } from './Combat/Actions';
 import Companions from './Combat/Companions';
 import Dispatch from './Combat/Dispatch';
 import dol from './Host';
@@ -28,6 +28,16 @@ class Combat {
     Dispatch.install(core);
     Controls.install(this);
     this.companions.widgets.install();
+
+    macro.define('maplebirchCombatAction', function () {
+      const [first, ...rest] = this.args;
+      const combatType = combatTypes.find(type => type === first);
+      const parts = combatType ? rest : this.args;
+      if (!parts.every((arg): arg is ActionType => actionTypes.some(type => type === arg))) return this.error('Invalid combat action type.');
+      const effects = actions.effect(combatType, ...parts);
+      if (effects) this.output.append(core.SugarCube.Wikifier.wikifyEval(effects));
+    });
+
     const hands = ['leftaction', 'rightaction'] as const;
     const limbs = [...hands, 'feetaction'] as const;
     const effects: [string, CombatType, readonly ActionType[]][] = [

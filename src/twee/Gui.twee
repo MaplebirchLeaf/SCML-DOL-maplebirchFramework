@@ -2,7 +2,7 @@
 
 <div id='maplebirch'>
 	<div class='title-container'>{{t($ctrl.data.text.Title)}}</div>
-	<!-- repair-dialog -->
+	<!-- dialogs -->
 	<div class='content-container'>
 		<div style='display: flex; align-items: center;'>
 			<label>{{t($ctrl.data.text.LanguageSelection)}}</label>
@@ -10,7 +10,7 @@
 				<option ng-repeat='lang in languages' value='{{lang.code}}'>{{lang.name}}</option>
 			</select>
 			<div ng-if='isDEBUG()' class='gui-button-group' style='margin-left: auto;'>
-				<button type='button' ng-click='$ctrl.repair.open($event.currentTarget)' aria-haspopup='dialog' aria-controls='maplebirch-repair' class='theme-button'>{{t($ctrl.data.text.Repair.Title)}}</button>
+				<!-- debug-buttons -->
 				<input type='button' value='{{t($ctrl.data.text.ClearIndexedDB)}}' ng-click='ClearIndexedDB()' class='theme-button' />
 			</div>
 		</div>

@@ -16,13 +16,9 @@ import SugarCube from './host/SugarCube';
 import Diagnostics from './infra/Diagnostics';
 import Emitter from './infra/Emitter';
 import IndexedDB, { type StoreIndex, type Transaction } from './services/IndexedDB';
-import CredentialVault from './services/CredentialVault';
-import CloudSave from './services/CloudSave';
 import Translator from './services/Translator';
 import Modules, { type Module, type DependencyGraph } from './services/Modules';
 import GUIControl from './services/GUIControl';
-import Repair from './services/Repair';
-import type { RepairZone } from './services/Repair/Targets';
 import AddonPlugin from './services/AddonPlugin';
 
 const renderer = new marked.Renderer();
@@ -53,14 +49,11 @@ export interface Infra {
   readonly events: Emitter;
 }
 
-export interface Services {
+export interface Services extends MaplebirchServices {
   readonly indexedDB: IndexedDB;
   readonly modules: Modules;
-  readonly addonPlugin: AddonPlugin;
+  readonly addonPlugin: AddonPlugin & MaplebirchAddon;
   readonly translator: Translator;
-  readonly credentialVault: CredentialVault;
-  readonly cloudSave: CloudSave;
-  readonly repair: Repair;
   readonly gui: GUIControl;
 }
 
@@ -108,27 +101,13 @@ const MaplebirchCore = class MaplebirchCore {
     this.trigger = events.trigger.bind(events);
     const indexedDB = Object.seal(new IndexedDB(this.host.modLoader));
     const modules = Object.seal(new Modules(this as unknown as Record<string, unknown>, this.meta, indexedDB, this.host.modLoader));
-    const addonPlugin = Object.seal(
-      new AddonPlugin(this.host.modLoader, this.host.sugarcube, events, indexedDB, modules, {
-        translator: () => this.services.translator,
-        gui: () => this.services.gui,
-        credential: () => this.services.credentialVault
-      })
-    );
-    const translator = Object.seal(new Translator(indexedDB, this.host.modLoader, events, () => this.services.addonPlugin));
-    const credentialVault = Object.seal(new CredentialVault(indexedDB, this.host.modLoader, events, this.infra.diagnostics, key => this.t(key)));
-    const cloudSave = Object.seal(new CloudSave(this.host.sugarcube, key => this.t(key), this.host.modLoader.lodash, this.infra.diagnostics));
-    const repair = Object.seal(
-      new Repair(
-        indexedDB,
-        this.host.modLoader,
-        events,
-        () => (this as unknown as { tool?: { zone: RepairZone } }).tool?.zone,
-        () => this.host.sugarcube.runtime?.State.variables
-      )
-    );
-    const gui = Object.seal(new GUIControl(indexedDB, this.host.modLoader, events, modules, translator, () => this.services.addonPlugin, repair));
-    this.services = Object.freeze({ indexedDB, modules, addonPlugin, translator, credentialVault, cloudSave, gui, repair });
+    const addonPlugin = new AddonPlugin(this.host.modLoader, this.host.sugarcube, events, indexedDB, modules, {
+      translator: () => translator,
+      gui: () => gui
+    });
+    const translator = Object.seal(new Translator(indexedDB, this.host.modLoader, events, () => addonPlugin));
+    const gui = Object.seal(new GUIControl(indexedDB, this.host.modLoader, events, modules, translator, () => addonPlugin));
+    this.services = { indexedDB, modules, addonPlugin, translator, gui } as Services;
     this.log(`框架核心系统创建完成(v${MaplebirchCore.meta.version})`, 'INFO');
   }
 

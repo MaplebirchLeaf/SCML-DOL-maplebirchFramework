@@ -5,6 +5,32 @@ import type { StateAPI, StateMoment, TwineSugarCube } from '../types/twine-sugar
 import type Diagnostics from '../infra/Diagnostics';
 import { clone, isRecord } from '../utils/object';
 
+export interface SaveDetails {
+  date?: number;
+  title?: string;
+  idx?: unknown;
+  metadata?: { saveName?: string; [key: string]: unknown };
+  [key: string]: unknown;
+}
+
+export interface SaveState {
+  history?: StateMoment[];
+  delta?: unknown;
+  [key: string]: unknown;
+}
+
+export interface SaveDatabase {
+  getItem(slot: number): Promise<{ data?: SaveState } | null | undefined>;
+  getSaveDetails(): Promise<Array<{ slot: number; data?: SaveDetails }> | null | undefined>;
+  setItem(slot: number, save: SaveState, details?: SaveDetails): Promise<boolean | void>;
+}
+
+export interface SaveCompression {
+  isCompressionEnabled?(): boolean;
+  disableCompression?(): void;
+  enableCompression?(): void;
+}
+
 export interface SaveObject {
   state: { history: StateMoment[]; index?: number; [key: string]: unknown };
   [key: string]: unknown;

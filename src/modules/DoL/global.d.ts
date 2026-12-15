@@ -5,7 +5,7 @@ import type { lanSwitch as switchLanguage } from './ToolCollection/Macros/lanSwi
 import type ImageLoader from './ImageLoader';
 import type { ActionType, ActionValue } from './Combat/Actions';
 import type { TimeConstants as FrameworkTimeConstants } from './Dynamic/DateTime';
-import type { SaveDatabase, SaveCompression, SaveDetails, SaveState } from '../../services/CloudSave';
+import type { SaveDatabase, SaveCompression, SaveDetails, SaveState } from '../../host/SugarCube';
 import type { ChildRecord, PregnancyOrifice, PregnancyRecord } from './Story';
 import type { TimeData } from './Dynamic/Time';
 import type { NPCBase, NamedNPC, MemoryKey, MemoryEntry } from './NPC';

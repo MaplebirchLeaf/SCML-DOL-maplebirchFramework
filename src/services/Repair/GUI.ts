@@ -1,17 +1,89 @@
 // ./src/services/Repair/GUI.ts
 
-import { Config, Languages } from '../../constants';
-import type Repair from '../Repair';
-import type { RepairMemory } from '../Repair';
+import { Languages } from '../../constants';
+import type { default as Repair, RepairMemory } from './Repair';
 import type Translator from '../Translator';
 import type { RepairConnectionInput } from './Connection';
 import type { RepairOverlay, RepairRecipe } from './Recipe';
+
+// prettier-ignore
+const Config = {
+  Repair           : {
+    Title          : ['Repair assistant', '修复助手'],
+    Connection     : ['Settings', '配置'],
+    Summary        : ['Summary', '结论'],
+    Evidence       : ['Evidence', '依据'],
+    Expand         : ['Expand', '展开'],
+    Collapse       : ['Collapse', '收起'],
+    EmptyAnalysis  : ['Not analyzed', '尚未分析'],
+    ConfigSaved    : ['Saved', '已保存'],
+    ConfigUnsaved  : ['Unsaved', '未保存'],
+    ApiType        : ['API type', '接口类型'],
+    FetchModels    : ['Fetch models', '获取模型'],
+    ManualModel    : ['Manual entry', '手动填写'],
+    SelectModel    : ['Select a model', '选择模型'],
+    ApiUrl         : ['API URL', 'API URL'],
+    ApiKey         : ['API Key', 'API Key'],
+    Model          : ['Model', '模型'],
+    Notice         : ['Settings and key saved locally. API fees may apply.', '配置与 Key 本地保存，API 可能收费。'],
+    Save           : ['Save', '保存'],
+    Test           : ['Test', '测试'],
+    Analyze        : ['Analyze', '分析'],
+    AnalyzeNotice  : ['Analyze sends diagnostics, related source and selected state fields to your configured model API. Full saves are excluded.', '点击分析后，会向你配置的模型接口发送诊断、相关源码和选定的变量片段。完整存档不会发送。'],
+    Preview        : ['Repair preview', '修复预览'],
+    Before         : ['Before', '修改前'],
+    After          : ['After', '修改后'],
+    Reload         : ['Reload, retest, then confirm.', '重载后复测，再确认修复。'],
+    Memory         : ['Memory', '记忆'],
+    EmptyMemory    : ['No repairs', '暂无记录'],
+    Enable         : ['Enable', '启用'],
+    Disable        : ['Disable', '停用'],
+    Delete         : ['Delete', '删除'],
+    Confirm        : ['Confirm fix', '确认修复'],
+    States         : {
+      pending : ['Pending reload', '待重载'],
+      trial   : ['Unverified', '待复测'],
+      active  : ['Verified', '已验证'],
+      disabled: ['Disabled', '已停用'],
+      stale   : ['Outdated', '已失效'],
+      failed  : ['Failed', '失败']
+    },
+    Close          : ['Close', '关闭']
+  },
+  RepairStatus     : {
+    analyzing      : ['Analyzing…', '分析中…'],
+    completed      : ['Done', '已完成'],
+    insufficient   : ['No repair', '无可用修复'],
+    analysisTimeout: ['Analysis timeout (15min)', '分析超时（15 分钟）'],
+    loadingModels  : ['Fetching models…', '获取模型…'],
+    success        : ['Connected', '连接成功'],
+    configuration  : ['Check URL and model', '检查地址与模型'],
+    unauthorized   : ['Invalid API key', 'Key 无效'],
+    model          : ['Check model and API', '检查模型与接口'],
+    context        : ['Context limit exceeded', '上下文超限'],
+    rateLimit      : ['Rate limit or low quota', '限流或额度不足'],
+    server         : ['API error', 'API 服务错误'],
+    response       : ['Invalid response', '响应无效'],
+    truncated      : ['Output truncated', '输出截断'],
+    oversized      : ['Response too large', '响应过大'],
+    timeout        : ['Connection timeout (20s)', '连接超时（20 秒）'],
+    network        : ['Check network and CORS', '检查网络与跨域'],
+    testing        : ['Connecting…', '连接中…'],
+    saving         : ['Saving…', '保存中…'],
+    reload         : ['Reload to apply', '重载后生效'],
+    storage        : ['Storage error', '数据读写失败'],
+    preflight      : ['Validation failed', '修复校验失败'],
+    saveFailed     : ['Save failed', '保存失败'],
+    cancelled      : ['Cancelled', '已取消']
+  }
+};
 
 type RepairStatus = keyof typeof Config.RepairStatus;
 
 export default class RepairGUI {
   private static readonly ANALYSIS_TIMEOUT = 900000;
 
+  public readonly text = Config.Repair;
   public readonly connection: RepairConnectionInput;
   public tab: 'analysis' | 'connection' | 'memory' = 'analysis';
   public busy = false;

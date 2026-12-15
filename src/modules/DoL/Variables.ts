@@ -1,6 +1,6 @@
 import maplebirch, { type MaplebirchCore } from '../../core';
 import type { ScopedLog } from '../../infra/Diagnostics';
-import { clone, fill } from '../../utils';
+import { clone, cover, fill } from '../../utils';
 import Diagnostics from '../../infra/Diagnostics';
 import dol from './Host';
 
@@ -11,9 +11,9 @@ type OptionsData = Record<string, any>;
 
 class Options {
   public define(...args: any[]) {
-    const options = ((dol.variables.options ??= {}).maplebirch ??= {}) as OptionsData;
     const defaults = args.pop();
     if (defaults == null) return;
+    const options: OptionsData = (maplebirch.host.sugarcube.runtime && dol.variables.options?.maplebirch) ?? {};
     const single = typeof defaults !== 'object';
     const keys = args.length ? args : Object.keys(defaults);
     for (const key of keys) {
@@ -37,7 +37,7 @@ interface HairGradientsReturn {
 
 class Variables {
   private static readonly OPTIONS_STORAGE_KEY = 'maplebirchFrameworkOptions';
-  private static readonly moduleOptions: OptionsData = {};
+  private static readonly moduleOptions: OptionsData = Object.create(null);
 
   public static hairgradients(): HairGradientsReturn {
     const data: HairGradientsReturn = { fringe: {}, sides: {} };
@@ -54,7 +54,8 @@ class Variables {
 
   public static add(key: string, value: any): void {
     const current = this.moduleOptions[key];
-    if (maplebirch.host.modLoader.lodash.isPlainObject(value) && maplebirch.host.modLoader.lodash.isPlainObject(current)) {
+    const { isPlainObject } = maplebirch.lodash;
+    if (isPlainObject(value) && isPlainObject(current)) {
       fill(current, value);
       return;
     }
@@ -64,7 +65,7 @@ class Variables {
   // prettier-ignore
   public static get options(): OptionsData {
     const gradients = this.hairgradients();
-    return {
+    return cover({
       character: {
         mask     : 0,
         rotation : 0,
@@ -96,10 +97,8 @@ class Variables {
         display      : {}
       },
       relationcount: 4,
-      petLocked: false,
-
-      ...this.moduleOptions
-    };
+      petLocked: false
+    }, this.moduleOptions);
   }
 
   public readonly log!: ScopedLog;
@@ -130,7 +129,7 @@ class Variables {
       const raw = localStorage.getItem(Variables.OPTIONS_STORAGE_KEY);
       if (!raw) return null;
       const parsed = JSON.parse(raw);
-      const saved = this.core.host.modLoader.lodash.isPlainObject(parsed) ? parsed : null;
+      const saved = this.core.lodash.isPlainObject(parsed) ? parsed : null;
 
       if (action === 'restore' && saved) {
         dol.variables.options ??= {};
@@ -147,9 +146,9 @@ class Variables {
   }
 
   public check() {
-    dol.variables.options ??= {};
-    const current = this.core.host.modLoader.lodash.isPlainObject(dol.variables.options.maplebirch) ? dol.variables.options.maplebirch : this.optionsStorage('load');
-    dol.variables.options.maplebirch = fill(current ?? {}, Variables.options);
+    const options = (dol.variables.options ??= {});
+    const current = this.core.lodash.isPlainObject(options.maplebirch) ? options.maplebirch : this.optionsStorage('load');
+    options.maplebirch = fill(current ?? {}, Variables.options);
   }
 
   private state(source: VariableSource): void {

@@ -1,20 +1,20 @@
-// ./src/services/Repair.ts
+// ./src/services/Repair/Repair.ts
 
-import type ModLoader from '../host/ModLoader';
-import type Emitter from '../infra/Emitter';
-import Diagnostics from '../infra/Diagnostics';
-import Cipher from '../infra/Cipher';
-import type IndexedDB from './IndexedDB';
-import { textToBytes } from '../utils/binary';
-import { RepairConnection, type RepairConnectionInput, type ConnectionResult } from './Repair/Connection';
-import { RepairAgent } from './Repair/Agent';
-import { NativeJSON } from './Repair/Json';
-import { RepairProof, type ReplacePatchProof } from './Repair/Proof';
-import RepairBody from './Repair/Body';
-import RepairState, { type RepairStatePolicy, type RepairStateHandle } from './Repair/State';
-import { RepairSources, type RepairSource } from './Repair/Source';
-import { RepairRecipeParser, type RepairContext, type RepairOverlay, type RepairRecipe, type RepairTarget } from './Repair/Recipe';
-import { RepairTargets, type RepairZone, type RepairAnchors, type RepairHandle } from './Repair/Targets';
+import type ModLoader from '../../host/ModLoader';
+import type Emitter from '../../infra/Emitter';
+import Diagnostics from '../../infra/Diagnostics';
+import Cipher from '../../infra/Cipher';
+import type IndexedDB from '../IndexedDB';
+import { textToBytes } from '../../utils/binary';
+import { RepairConnection, type RepairConnectionInput, type ConnectionResult } from './Connection';
+import { RepairAgent } from './Agent';
+import { NativeJSON } from './Json';
+import { RepairProof, type ReplacePatchProof } from './Proof';
+import RepairBody from './Body';
+import RepairState, { type RepairStatePolicy, type RepairStateHandle } from './State';
+import { RepairSources, type RepairSource } from './Source';
+import { RepairRecipeParser, type RepairContext, type RepairOverlay, type RepairRecipe, type RepairTarget } from './Recipe';
+import { RepairTargets, type RepairZone, type RepairAnchors, type RepairHandle } from './Targets';
 
 export interface RepairMemory extends RepairStep {
   id: string;

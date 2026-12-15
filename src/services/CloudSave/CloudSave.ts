@@ -1,35 +1,11 @@
-// ./src/services/CloudSave.ts
+// ./src/services/CloudSave/CloudSave.ts
 
-import Diagnostics from '../infra/Diagnostics';
-import type SugarCube from '../host/SugarCube';
-import type { StateMoment } from '../types/twine-sugarcube';
-import { clone } from '../utils/object';
-
-export interface SaveDetails {
-  date?: number;
-  title?: string;
-  idx?: unknown;
-  metadata?: { saveName?: string; [key: string]: unknown };
-  [key: string]: unknown;
-}
-
-export interface SaveState {
-  history?: StateMoment[];
-  delta?: unknown;
-  [key: string]: unknown;
-}
-
-export interface SaveDatabase {
-  getItem(slot: number): Promise<{ data?: SaveState } | null | undefined>;
-  getSaveDetails(): Promise<Array<{ slot: number; data?: SaveDetails }> | null | undefined>;
-  setItem(slot: number, save: SaveState, details?: SaveDetails): Promise<boolean | void>;
-}
-
-export interface SaveCompression {
-  isCompressionEnabled?(): boolean;
-  disableCompression?(): void;
-  enableCompression?(): void;
-}
+import Diagnostics from '../../infra/Diagnostics';
+import type { default as SugarCube, SaveCompression, SaveDatabase, SaveDetails, SaveState } from '../../host/SugarCube';
+import type { StateMoment } from '../../types/twine-sugarcube';
+import panel from './CloudSave.twee?raw';
+import { widgets } from '../../utils/string';
+import { clone } from '../../utils/object';
 
 type CloudSaveSlot = number;
 
@@ -77,6 +53,7 @@ interface CloudSaveTools {
 export class CloudSave {
   private static readonly PANEL_STORAGE_KEY = 'maplebirch.cloudSave.panel';
   private static readonly REQUEST_TIMEOUT = 15_000;
+  public readonly widget = widgets(panel);
   public database?: () => SaveDatabase | undefined;
   public compression?: () => SaveCompression | undefined;
   private config: CloudSaveConfig | null = null;
@@ -188,13 +165,13 @@ export class CloudSave {
 
   /** 导出当前 SugarCube 存档码。 */
   public exportCode(): string {
-    const save = this.sugarcube.runtime?.Save;
-    if (typeof save?.serialize !== 'function') throw new Error('SugarCube.Save.serialize is not available.');
+    const { Save } = this.sugarcube.require();
+    if (typeof Save.serialize !== 'function') throw new Error('SugarCube.Save.serialize is not available.');
     const compression = this.compression?.();
     const compressed = compression?.isCompressionEnabled?.() === true;
     if (compressed) compression.disableCompression?.();
     try {
-      return save.serialize();
+      return Save.serialize();
     } finally {
       if (compressed) compression.enableCompression?.();
     }
@@ -204,24 +181,22 @@ export class CloudSave {
   public async exportSlotCode(slot: CloudSaveSlot): Promise<string> {
     const record = await this.exportSlot(slot);
     const lz = window.LZString;
-    const runtime = this.sugarcube.runtime;
-    const story = runtime?.Story;
-    const config = runtime?.Config ?? window.Config;
-    if (!runtime || !lz?.compressToBase64 || !story?.domId || !config?.saves?.id) throw new Error(this.translate('cloud.save.error.code.tools'));
+    const { Config, State, Story } = this.sugarcube.require();
+    if (!lz?.compressToBase64 || !Story.domId || !Config.saves?.id) throw new Error(this.translate('cloud.save.error.code.tools'));
     const { history, ...state } = this.normalizeSave(record.save);
     const save = {
-      id: config.saves.id,
-      state: { ...state, delta: runtime.State.deltaEncode(history) },
-      idx: record.details?.idx ?? runtime.State.qc,
+      id: Config.saves.id,
+      state: { ...state, delta: State.deltaEncode(history) },
+      idx: record.details?.idx ?? State.qc,
       ...(record.details?.metadata ? { metadata: record.details.metadata } : {}),
-      ...(config.saves.version ? { version: config.saves.version } : {})
+      ...(Config.saves.version ? { version: Config.saves.version } : {})
     };
     const data = lz.compressToBase64(JSON.stringify(save));
     return (
       data +
       lz.compressToBase64(
         JSON.stringify({
-          [story.domId]: data.length
+          [Story.domId]: data.length
         })
       )
     );
@@ -229,9 +204,9 @@ export class CloudSave {
 
   /** 导入 SugarCube 存档码。 */
   public importCode(code: string): boolean {
-    const save = this.sugarcube.runtime?.Save;
-    if (typeof save?.deserialize !== 'function') throw new Error('SugarCube.Save.deserialize is not available.');
-    return save.deserialize(code) !== null;
+    const { Save } = this.sugarcube.require();
+    if (typeof Save.deserialize !== 'function') throw new Error('SugarCube.Save.deserialize is not available.');
+    return Save.deserialize(code) !== null;
   }
 
   /** 上传 SugarCube 存档码。 */
@@ -581,9 +556,7 @@ export class CloudSave {
   private normalizeSave(save: SaveState): SaveState & { history: StateMoment[] } {
     const state = clone(save);
     if (!state.history && state.delta) {
-      const decode = this.sugarcube.runtime?.State?.deltaDecode;
-      if (typeof decode !== 'function') throw new Error('SugarCube.State.deltaDecode is not available.');
-      state.history = decode(state.delta);
+      state.history = this.sugarcube.require().State.deltaDecode(state.delta);
       delete state.delta;
     }
     const history = state.history;

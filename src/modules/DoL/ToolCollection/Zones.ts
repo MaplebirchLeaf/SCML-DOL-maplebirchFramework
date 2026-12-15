@@ -3,11 +3,10 @@ import TransformationMirror from '../twee/TransformationMirror.twee?raw';
 import NPCHairStyleOptions from '../twee/NPCHairStyleOptions.twee?raw';
 import Options from '../twee/Options.twee?raw';
 import Cheats from '../twee/Cheats.twee?raw';
-import CloudSave from '../twee/CloudSave.twee?raw';
 
 // prettier-ignore
 export const zones = [
-  'Information', 'Options', 'Cheats', 'Statistics', 'CloudSave',
+  'Information', 'Options', 'Cheats', 'Statistics',
   'Journal', 'CaptionDescription', 'StatusBar', 'MenuBig', 'MenuSmall',
   'CaptionAfterDescription', 'HintMobile', 'MobileStats', 'CharaDescription', 'DegreesBonusDisplay',
   'DegreesBox', 'SkillsBonusDisplay', 'SkillsBox', 'SubjectBoxBonusDisplay', 'SchoolSubjectsBox',
@@ -15,7 +14,7 @@ export const zones = [
   'Fame', 'StatusSocial', 'NPCinit', 'NPCinject',
 ] as const;
 
-const specialWidget = widgets(CloudSave, TransformationMirror, NPCHairStyleOptions);
+const specialWidget = widgets(TransformationMirror, NPCHairStyleOptions);
 
 // prettier-ignore
 const defaultData = {

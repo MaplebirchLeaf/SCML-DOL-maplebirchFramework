@@ -1,6 +1,6 @@
+import type { ModInfo } from '@scml/types/sugarcube-2-ModLoader/ModLoader';
 import type { MaplebirchCore } from '../../../../core';
 import dol from '../../Host';
-import { actionTypes, combatTypes, type ActionType, type CombatType } from '../../Combat/Actions';
 import { language } from './language';
 import { lanSwitch } from './lanSwitch';
 import { lanButton } from './lanButton';
@@ -16,21 +16,10 @@ interface LanguageMacroRegistry {
   remove(macroType: string, updater: Updater): void;
 }
 
-interface ModInfo {
-  name: string;
-  nickName?: string | Record<string, string>;
-  version: string;
-  bootJson?: { dependenceInfo?: Array<{ modName: string }> };
-}
-
 class Widgets {
-  private installed = false;
-
   public constructor(private readonly core: MaplebirchCore) {}
 
   public install(): void {
-    if (this.installed) return;
-    this.installed = true;
     const managers: Record<string, Set<Updater>> = Object.fromEntries(['language', 'lanSwitch', 'lanButton', 'lanLink', 'lanListbox', 'radiobuttonsfrom'].map(name => [name, new Set<Updater>()]));
     const roots = new WeakMap<Updater, Node>();
     const connected = (updater: Updater) => roots.get(updater)?.isConnected ?? true;
@@ -76,23 +65,13 @@ class Widgets {
     if (!modinfo.nickName) return translator.auto(modinfo.name);
     if (typeof modinfo.nickName === 'string') return translator.auto(modinfo.nickName);
     const translations: Record<string, string> = {};
-    for (const [language, text] of Object.entries(modinfo.nickName)) translations[language.toUpperCase()] = text;
+    for (const [language, text] of Object.entries(modinfo.nickName)) if (text !== undefined) translations[language.toUpperCase()] = text;
     const key = `modList_${modinfo.name}`;
     if (!translator.has(key)) translator.set(key, translations);
     return translator.t(key);
   }
 
-  private collectFrameworkMods(): void {
-    const addon = this.core.services.addonPlugin;
-    for (const modName of this.core.modUtils.getModListName()) {
-      const modinfo = this.core.modUtils.getMod(modName) as ModInfo | undefined;
-      if (!modinfo?.bootJson?.dependenceInfo?.some(dep => dep.modName === 'maplebirch')) continue;
-      if (!addon.modList.includes(modinfo.name)) addon.modList.push(modinfo.name);
-    }
-  }
-
   private showFrameworkInfo(): string {
-    this.collectFrameworkMods();
     const info = `
     <div class='p-2 text-align-center'>
       <h3>[[<<lanSwitch 'Maplebirch Framework' '秋枫白桦框架'>>|'https://github.com/MaplebirchLeaf/SCML-DOL-maplebirchframework']]</h3>
@@ -103,7 +82,7 @@ class Widgets {
     </div>`;
     const mods: string[] = [];
     for (const modId of this.core.services.addonPlugin.modList) {
-      const modinfo = this.core.modUtils.getMod(modId) as ModInfo | undefined;
+      const modinfo = this.core.modUtils.getMod(modId);
       if (!modinfo) continue;
       const name = this.modDisplayName(modinfo);
       if (name) mods.push(`<div class='modinfo'>・${name}：v${modinfo.version}</div>`);
@@ -164,14 +143,6 @@ class Widgets {
     macro.define('radiobuttonsfrom', radiobuttonsfrom, null, false, true);
     macro.define('maplebirchReplace', core.tool.overlay.replace);
     macro.define('maplebirchTextOutput', core.tool.text.makeTextOutput());
-    macro.define('maplebirchCombatAction', function () {
-      const [first, ...rest] = this.args;
-      const combatType = typeof first === 'string' && (combatTypes as readonly string[]).includes(first) ? (first as CombatType) : undefined;
-      const actions = combatType ? rest : this.args;
-      if (!actions.every((arg): arg is ActionType => (actionTypes as readonly unknown[]).includes(arg))) return this.error('Invalid combat action type.');
-      const effects = core.combat.actions.effect(combatType, ...actions);
-      if (effects) this.output.append(core.SugarCube.Wikifier.wikifyEval(effects));
-    });
     macro.defineS('maplebirchFrameworkVersions', () => `<div id='modversions'>Maplebirch Framework v${core.meta.version}|${core.services.addonPlugin.modList.length}</div>`);
     macro.defineS('maplebirchFrameworkInfo', () => this.showFrameworkInfo());
     macro.defineS('maplebirchFrameworkNotice', () => this.showFrameworkNotice());

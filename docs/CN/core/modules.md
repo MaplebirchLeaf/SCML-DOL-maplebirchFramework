@@ -122,7 +122,12 @@ maplebirch.var.options.define('MyModFeature', {
 });
 ```
 
-选项保存在 `V.options.maplebirch.MyModFeature`。框架在初始化、读档和历史状态显示前补齐缺少或值为 `undefined` 的键，包括嵌套选项。已有的 `false`、`0`、`null`、自定义数组及未登记的键都会保留，默认对象不会与玩家设置共享引用。模组无需在每次绘制设置页时自行补默认值。
+在 `preInit()` 登记默认值时，无需提前创建 `$options`。原版开局或读档检查完成后，框架将缺少的键补到 `V.options.maplebirch.MyModFeature`。如果设置已经就绪，`define` 会立即补齐。
+
+> [!TIP]
+> 扩展已有分组时，只写你要加的字段。例如 `maplebirch.var.options.define('npcsidebar', { showMood: true })` 会保留框架内置的 `pet` 和 `fluid_minutes`。恢复默认设置后，这些字段也会保留。
+
+嵌套对象也只补缺失或值为 `undefined` 的键。玩家选过的 `false`、`0`、`null`、自定义数组和未登记的键都会保留。默认对象和玩家设置各自独立。
 
 ## 暴露模块
 

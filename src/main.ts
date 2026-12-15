@@ -17,10 +17,7 @@ export * from './services/AddonPlugin';
 export * from './services/Modules';
 export * from './services/IndexedDB';
 export * from './services/Translator';
-export * from './services/Repair';
 export * from './services/GUIControl';
-export { default as CredentialVault } from './services/CredentialVault';
-export * from './services/CloudSave';
 
 export { default as Audio, type AudioEventData } from './modules/Audio';
 export { default as Dynamic, StateManager, type StateEventOptions } from './modules/Dynamic';

@@ -1,25 +1,41 @@
-import type { MaplebirchCore } from '../../core';
+import type { MaplebirchCore, Services } from '../../core';
 import { TimeConstants } from './Dynamic/DateTime';
 import { Translations } from '../../constants';
 import styles from './assets/DoL.css?raw';
 import characterCN from './assets/translations/CN/Character.yaml?raw';
+import noticeCN from './assets/translations/CN/Notice.yaml?raw';
 import traitsCN from './assets/translations/CN/Traits.yaml?raw';
 import characterEN from './assets/translations/EN/Character.yaml?raw';
+import noticeEN from './assets/translations/EN/Notice.yaml?raw';
 import traitsEN from './assets/translations/EN/Traits.yaml?raw';
 import dol from './Host';
 import ImageLoader from './ImageLoader';
+
+interface GameServices extends Pick<Services, 'gui'> {
+  cloudSave?: {
+    readonly widget: string;
+    database?: () => Window['idb'];
+    compression?: () => Window['DoLSave'];
+  };
+}
 
 export default class DoLIntegration {
   public constructor(private readonly core: MaplebirchCore) {}
 
   public install(): void {
     Object.defineProperty(window, 'loadImage', { value: ImageLoader.load, enumerable: true, writable: false, configurable: false });
-    const { gui, cloudSave } = this.core.services;
+    const { gui, cloudSave }: GameServices = this.core.services;
     gui.gameVersion = () => dol.gameVersion;
-    cloudSave.database = () => window.idb;
-    cloudSave.compression = () => window.DoLSave;
-    Translations.CN.push(characterCN, traitsCN);
-    Translations.EN.push(characterEN, traitsEN);
+    if (cloudSave) {
+      // 原版稍后才挂载数据库和压缩器，使用时再读取。
+      cloudSave.database = () => window.idb;
+      cloudSave.compression = () => window.DoLSave;
+      const { zone } = this.core.tool;
+      zone.data.CloudSave = [];
+      zone.defaultData.CloudSave = cloudSave.widget;
+    }
+    Translations.CN.push(characterCN, noticeCN, traitsCN);
+    Translations.EN.push(characterEN, noticeEN, traitsEN);
     const addon = this.core.services.addonPlugin;
     const { events } = this.core.infra;
     addon.styles.push(styles);

@@ -118,7 +118,12 @@ maplebirch.var.options.define('MyModFeature', {
 });
 ```
 
-Options live in `V.options.maplebirch.MyModFeature`. The framework fills missing or `undefined` keys during initialization and before displaying loaded scenes or historical moments, including nested options. Existing `false`, `0`, `null`, custom arrays and unregistered keys are retained. Default objects do not share references with player settings. Mods do not need to fill defaults whenever their settings page is drawn.
+Register defaults in `preInit()` without creating `$options` yourself. The framework fills missing keys in `V.options.maplebirch.MyModFeature` after the game initializes or checks a loaded save. If settings are already available, `define` fills them immediately.
+
+> [!TIP]
+> When extending a group, supply just the new keys. For example, `maplebirch.var.options.define('npcsidebar', { showMood: true })` keeps the built-in `pet` and `fluid_minutes` defaults, even after a reset.
+
+For nested objects, only missing or `undefined` keys are filled. Existing `false`, `0`, `null`, custom arrays and unregistered keys are retained. Defaults and player settings do not share references.
 
 ## Exposed Modules
 

@@ -12,12 +12,13 @@ class Menus {
       'en-US': chinese ? '美(月/日/年)' : 'US(mm/dd/yyyy)',
       'zh-CN': chinese ? '中(年/月/日)' : 'CN(yyyy/mm/dd)'
     };
-    for (const [title, label, zone] of [
+    const menus = [
       ['titleOptions', 'mods settings', 'Options'],
       ['titleCheats', 'mods cheats', 'Cheats'],
-      ['titleStats', 'mods statistics', 'Statistics'],
-      ['titleSaves', 'cloud save', 'CloudSave']
-    ]) {
+      ['titleStats', 'mods statistics', 'Statistics']
+    ];
+    if (this.core.tool.zone.data.CloudSave) menus.push(['titleSaves', 'cloud save', 'CloudSave']);
+    for (const [title, label, zone] of menus) {
       macro.after(title, function () {
         const tabs = this.output.querySelector('#overlayTabs');
         if (!tabs) return;

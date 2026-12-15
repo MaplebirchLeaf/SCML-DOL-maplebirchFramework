@@ -39,16 +39,14 @@ class DoLToolCollection extends ToolCollection {
   public preInit(): void {
     this.widgets.define();
     this.widgets.notice();
-    this.onInit(() => this.patch.apply('init'));
     window.lanSwitch = Object.freeze(lanSwitch);
     this.onInit(() => {
+      this.patch.apply('init');
       dol.setup.maplebirch ??= {};
       this.widgets.install();
       dol.setup.maplebirch.hint = new TextStore();
       dol.setup.maplebirch.content = new TextStore();
     });
-    this.patch.location.configure('lake_ruin', { condition: () => Weather.bloodMoon && !Weather.isSnow }, { layer: 'base', element: 'bloodmoon' });
-    this.patch.location.configure('lake_ruin', { condition: () => Weather.bloodMoon && Weather.isSnow }, { layer: 'base', element: 'blood_moon_snow' });
     this.menus.install();
   }
 

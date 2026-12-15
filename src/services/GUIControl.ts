@@ -6,14 +6,11 @@ import type { ModSubUiAngularJsService } from '@scml/types/Mod_LoaderGui/ModSubU
 import type ModLoader from '../host/ModLoader';
 import type Emitter from '../infra/Emitter';
 import Gui from '@/twee/Gui.twee?raw';
-import RepairGui from '@/twee/RepairGui.twee?raw';
 import { widgets } from '../utils/string';
 import { Config, Languages } from './../constants';
 import type IndexedDB from './IndexedDB';
 import type { default as Modules, DependencyInfo } from './Modules';
 import type Translator from './Translator';
-import type Repair from './Repair';
-import RepairGUI from './Repair/GUI';
 
 type ModuleType = 'protected' | 'exposed' | 'module';
 
@@ -61,27 +58,11 @@ interface GuiData {
   disabledModules: ModuleInfo[];
   enabledScripts: string[];
   disabledScripts: string[];
-  text: Pick<
-    typeof Config,
-    | 'Title'
-    | 'DEBUGSTATUS'
-    | 'EnabledSTATUS'
-    | 'DisabledSTATUS'
-    | 'Languages'
-    | 'LanguageSelection'
-    | 'EnableModule'
-    | 'DisableModule'
-    | 'EnableScript'
-    | 'DisableScript'
-    | 'ClearIndexedDB'
-    | 'CopyDiagnostics'
-    | 'Repair'
-  > & { DEBUGMODE: string[] };
+  text: typeof Config;
 }
 
 interface GuiController {
   data: GuiData;
-  repair: RepairGUI;
   translation(text: string[]): string;
   $onInit(): void;
 }
@@ -119,7 +100,14 @@ interface ScriptSource {
   jsFiles: Array<{ modName: string; filePath: string }>;
 }
 
+interface DebugPanel {
+  button: string;
+  dialog: string;
+  create(refresh: () => void): { destroy(): void };
+}
+
 export class GUIControl {
+  public readonly panels: Record<string, DebugPanel> = {};
   public gameVersion?: () => string;
   public enabledModules: ModuleInfo[] = [];
   public disabledModules: ModuleInfo[] = [];
@@ -141,8 +129,7 @@ export class GUIControl {
     readonly events: Emitter,
     readonly modules: Modules,
     readonly translator: Translator,
-    private readonly addon: () => ScriptSource | undefined,
-    private readonly repair: Repair
+    private readonly addon: () => ScriptSource | undefined
   ) {
     this.modSubUiAngularJsService = modloader.modLoaderGui.getModSubUiAngularJsService();
     this.events.once(':indexedDB', () => this.idb.define('settings', { keyPath: 'key' }));
@@ -342,7 +329,8 @@ export class GUIControl {
   }
 
   private async whenCreate(Ref: ModSubUiAngularJsModeExportInterface): Promise<void> {
-    const { translator, idb, modloader, repair } = this;
+    const { translator, idb, modloader, panels } = this;
+    const entries = Object.entries(panels);
     const typeLabel = this.typeLabel.bind(this);
     const cascadeModules = this.cascadeModules.bind(this);
     const saveModules = this.saveModules.bind(this);
@@ -354,7 +342,9 @@ export class GUIControl {
         componentName: 'maplebirchControlComponent',
         componentOptions: {
           bindings: { data: '<' },
-          template: widgets(Gui).replace('<!-- repair-dialog -->', widgets(RepairGui)),
+          template: widgets(Gui)
+            .replace('<!-- dialogs -->', () => entries.map(([, panel]) => panel.dialog).join(''))
+            .replace('<!-- debug-buttons -->', () => entries.map(([, panel]) => panel.button).join('')),
           controller: [
             '$scope',
             function (this: GuiController, $scope: GuiScope) {
@@ -373,8 +363,11 @@ export class GUIControl {
               $scope.copyDiagnostics = async () => {
                 await navigator.clipboard?.writeText(diagnostics()).catch(() => undefined);
               };
-              this.repair = new RepairGUI(repair, translator, () => $scope.$applyAsync());
-              $scope.$on('$destroy', () => this.repair.destroy());
+              for (const [name, panel] of entries) {
+                const controller = panel.create(() => $scope.$applyAsync());
+                Object.assign(this, { [name]: controller });
+                $scope.$on('$destroy', () => controller.destroy());
+              }
 
               this.$onInit = () => {
                 $scope.languages = $scope.$ctrl.data.text.Languages.map((lang: string[]) => ({
@@ -511,22 +504,7 @@ export class GUIControl {
         disabledModules: this.disabledModules.filter(GUIControl.canToggle),
         enabledScripts: this.enabledScripts,
         disabledScripts: this.disabledScripts,
-        text: {
-          Title: Config.Title,
-          DEBUGMODE: Config.DEBUG,
-          DEBUGSTATUS: Config.DEBUGSTATUS,
-          EnabledSTATUS: Config.EnabledSTATUS,
-          DisabledSTATUS: Config.DisabledSTATUS,
-          Languages: Config.Languages,
-          LanguageSelection: Config.LanguageSelection,
-          EnableModule: Config.EnableModule,
-          DisableModule: Config.DisableModule,
-          EnableScript: Config.EnableScript,
-          DisableScript: Config.DisableScript,
-          ClearIndexedDB: Config.ClearIndexedDB,
-          CopyDiagnostics: Config.CopyDiagnostics,
-          Repair: Config.Repair
-        }
+        text: Config
       }
     });
   }
