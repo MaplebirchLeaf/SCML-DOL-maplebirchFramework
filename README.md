@@ -327,7 +327,7 @@ npm install -D @scml-dol-maplebirch/types
 
 ## 更新日志
 
-- [完整更新日志](UPDATE.md)
+- [完整更新日志](CHANGELOG.md)
 
 ## 致谢
 

@@ -276,7 +276,7 @@ Start with one script, then add only the fields your mod uses. For field details
 ## Feedback and Updates
 
 - [Issue tracker](https://github.com/MaplebirchLeaf/SCML-DOL-maplebirchFramework/issues)
-- [Changelog](UPDATE.md)
+- [Changelog](CHANGELOG.md)
 - [Discord](https://discord.com/channels/1103864219620884560/1433136946032410674)
 
 ## Acknowledgements
