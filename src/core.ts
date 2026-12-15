@@ -1,12 +1,10 @@
-// ./src/core.ts
-
 import type { Passage } from '@scml/types/sugarcube-2-ModLoader/SugarCube2';
 import type { TwineSugarCube } from './types/twine-sugarcube';
 import type { SC2DataManager } from '@scml/types/sugarcube-2-ModLoader/SC2DataManager';
 import type { Gui } from '@scml/types/Mod_LoaderGui/Gui';
 import { author, lastModifiedBy, lastUpdate } from '../package.json';
 import * as marked from 'marked';
-import jsyaml from 'js-yaml';
+import * as jsyaml from 'js-yaml';
 import { Howl, Howler } from 'howler';
 import { version, Languages } from './constants';
 import * as utils from './utils';
@@ -82,7 +80,7 @@ const MaplebirchCore = class MaplebirchCore {
   public readonly trigger: Emitter['trigger'];
 
   public readonly utils = utils.publicUtils;
-  public readonly yaml = Object.freeze(jsyaml);
+  public readonly yaml = Object.freeze({ ...jsyaml });
   public readonly howler = Object.freeze({ Howl, Howler });
 
   public constructor(modSC2DataManager: SC2DataManager, modLoaderGui: Gui) {

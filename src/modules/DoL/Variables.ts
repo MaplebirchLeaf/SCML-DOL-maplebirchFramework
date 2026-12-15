@@ -152,7 +152,6 @@ class Variables {
   }
 
   private state(source: VariableSource): void {
-    // Start2 沿用开局页的 $options。
     if (source !== 'variablesStart2') this.check();
     const { tool, SugarCube } = this.core;
     dol.variables.maplebirch ??= {};

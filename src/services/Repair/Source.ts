@@ -1,5 +1,3 @@
-// ./src/services/Repair/Source.ts
-
 import type ModLoader from '../../host/ModLoader';
 import { RepairTargets } from './Targets';
 import { RepairRecipeParser, type RepairContext } from './Recipe';
@@ -33,7 +31,6 @@ export class RepairSources {
     );
   }
 
-  /** 缺失文件只提供唯一字面匹配的已加载源码，不猜测文件别名。 */
   public static replaceSources(source: RepairSource | undefined, kind: 'js' | 'css', path: string, find: string): Array<{ name: string; kind: 'js' | 'css'; current: string }> {
     const records = kind === 'js' ? source?.scriptFileItems : source?.styleFileItems;
     const entries = records?.map instanceof Map ? records.map : new Map((records?.items || []).map(item => [item.name, item]));
@@ -57,7 +54,6 @@ export class RepairSources {
     return candidates;
   }
 
-  /** 仅收集相关原生规则的定义，顺序只在同一补丁器阶段和目标内比较。 */
   public static relatedRules(host: ModLoader, related: (kind: 'twee' | 'js' | 'css', path: string) => boolean): NonNullable<RepairContext['relatedRules']> {
     const rules: NonNullable<RepairContext['relatedRules']> = [];
     let mods = RepairTargets.loadedMods(host);
@@ -113,7 +109,6 @@ export class RepairSources {
     return rules;
   }
 
-  /** 显示截短和脱敏前，使用完整日志选择相关源码。 */
   public static diagnosticMessages(host: ModLoader): string[] {
     const messages: Array<{ error: boolean; message: string }> = [];
     for (const record of host.diagnostics.history.filter(record => record.level === 'ERROR' || record.level === 'WARN').slice(-30))
@@ -127,7 +122,6 @@ export class RepairSources {
       .map(record => record.message);
   }
 
-  /** 在打补丁前快照：运行时读取可能从已修改的 DOM 重建原始缓存。 */
   public static captureOriginalPassages(host: ModLoader, extraNames: string[] = []): Map<string, string> {
     const snapshot = new Map<string, string>();
     try {
@@ -137,7 +131,6 @@ export class RepairSources {
       for (const mod of RepairTargets.loadedMods(host)) {
         for (const patcher of mod.replacePatcher || []) for (const rule of patcher.patchInfo.twee || []) if (typeof rule.passageName === 'string') names.add(rule.passageName);
       }
-      // 快照只需要规则的段落名，无修复记忆时无需解压替换正文。
       for (const { mod } of RepairTargets.tweeReplacer(host)?.info.values() || []) {
         const entry = mod.bootJson.addonPlugin?.find(addon => addon.modName === 'TweeReplacer' && addon.addonName === 'TweeReplacerAddon');
         if (Array.isArray(entry?.params)) for (const rule of entry.params) if (typeof rule?.passage === 'string') names.add(rule.passage);
@@ -158,7 +151,6 @@ export class RepairSources {
 
   private static readonly NAME_CHARACTER = /[\p{L}\p{N}_./\\-]/u;
 
-  /** 文件名或段落标题须在日志中完整出现，不匹配其他名称的子串。 */
   public static sourceMentioned(message: string, name: string): boolean {
     if (!name) return false;
     let index = message.indexOf(name);
@@ -169,7 +161,6 @@ export class RepairSources {
     return false;
   }
 
-  /** 从完整日志选取精确的已知标题和明确标注的 SugarCube 段落名。 */
   public static passageNames(messages: string[], known: Iterable<string>): string[] {
     const candidates = [...new Set(known)].filter(Boolean).sort((left, right) => right.length - left.length);
     const selected = new Set<string>();
@@ -183,7 +174,6 @@ export class RepairSources {
         explicit.forEach(match => selected.add(match[1].trim()));
         continue;
       }
-      // 其他插件消息可能是模组名或规则正文，并非段落位置。
       if (message.includes('[TweeReplacer]')) continue;
       const spans: Array<[number, number]> = [];
       for (const name of candidates) {
@@ -206,13 +196,11 @@ export class RepairSources {
     return [...selected];
   }
 
-  /** 仅保留代码位置，静态检索不把字符串或注释当成声明或调用。 */
   private static code(source: string): string {
     const offsets = RepairRecipeParser.codeOffsets(source);
     return source.replace(/[^\r\n]/g, (character, index) => (offsets[index] ? character : ' '));
   }
 
-  /** 限制声明附近的扫描范围。 */
   private static declarationEnd(code: string, start: number): number {
     const limit = Math.min(code.length, start + 8000);
     let depth = 0;
@@ -227,7 +215,6 @@ export class RepairSources {
     return limit;
   }
 
-  /** 复用字面量标记寻找宏结束位置，字符串中的 >> 不截断表达式。 */
   private static expressions(content: string): string[] {
     const expressions: string[] = [];
     for (const range of RepairRecipeParser.macroRanges(content)) {
@@ -239,7 +226,6 @@ export class RepairSources {
     return expressions;
   }
 
-  /** 展开有限层数的字面 widget 和 include，并收集日志与表达式中的函数名。 */
   private static traceWidgets(source: RepairSource | undefined, messages: string[], passageNames: Iterable<string>): { passages: Set<string>; symbols: Set<string>; reported: Set<string> } {
     const passages = new Set<string>();
     const macros = new Set<string>();
@@ -307,7 +293,6 @@ export class RepairSources {
     return { passages, symbols, reported };
   }
 
-  /** 当前脚本索引受扫描量、文件数和声明数限制。 */
   private static scriptIndex(source: RepairSource | undefined, symbols: ReadonlySet<string>): { files: ScriptSource[]; definitions: Map<string, SourceDeclaration[]> } {
     const files: ScriptSource[] = [];
     const definitions = new Map<string, SourceDeclaration[]>();
@@ -321,7 +306,6 @@ export class RepairSources {
       const file = files.length;
       const code = RepairSources.code(script.content);
       const declarations: SourceDeclaration[] = [];
-      // 支持命名函数、赋值函数、箭头函数和对象或类方法，不求值属性或参数。
       const pattern =
         /\bfunction\s+([A-Za-z_$][\w$]*)\s*\(|\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=|([A-Za-z_$][\w$]*(?:\s*\.\s*[A-Za-z_$][\w$]*)*)\s*[:=]\s*(?:async\s+)?(?:function\b|(?:\([^;{}]*?\)|[A-Za-z_$][\w$]*)\s*=>)|(?:^|[;{},])\s*(?:(?:async|static)\s+)*([A-Za-z_$][\w$]*)\s*\([^;{}]*?\)\s*\{/g;
       for (const match of code.matchAll(pattern)) {
@@ -341,16 +325,13 @@ export class RepairSources {
     return { files, definitions };
   }
 
-  /** 从直接符号扩展唯一静态调用者与源码常量，不推测同名声明的归属。 */
   private static selectDeclarations(files: ScriptSource[], definitions: ReadonlyMap<string, SourceDeclaration[]>, symbols: Set<string>, reported: ReadonlySet<string>): Set<SourceDeclaration> {
     const selected = new Set<SourceDeclaration>();
     for (const symbol of symbols) {
       const declarations = definitions.get(symbol) || [];
-      // 未出现在栈中的通用函数名不能确定归属，保留其 widget 源码作为依据。
       if (!reported.has(symbol) && declarations.length !== 1) continue;
       declarations.forEach(declaration => selected.add(declaration));
     }
-    // 只有唯一函数声明才扩展静态调用者，同名函数不能据此确认调用关系。
     const roots = [...selected].filter(declaration => declaration.callable && definitions.get(declaration.name)?.length === 1 && (!reported.size || reported.has(declaration.name)));
     if (roots.length) {
       const names = roots.map(root => root.name.replaceAll('$', '\\$')).join('|');
@@ -364,7 +345,6 @@ export class RepairSources {
           }
         }
     }
-    // 唯一函数正文引用的局部源码常量可解释缺失配置，不展开运行时对象。
     for (const declaration of selected) {
       if (!declaration.callable || definitions.get(declaration.name)?.length !== 1) continue;
       const code = files[declaration.file].code.slice(declaration.start, declaration.end);
@@ -380,10 +360,8 @@ export class RepairSources {
     return selected;
   }
 
-  /** 片段保留真实行列位置。 */
   private static scriptExcerpts(files: ScriptSource[], selected: ReadonlySet<SourceDeclaration>, reported: ReadonlySet<string>): ScriptEvidence[] {
     const scripts: ScriptEvidence[] = [];
-    // 报错直接指向的声明优先，避免通用 render/reset 等引用挤掉真正的失败位置。
     const priority = new Set([...selected].filter(declaration => reported.has(declaration.name)).map(declaration => declaration.file));
     const ordered = [...files.entries()].sort(([left], [right]) => Number(priority.has(right)) - Number(priority.has(left)));
     for (const [index, file] of ordered) {
@@ -415,7 +393,6 @@ export class RepairSources {
     return scripts;
   }
 
-  /** 从当前缓存推导少量静态引用，不表示这些源码已经在报错时执行。 */
   public static trace(source: RepairSource | undefined, messages: string[], passageNames: Iterable<string>): { passages: string[]; scripts: ScriptEvidence[] } {
     const { passages, symbols, reported } = RepairSources.traceWidgets(source, messages, passageNames);
     if (!symbols.size) return { passages: [...passages], scripts: [] };
@@ -424,20 +401,17 @@ export class RepairSources {
     return { passages: [...passages], scripts: RepairSources.scriptExcerpts(files, selected, reported) };
   }
 
-  /** 字面匹配可能改名的段落。 */
   public static passageCandidates(source: RepairSource | undefined, find: string): string[] {
     if (!source || !find) return [];
     const names: string[] = [];
     for (const [name, passage] of source.passageDataItems.map) {
       if (!passage.content.includes(find)) continue;
       names.push(name);
-      // 匹配过宽时，不作为段落改名的精确证据。
       if (names.length > 3) return [];
     }
     return names;
   }
 
-  /** 用失败搜索中的唯一字面片段定位附近源码，不进行模糊替换或推断执行顺序。 */
   public static passageExcerpts(source: string, searches: string[]): NonNullable<NonNullable<RepairContext['passages']>[number]['excerpts']> | undefined {
     if (source.length > 256000) return;
     const ranges: Array<{ start: number; end: number }> = [];

@@ -59,7 +59,6 @@ function buildOptions(payload: MacroPayload[], allowSelected: boolean): { option
   return { options, selectedIdx };
 }
 
-// <<lanListbox>>
 export function lanListbox(this: MacroContext): void {
   try {
     if (!this.args || this.args.length === 0) return this.error('<<lanListbox>> needs a variable name.');

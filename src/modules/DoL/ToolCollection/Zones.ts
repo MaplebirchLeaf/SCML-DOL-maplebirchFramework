@@ -24,7 +24,7 @@ const defaultData = {
   Information : '<<maplebirchFrameworkInfo>>',
   Options: widgets(Options),
   Cheats: widgets(Cheats)
-}
+};
 
 // prettier-ignore
 const locationPassage = {
@@ -40,7 +40,7 @@ const locationPassage = {
     { src: '<<if $options.sidebarStats isnot "disabled">>', applybefore: '<<maplebirchHintMobile>>\n\t\t\t' },
     { src: '<<mobileStats>>', applyafter: '\n\t\t\t\t<<maplebirchMobileStats>>' },
   ]
-}
+};
 
 // prettier-ignore
 const widgetPassage = {
@@ -131,6 +131,6 @@ const widgetPassage = {
   'Widgets NPCs': [
     { src: '<<if $genderknown.includes($npc[_iii])>>', to: '<<if $genderknown.contains($npc)>>' },
   ]
-}
+};
 
 export { specialWidget, defaultData, locationPassage, widgetPassage };

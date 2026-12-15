@@ -57,7 +57,6 @@ class Effects {
       modName,
       channel,
       sound,
-      // A slow load or suspended context must not replay an old action later.
       timer: setTimeout(() => this.dispose(effect), 1500)
     };
     this.active.set(key, effect);
@@ -103,7 +102,6 @@ class Effects {
   private async resume(effect: Effect): Promise<boolean> {
     if (this.ready) return true;
     const context = this.context;
-    // Time advances only after the context has run. Never queue an initial audio unlock.
     if (!context || context.currentTime <= 0 || context.state === 'closed') return false;
     return await new Promise<boolean>(resolve => {
       effect.cancel = () => resolve(false);
@@ -175,7 +173,6 @@ class Effects {
     clearTimeout(effect.timer);
     effect.cancel?.();
     effect.cancel = undefined;
-    // Unload clears Howler's pending resume callback as well as the playing sound.
     effect.howl?.off();
     effect.howl?.unload();
     this.active.delete(effect.key);

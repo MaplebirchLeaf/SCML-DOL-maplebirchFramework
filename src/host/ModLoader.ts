@@ -1,5 +1,3 @@
-// ./src/host/ModLoader.ts
-
 import type { Gui } from '@scml/types/Mod_LoaderGui/Gui';
 import type { SC2DataManager } from '@scml/types/sugarcube-2-ModLoader/SC2DataManager';
 import Diagnostics, { type PatchResult } from '../infra/Diagnostics';

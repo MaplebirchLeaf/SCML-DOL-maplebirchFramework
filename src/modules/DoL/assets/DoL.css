@@ -41,7 +41,6 @@ button.saveMenuButton.saves-clear {
   background-color: transparent;
 }
 
-/* 控制台作弊器 */
 #ConsoleCheat details.JSCheatConsole,
 #ConsoleCheat details.TwineCheatConsole {
   overflow: hidden;
@@ -173,7 +172,6 @@ button.saveMenuButton.saves-clear {
   }
 }
 
-/* TimeTravelCheat */
 .maplebirch-time-travel {
   --tt-input-width: 4.5rem;
   --tt-button-width: 4.5rem;
@@ -354,7 +352,6 @@ button.saveMenuButton.saves-clear {
   grid-template-columns: 1fr;
 }
 
-/* 社交栏NPC状态 */
 .relation-stat-list:not(.quick-stats) > .relation-stat-block {
   border-bottom: solid 1px var(--750);
 }

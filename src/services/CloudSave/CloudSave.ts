@@ -1,5 +1,3 @@
-// ./src/services/CloudSave/CloudSave.ts
-
 import Diagnostics from '../../infra/Diagnostics';
 import type { default as SugarCube, SaveCompression, SaveDatabase, SaveDetails, SaveState } from '../../host/SugarCube';
 import type { StateMoment } from '../../types/twine-sugarcube';
@@ -76,12 +74,10 @@ export class CloudSave {
     return this;
   }
 
-  /** 验证 Worker 与 Token 是否可用。 */
   public async connect(): Promise<void> {
     await this.listRemote();
   }
 
-  /** 从游戏的存档库 读取本地存档。 */
   public async exportSlot(slot: CloudSaveSlot): Promise<CloudSaveRecord> {
     this.validateSlot(slot);
     const [item, details] = await Promise.all([this.saveDB.getItem(slot), this.saveDB.getSaveDetails()]);
@@ -95,7 +91,6 @@ export class CloudSave {
     };
   }
 
-  /** 将云端存档写回游戏的存档库。 */
   public async importSlot(record: CloudSaveRecord, targetSlot: CloudSaveSlot = record.slot): Promise<boolean> {
     this.validateRecord(record);
     this.validateSlot(targetSlot);
@@ -107,7 +102,6 @@ export class CloudSave {
     return result !== false;
   }
 
-  /** 上传本地存档。 */
   public async upload(slot: CloudSaveSlot): Promise<CloudSaveRemoteItem> {
     const item: CloudSaveRemoteItem = {
       slot,
@@ -127,7 +121,6 @@ export class CloudSave {
     };
   }
 
-  /** 下载云端存档。 */
   public async download(slot: CloudSaveSlot, targetSlot: CloudSaveSlot = slot): Promise<boolean> {
     this.validateSlot(slot);
     this.validateSlot(targetSlot);
@@ -142,7 +135,6 @@ export class CloudSave {
     return this.importSlot(payload, targetSlot);
   }
 
-  /** 获取远端存档列表。 */
   public async listRemote(): Promise<CloudSaveRemoteItem[]> {
     const response = await this.request<unknown>('/saves');
     if (!Array.isArray(response)) this.invalidResponse();
@@ -155,7 +147,6 @@ export class CloudSave {
     return response as CloudSaveRemoteItem[];
   }
 
-  /** 删除远端存档。 */
   public async deleteRemote(slot: CloudSaveSlot): Promise<void> {
     this.validateSlot(slot);
     await this.request(`/saves/${slot}`, {
@@ -163,7 +154,6 @@ export class CloudSave {
     });
   }
 
-  /** 导出当前 SugarCube 存档码。 */
   public exportCode(): string {
     const { Save } = this.sugarcube.require();
     if (typeof Save.serialize !== 'function') throw new Error('SugarCube.Save.serialize is not available.');
@@ -177,7 +167,6 @@ export class CloudSave {
     }
   }
 
-  /** 将指定本地槽位转换为 SugarCube 存档码。 */
   public async exportSlotCode(slot: CloudSaveSlot): Promise<string> {
     const record = await this.exportSlot(slot);
     const lz = window.LZString;
@@ -202,14 +191,12 @@ export class CloudSave {
     );
   }
 
-  /** 导入 SugarCube 存档码。 */
   public importCode(code: string): boolean {
     const { Save } = this.sugarcube.require();
     if (typeof Save.deserialize !== 'function') throw new Error('SugarCube.Save.deserialize is not available.');
     return Save.deserialize(code) !== null;
   }
 
-  /** 上传 SugarCube 存档码。 */
   public async uploadCode(code = this.exportCode()): Promise<CloudSaveRemoteCode> {
     const item: CloudSaveRemoteCode = {
       updatedAt: Date.now(),
@@ -230,7 +217,6 @@ export class CloudSave {
     };
   }
 
-  /** 下载 SugarCube 存档码。 */
   public async downloadCode(): Promise<string> {
     const response = await this.request<unknown>('/save-code', {}, true);
     if (response === null) throw new Error(this.translate('cloud.save.error.code.remote'));
@@ -243,7 +229,6 @@ export class CloudSave {
     return payload.code;
   }
 
-  /** 初始化云存档面板。 */
   public mountPanel(): void {
     if (this.mountFrame !== null) cancelAnimationFrame(this.mountFrame);
     this.mountFrame = requestAnimationFrame(() => {
@@ -271,7 +256,6 @@ export class CloudSave {
     });
   }
 
-  /** Twee 面板动作入口。 */
   public async panelAction(action: PanelAction, slot?: CloudSaveSlot): Promise<void> {
     const panel = this.panel;
     if (!panel || this.busy) return;
@@ -518,7 +502,6 @@ export class CloudSave {
     }
   }
 
-  /** Worker 请求统一入口。 */
   private async request<T = unknown>(path: string, init: RequestInit = {}, allowNotFound = false): Promise<T | null> {
     const headers = new Headers(init.headers);
     headers.set('Authorization', `Bearer ${this.token}`);
@@ -552,7 +535,6 @@ export class CloudSave {
     }
   }
 
-  /** SugarCube delta 存档还原为完整 history。 */
   private normalizeSave(save: SaveState): SaveState & { history: StateMoment[] } {
     const state = clone(save);
     if (!state.history && state.delta) {
@@ -616,7 +598,6 @@ export class CloudSave {
     return slot;
   }
 
-  /** 动态填充本地存档槽位选项。 */
   public async populateSlotOptions(panel = this.panel): Promise<void> {
     if (!panel) return;
     const select = panel.querySelector<HTMLSelectElement>('select[data-cloud-save-field="slot"]');

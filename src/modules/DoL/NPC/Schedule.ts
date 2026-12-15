@@ -68,7 +68,6 @@ class Clock {
     return start <= end ? value >= start && value <= end : value >= start || value <= end;
   }
 
-  // 构建框架时原版 DateTime 尚未加载。首次查询时创建子类，后续共用原型。
   private static build(): new (date: DateTime) => EnhancedDate {
     class CurrentDate extends DateTime {
       private nested?: Schedule;
@@ -245,7 +244,6 @@ class Native {
         break;
       case 'Bailey':
         return this.read(name, getBaileyLocation);
-      // 这两个原版函数会写入剧情变量，只消费当前段落已算出的结果。
       case 'Sydney': {
         const current = this.sydneyEntry();
         const result = this.sydneyResult.get(temp);
@@ -259,7 +257,6 @@ class Native {
   }
 
   private readRobin(): ScheduleEntry | undefined {
-    // 查询衣柜时保留段落的 _robin_location，直接用原函数求出地点再解析一次活动。
     const temp = dol.temporary;
     const existed = Object.hasOwn(temp, 'robin_location');
     const previous = temp.robin_location;

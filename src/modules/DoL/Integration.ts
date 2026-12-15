@@ -27,7 +27,6 @@ export default class DoLIntegration {
     const { gui, cloudSave }: GameServices = this.core.services;
     gui.gameVersion = () => dol.gameVersion;
     if (cloudSave) {
-      // 原版稍后才挂载数据库和压缩器，使用时再读取。
       cloudSave.database = () => window.idb;
       cloudSave.compression = () => window.DoLSave;
       const { zone } = this.core.tool;

@@ -1,5 +1,3 @@
-// ./src/infra/Lifecycle.ts
-
 import Catalog from './Catalog';
 import Diagnostics from './Diagnostics';
 

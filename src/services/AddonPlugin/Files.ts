@@ -70,7 +70,6 @@ class Files {
         this.log(`加载 ${type} 文件失败: ${filePath} (来自 ${modName}): ${Diagnostics.message(error)}`, 'ERROR', error);
       }
     }
-    // 晚到的文件立即执行，普通脚本仍须等到脚本阶段开始。
     if (loaded.length && (type === 'Module' || this.scriptsReady)) await this.execute(loaded, type);
   }
 

@@ -1,5 +1,3 @@
-// ./src/infra/Cipher.ts
-
 import { base64ToArrayBuffer, bytesToBase64, toArrayBuffer } from '../utils/binary';
 
 interface CipherText {

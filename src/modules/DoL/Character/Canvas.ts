@@ -70,7 +70,6 @@ export default class Canvas {
     let layers = options.layers;
     for (const entry of this.layers) {
       if (!this.matches(entry.target, options)) continue;
-      // CanvasModel 会深拷贝所有图层，这里只隔离需要合并的原版图层。
       if (layers === options.layers) layers = { ...layers };
       for (const key in entry.layers) if (layers[key] && layers[key] === options.layers[key]) layers[key] = clone(layers[key]);
       mergeFn(layers, (_key: any, value: any, depth: number) => depth <= 3 && value != null, entry.layers);
@@ -78,7 +77,6 @@ export default class Canvas {
     return layers === options.layers ? options : { ...options, layers: this.hair.split(layers) };
   }
 
-  // 晚于模型创建的图层只补一次。保留已有实例、动画与原版图层缓存。
   private extend(target: ModelTarget<CanvasModelOptions>, layers: CanvasLayerMap) {
     if (!this.model) return;
     for (const slots of Object.values(dol.renderer.CanvasModelCaches)) {
@@ -109,7 +107,7 @@ export default class Canvas {
     this.hair.install();
     this.model = BaseCanvasModel;
     const { character } = this;
-    // 原版静态 create 在类内引用原构造器，改走共享缓存且读取当前构造器的 locateModel。
+    const layersFor = this.layersFor.bind(this);
     return class extends BaseCanvasModel {
       static create(id: string, slot?: string) {
         return dol.renderer.locateModel(id, slot);
@@ -118,7 +116,7 @@ export default class Canvas {
       constructor(...args: any[]) {
         const [options] = args as [CanvasModelOptions];
         if (options.name === 'main') character.pet.capture(options);
-        if (options.name !== character.pet.modelName) args[0] = character.canvas.layersFor(options);
+        if (options.name !== character.pet.modelName) args[0] = layersFor(options);
         super(...args);
         const { preprocess, postprocess } = this;
         this.preprocess = options => {

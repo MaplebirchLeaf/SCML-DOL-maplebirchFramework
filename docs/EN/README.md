@@ -2,7 +2,7 @@
 
 [Project home](../../README.EN.md) · [中文](../CN/README.md) · [5.7 API changes](changes-5.7.md)
 
-These guides cover **DoL 0.5.14.x** and the **5.7 development APIs**. The first two lessons build one playable mod. If you already have a project, use the topic index below.
+These guides cover **DoL 0.5.14.x** and **Maplebirch 5.7.0**. The first two lessons build one playable mod. If you already have a project, use the topic index below.
 
 ## Start in the game
 
@@ -167,8 +167,8 @@ These guides cover **DoL 0.5.14.x** and the **5.7 development APIs**. The first 
 
 ## Optional services
 
-| Topic                                                                          | What you will find                                                                  |
-| :----------------------------------------------------------------------------- | :---------------------------------------------------------------------------------- |
-| [Cloud saves](services.md#deploy-and-try-cloud-saves)                          | Deploy a Worker and R2 and sync slots from the game.                                |
-| [Encrypted mods and access](services.md#configure-access-to-encrypted-content) | Package a protected mod and check credential prompts and expiry.                    |
-| [Repair assistant](../../README.EN.md#ai-repair)                               | Configure a model and review the diagnostics, code and save fields it will receive. |
+| Topic                                                                          | What you will find                                                                 |
+| :----------------------------------------------------------------------------- | :--------------------------------------------------------------------------------- |
+| [Cloud saves](services.md#deploy-and-try-cloud-saves)                          | Deploy a Worker and R2 and sync slots from the game.                               |
+| [Encrypted mods and access](services.md#configure-access-to-encrypted-content) | Package a protected mod and check credential prompts and expiry.                   |
+| [Repair assistant](services.md#repair-assistant)                               | Connect a model, preview changes, then retest or disable a repair after reloading. |

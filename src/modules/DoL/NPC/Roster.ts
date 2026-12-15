@@ -135,7 +135,6 @@ export default class NPCRoster {
       if (options.canImpregnatePlayer) pregnancy.canImpregnatePlayer.pushUnique(nam);
       if (options.cycle) cycles.set(nam, options.cycle);
     }
-    // C.npc 按名单位置取值。所有新增角色加入后只重建一次别名。
     if (NPCNameList.length !== size) initCNPC();
     if (cycles.size) this.configureCycles(cycles);
 
@@ -200,7 +199,6 @@ export default class NPCRoster {
       const base = model(donorType);
       const config = child(donorType) ?? child(carrierType);
       const donors = possible?.map(item => ({ ...item, species: model(item.species) }));
-      // 原版依赖三种基础种族计算成长和统计，扩展字段在生成后填入。
       const record = createPregnancy(carrier, model(carrierType), donor, base, donors, ...args);
       if (config?.base === base && config.data) {
         for (const entry of getChildrenOf(record)) fill(entry, config.data);
@@ -209,7 +207,6 @@ export default class NPCRoster {
     };
   }
 
-  // 原版负责建档、开关和推进周期。这里仅在首次生成时应用模组指定的差异。
   private configureCycles(cycles: Map<string, NPCPregnancyCycleConfig>): void {
     this.manager.core.tool.macro.wrap(
       'npcPregnancyUpdater',
@@ -226,7 +223,6 @@ export default class NPCRoster {
           const npc = dol.characters.npc[name];
           if (!npc) continue;
           if (fresh.has(name) && npc.pregnancy?.enabled) NPCRoster.applyCycle(npc, config);
-          // 原版以 !pregnancyAvoidance 填充默认值，不能覆盖已存档的 0。
           if (zero.has(name)) npc.pregnancyAvoidance = 0;
         }
         return result;

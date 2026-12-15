@@ -1,5 +1,3 @@
-// ./src/services/Repair/Connection.ts
-
 import { NativeJSON } from './Json';
 import { RepairRecipeParser } from './Recipe';
 
@@ -32,7 +30,6 @@ interface RepairMessage {
 export class RepairConnection {
   public static readonly TYPES = ['openai', 'anthropic', 'gemini'] as const;
 
-  // 外层 JSON 会再次转义修复正文，并包含用量、推理等元数据。
   private static readonly ENVELOPE_LIMIT = RepairRecipeParser.MAX_LENGTH * 8;
 
   public static endpoint(apiUrl: string, apiType: ApiType = 'openai', model?: string): string {

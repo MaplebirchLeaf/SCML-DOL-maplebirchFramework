@@ -41,7 +41,7 @@
   {
     "modName": "maplebirch",
     "addonName": "maplebirchAddon",
-    "modVersion": ">=5.6.7",
+    "modVersion": ">=5.7.0",
     "params": {
       "script": [
         "framework.js"
@@ -476,7 +476,7 @@ maplebirch.tool.addTo('Options', 'MyModOptions');
   {
     "modName": "maplebirch",
     "addonName": "maplebirchAddon",
-    "modVersion": ">=5.6.7",
+    "modVersion": ">=5.7.0",
     "params": {
       "language": {
         "CN": "language/cn.yml",

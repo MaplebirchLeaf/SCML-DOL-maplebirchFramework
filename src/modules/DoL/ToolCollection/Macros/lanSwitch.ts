@@ -1,7 +1,6 @@
 import maplebirch from '../../../../core';
 import { bindLanguageUpdate, text, wiki, type MacroContext } from './helpers';
 
-// <<lanSwitch>>
 export function lanSwitch(this: void, ...lanObj: unknown[]): string;
 export function lanSwitch(this: MacroContext, ...lanObj: unknown[]): HTMLElement;
 export function lanSwitch(this: MacroContext | void, ...lanObj: unknown[]): string | HTMLElement {

@@ -124,7 +124,6 @@
   outline-offset: -1px;
 }
 
-/* 接口配置按标签和控件排列，手机端改为单列。 */
 #maplebirch .repair-api {
   display: grid;
   grid-template-columns: 7.5em minmax(0, 1fr);

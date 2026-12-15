@@ -67,12 +67,12 @@ Place `boot.json` and both files at the root of the archive. ModLoader compiles 
   "tweeFileList": ["widgets.twee"],
   "imgFileList": [],
   "additionFile": ["framework.js"],
-  "dependenceInfo": [{ "modName": "maplebirch", "version": ">=5.6.7" }],
+  "dependenceInfo": [{ "modName": "maplebirch", "version": ">=5.7.0" }],
   "addonPlugin": [
     {
       "modName": "maplebirch",
       "addonName": "maplebirchAddon",
-      "modVersion": ">=5.6.7",
+      "modVersion": ">=5.7.0",
       "params": { "script": ["framework.js"] }
     }
   ]
@@ -80,7 +80,7 @@ Place `boot.json` and both files at the root of the archive. ModLoader compiles 
 ```
 
 > [!IMPORTANT]
-> Load the framework before `SchoolNote`. This checkout still identifies its development package as `5.6.7`. Use the range you tested when you publish. Keep the same script out of `scriptFileList` to avoid running it twice.
+> Load the framework before `SchoolNote`. This example requires framework `5.7.0` or later. Use the same version range in `dependenceInfo` and `modVersion`. Keep the same script out of `scriptFileList` to avoid running it twice.
 
 ## Test in a new game
 

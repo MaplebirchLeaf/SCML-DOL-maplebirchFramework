@@ -1,5 +1,3 @@
-// ./src/host/SugarCube.ts
-
 import type { Passage } from '@scml/types/sugarcube-2-ModLoader/SugarCube2';
 import type { StateAPI, StateMoment, TwineSugarCube } from '../types/twine-sugarcube';
 import type Diagnostics from '../infra/Diagnostics';

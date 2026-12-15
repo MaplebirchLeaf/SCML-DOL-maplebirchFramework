@@ -25,7 +25,6 @@ function parseRadio(input: unknown): unknown[] | null {
   return result;
 }
 
-// <<radiobuttonsfrom>>
 export function radiobuttonsfrom(this: MacroContext): HTMLElement | void {
   if (this.args.length < 2) return this.error('Missing variable name and options.');
   const payload = Array.isArray(this.payload) ? this.payload : [];

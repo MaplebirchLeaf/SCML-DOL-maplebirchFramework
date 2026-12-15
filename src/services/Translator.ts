@@ -1,5 +1,3 @@
-// ./src/services/Translator.ts
-
 import { Languages, Translations, type LanguageCode } from '../constants';
 import { dataParser } from '../utils/data';
 import type ModLoader from '../host/ModLoader';

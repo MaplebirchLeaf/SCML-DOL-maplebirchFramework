@@ -1,5 +1,3 @@
-// ./src/infra/Logger.ts
-
 import type ModLoader from '../host/ModLoader';
 
 export type LogLevel = 'DEBUG' | 'INFO' | 'WARN' | 'ERROR';

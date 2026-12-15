@@ -118,6 +118,7 @@ class Transformation {
 
   public constructor(private manager: Character) {
     const { macro } = manager.core.tool;
+    const applyChange = this.change.bind(this);
     macro.wrap(
       'transform',
       function (next) {
@@ -128,7 +129,7 @@ class Transformation {
         tf.hooks.change.execute(context);
         if (!context.change) return;
         if (tf.config.has(name) || (context.change > 0 && tf.suppressConditions[name] && (tf.protected || tf.customAnimals))) {
-          tf.change(name, tf.gain?.(context.change) ?? context.change);
+          applyChange(name, tf.gain?.(context.change) ?? context.change);
           return;
         }
         if (change === context.change) return next();
@@ -388,14 +389,12 @@ class Transformation {
       }
       this.hooks.update.execute('alter', this);
     }
-    // 常规形态交给游戏。仅在自定义形态需要竞争、共存或改写神圣分支时参与选择。
     if (this.customAnimals || this.coexist || this.hooks.divine.entries.size) this.select();
     else next();
     for (const [name, entry] of this.config) if (entry.type !== 'physical') this.updateTransform(name);
     if (this.config.size) this.traits();
     if (daily) {
       this.hooks.update.execute('after', this);
-      // 原版会排除互相冲突的翅膀。与模组翅膀共存时也沿用原版的排除标记。
       const vars = dol.variables;
       if (vars.harpy >= 6 && vars.transformationParts.bird?.wings !== 'hidden') {
         for (const [name, entry] of this.config) {
@@ -465,7 +464,6 @@ class Transformation {
     this.hooks.update.execute('before', this);
     this.decaying = true;
     try {
-      // 原版依次处理自身衰退、transformationAlteration、隐藏部位与历史。
       next();
     } finally {
       this.decaying = false;
@@ -478,7 +476,6 @@ class Transformation {
       if (level >= entry.level) vars.transformationHistory.pushUnique(name);
       if (entry.type === 'physical' && level > 0) physical = true;
     }
-    // 原版只统计内置的身体形态。仅当它跳过整段隐藏检查时补算模组部位。
     if (!physical || vars.physicalTransform === 1) return;
     vars.physicalTransform = 1;
     if (vars.specialTransform === 1 || (vars.hypnosis_traits?.peace && vars.settings.hypnosisEnabled)) return;

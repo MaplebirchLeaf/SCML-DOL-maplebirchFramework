@@ -1,5 +1,3 @@
-// ./src/services/IndexedDB.ts
-
 import { deleteDB, openDB, type IDBPDatabase, type IDBPTransaction } from 'idb';
 import { version } from '../constants';
 import Diagnostics from '../infra/Diagnostics';
@@ -100,7 +98,6 @@ export class IndexedDB extends Catalog<string, StoreDefinition> {
       });
     } catch (error) {
       if (!error || typeof error !== 'object' || !('name' in error) || error.name !== 'VersionError') throw error;
-      // 动态新增的存储会提高数据库版本，后续加载不能因此清空玩家数据。
       db = await openDB<unknown>(IndexedDB.DATABASE_NAME, undefined, { blocking });
     }
 

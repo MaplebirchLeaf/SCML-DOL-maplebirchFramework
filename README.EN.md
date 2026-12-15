@@ -11,7 +11,7 @@
 [![Stars](https://img.shields.io/github/stars/MaplebirchLeaf/SCML-DOL-maplebirchFramework?label=stars)](https://github.com/MaplebirchLeaf/SCML-DOL-maplebirchFramework/stargazers)
 [![Issues](https://img.shields.io/github/issues-raw/MaplebirchLeaf/SCML-DOL-maplebirchFramework?label=issues)](https://github.com/MaplebirchLeaf/SCML-DOL-maplebirchFramework/issues)
 
-**`maplebirchFramework`** is a **_SugarCube 2 ModLoader_** extension framework for **_Degrees of Lewdity_** mod authors. It provides public APIs for scripts and resources, translations, audio, UI zones, NPCs, characters, combat, and dynamic events. Optional services include mod encryption, self-hosted cloud saves, and AI-assisted repair.
+**`maplebirchFramework`** is a **_SugarCube 2 ModLoader_** extension framework for **_Degrees of Lewdity_** mod authors. It provides public APIs for scripts and resources, translations, audio, UI zones, NPCs, characters, combat, and dynamic events. Optional services include mod encryption, self-hosted cloud saves, and the Repair assistant.
 
 Its guiding idea is simple: **extend the game through public interfaces instead of replacing large pieces of vanilla content.** Use it when your mod needs to add UI or NPC content, react to game events, or load scripts, translations, and audio in a consistent way.
 
@@ -28,7 +28,7 @@ Its guiding idea is simple: **extend the game through public interfaces instead 
 - [Framework Services](#framework-services)
   - [Mod Encryption](#mod-encryption)
   - [Cloud Save](#cloud-save)
-  - [AI Repair](#ai-repair)
+  - [Repair assistant](#repair-assistant)
 - [Recommended Structure](#recommended-structure)
 - [Type Package](#type-package)
 - [Documentation](#documentation)
@@ -96,24 +96,9 @@ Use **`maplebirchAddon`** to load JavaScript files that depend on the framework:
 
 ### Mod Encryption
 
-The framework itself is not encrypted. Authors who publish encrypted mods can use the companion tools to build an encrypted shell; the framework's `CredentialVault` verifies credentials during loading and hands successfully decrypted content to ModLoader.
+Authors can package a mod as a `.modpack` with [DoL Mod Protection Tools](https://github.com/MaplebirchLeaf/Dol-Mod-Protection-Tools). If a mod asks for a credential, paste the one issued by its author. You can retry after a typo. Closing the prompt disables that mod.
 
-Author tools: **[DOL Mod Protection Tools](https://github.com/MaplebirchLeaf/dol-mod-protection-tools)**
-
-On first load, the player enters a credential. Closing the prompt or failing verification disables that encrypted mod. See the [companion tools](https://github.com/MaplebirchLeaf/dol-mod-protection-tools) for package generation, file layout, and publishing requirements.
-
-The `auth.json` data used for verification includes a key identifier and public key. Minimal example:
-
-```json
-{
-  "key": "main",
-  "publicKey": "BASE64_SPKI_PUBLIC_KEY"
-}
-```
-
-Optional fields include `subject`, `name`, `prompt`, and `date`. See the companion author tools README for the full configuration.
-
-See [Mod Encryption](docs/EN/services.md#configure-access-to-encrypted-content) for the complete player flow, author configuration, and validity rules.
+The default build includes `CredentialVault`. Keep this service in custom builds even for encrypted packages that skip the prompt. See [Packaging, renewal and access](docs/EN/services.md#configure-access-to-encrypted-content).
 
 ### Cloud Save
 
@@ -122,11 +107,12 @@ Cloud Save syncs DoL's local IndexedDB slots and save export codes to a **player
 > [!WARNING]
 > The framework does not provide a public save server. Uploaded records are plain JSON: use HTTPS, a strong random token, and a private R2 bucket. The token is not persisted by default, but the in-game “Remember access token on this device” option stores it in browser local storage. See [Cloud Save](docs/EN/services.md#deploy-and-try-cloud-saves).
 
-### AI Repair
+### Repair assistant
 
-The repair assistant uses a model you configure to investigate errors and propose changes to patches or save fields. Enable Debug Mode in framework settings, open **Repair assistant**, and enter your API URL, key, and model. It supports OpenAI-compatible APIs, Anthropic, and Gemini.
+Enable **DEBUG MODE** in framework settings and open **Repair assistant**. If a bedroom option disappears after a mod update, reproduce the problem and have the assistant review the patch report. After saving a proposal, reload and revisit the same passage to test it.
 
-**Analyze** sends diagnostics, related source, and selected save fields to your configured API. API fees may apply. Review the proposal before saving it, then reload the game, retest, and confirm the repair. See [State and Source Permissions](docs/EN/tool/zones.md#state-and-source-permissions).
+> [!WARNING]
+> **Analyze** sends diagnostics, relevant source code and selected save fields to the model API you configure. Fees may apply. Your full save stays local. See [Setup, preview and retesting](docs/EN/services.md#repair-assistant).
 
 ## Recommended Structure
 
@@ -210,6 +196,7 @@ The [English documentation index](docs/EN/README.md) groups guides by topic. Thi
 - [Module management](docs/EN/core/modules.md)
 - [Mod encryption](docs/EN/services.md#configure-access-to-encrypted-content)
 - [Cloud save](docs/EN/services.md#deploy-and-try-cloud-saves)
+- [Repair assistant](docs/EN/services.md#repair-assistant)
 
 Feature areas:
 

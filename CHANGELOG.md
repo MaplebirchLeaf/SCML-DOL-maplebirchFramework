@@ -1,3 +1,33 @@
+##### (v.5.7.0更新日志):
+
+**玩家**
+
+- 适配 DoL 0.5.14.x。修复开新档时部分模组选项缺失的问题。镜子只显示已达到转化等级要求且已启用的部位。
+- 查询人物日程时只读取当前人物的安排。侧栏换装和衣柜操作使用新版原版接口。
+- 修复助手可以复用已保存的连接和通过校验的修改。
+
+**模组作者**
+
+- 从 5.6.x 升级时，请先对照 [5.7 接口变更](https://github.com/MaplebirchLeaf/SCML-DOL-maplebirchFramework/blob/main/docs/CN/changes-5.7.md)。使用新版接口的模组请将框架依赖和 `modVersion` 都设为 `>=5.7.0`。
+- 用 `:variable` 的宏名区分开局与读档，在 `:options` 中区分重置与恢复。状态、时间、天气事件分别由 `dynamic.State`、`dynamic.Time`、`dynamic.Weather` 管理。
+- 人物资料直接读写 `C.npc[name]`。日程按声明顺序匹配，`schedule.current` 同时返回地点和活动。旧存档中模组自有字段的迁移由模组负责。
+- 模块注册时可声明 `protected: true`，让模组的必需入口始终启用。其他模块仍可单独开关。
+- 分离通用核心、DoL 适配和游戏类型声明。自定义构建可分别选用 Repair、CloudSave 和 CredentialVault。默认构建包含三项服务，加载加密模组需要 CredentialVault。
+
+**English**
+
+- Updated for DoL 0.5.14.x. Restored missing mod options on new games. The mirror now shows only enabled parts whose transformation level requirements are met.
+- Schedule lookups now query one NPC at a time. Sidebar outfits and wardrobe actions use the updated game APIs.
+- The Repair assistant can reuse saved connections and previously validated edits.
+
+**For mod authors**
+
+- Review the [5.7 API changes](https://github.com/MaplebirchLeaf/SCML-DOL-maplebirchFramework/blob/main/docs/EN/changes-5.7.md) when upgrading from 5.6.x. Mods using these APIs should set both the framework dependency and `modVersion` to `>=5.7.0`.
+- Check the macro name passed to `:variable` to distinguish a new game from a load. Use `:options` for reset and restore actions. Register events through `dynamic.State`, `dynamic.Time` and `dynamic.Weather`.
+- Read and write named NPC data through `C.npc[name]`. Schedules match in declaration order, and `schedule.current` returns both location and activity. Mods handle migration of their own save fields.
+- Register a required module with `protected: true` to keep it enabled while players control optional modules independently.
+- The core, DoL adapter and game declarations are now separate. Custom builds can select Repair, CloudSave and CredentialVault individually. The default build includes all three. Encrypted mods require CredentialVault.
+
 ##### (v.5.6.7更新日志):
 
 - 修复红晕图层被列为脸部仪态的问题。重新打开 NPC 侧栏设置时，保留已选的脸部类型和仪态。

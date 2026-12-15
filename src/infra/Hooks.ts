@@ -1,5 +1,3 @@
-// ./src/infra/Hooks.ts
-
 import type ModLoader from '../host/ModLoader';
 import { OrderedCatalog } from './Catalog';
 

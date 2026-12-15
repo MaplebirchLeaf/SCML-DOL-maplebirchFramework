@@ -1,7 +1,6 @@
 import maplebirch from '../../../../core';
 import { bindLanguageUpdate, text, wiki, type MacroContext } from './helpers';
 
-// <<language>>
 export function language(this: MacroContext): void {
   const payload = Array.isArray(this.payload) ? this.payload : [];
   const $container = jQuery('<div style="display: contents;"></div>');

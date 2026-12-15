@@ -378,34 +378,53 @@ Framework zone patches, `maplebirch.host.modLoader.replace()` and replacement of
 
 The latest result is retained for each kind/target/index. Reads return copies; `clearPatches()` clears the reports. Third-party patches executed directly are outside this record, and reports do not replace game behavior validation.
 
-### Repair Assistant
+### Repair assistant
 
-> [!WARNING]
-> Clicking Analyze sends diagnostics, related source, and selected save fields to your configured model API (full saves stay local); API fees may apply. Review the proposal before saving, reloading, and confirming.
+Suppose a bedroom option is missing and the `Bedroom` patch report shows `mismatch`. Compare `expected` with `matches`. If a patch that should match once now matches twice, check which occurrence you want. A `mismatch` skips the patch. `expected` checks the count only. Once that check passes, a literal `src` changes the first match. A global regular expression or `srcmatchgroup` changes both.
 
-In framework settings, enable Debug Mode and click Repair Assistant next to Clear IndexedDB. Enter your own model endpoint, API key and model. OpenAI-compatible APIs, Anthropic and Gemini are supported.
+See [Setup, preview and retesting](../services.md#repair-assistant) before starting an analysis. Use the limits below when reviewing a proposal.
 
 #### State and Source Permissions
 
-The framework automatically discovers save fields related to the diagnosis from explicit static `V.foo`, `$foo` or `State.variables` paths in the current error logs and related current source. Authors do not need to register paths, schemas or ownership, and discovery does not distinguish game and mod variables. Core supplies the SugarCube `State.variables` host for reading actual values; the service does not bind to DoL-specific variable names.
+The framework limits changes to targets selected for this analysis. If the log mentions `$ExampleMod.progress.state`, check the path and its previous value in **Repair preview**. Even a well-formed replacement may be wrong for the current story.
 
-Only targets and bounds supplied for the current analysis may be read or modified. The model cannot add targets or expand their bounds, and it never receives a complete save. Each analysis includes at most 8 state fragments, each limited to 16 KiB and accepting only plain JSON data: objects, arrays, strings, finite numbers, booleans and null. Functions, special objects, cycles and accessors are excluded from requests and repairs. JSON validation checks data and operation bounds; it cannot establish that repaired values have the correct game semantics.
+##### Save fields
 
-State operations are `set / delete / rename / copy / merge / fill`, with complete array paths such as `['ExampleMod', 'progress', 'state']`. Both operation and destination paths must remain within the supplied target bounds. `merge` combines recursively; `fill` supplies missing values only, preserving existing false, 0 and null. Whole host state roots, V/setup/window and prototype fields are prohibited, as are expression evaluation and generated code execution.
+The framework finds static paths such as `V.foo`, `$foo` and `State.variables` in errors and related source, then reads the current values from SugarCube. The same rules cover game and mod variables. Authors do not have to register field names or schemas.
 
-Records using an old repair format are disabled when validation fails. Analyze again to generate a proposal in the current format.
+- An analysis includes up to eight non-overlapping state fragments of at most 16 KiB each. Only plain JSON values qualify. Functions, accessors, special objects and cycles are excluded.
+- Use complete paths such as `['ExampleMod', 'progress', 'state']`. Both source and destination must stay within the allowed bounds for `set`, `delete`, `rename` and `copy`.
+- `merge` combines values recursively. `fill` supplies missing values and preserves existing `false`, `0` and `null`. For example, adding a default should respect a player who turned a reminder off.
+- The state root, `V`, `setup`, `window` and prototype fields are off limits. State changes cannot evaluate expressions or run generated code.
 
-Source operations are `replace / insertBefore / insertAfter / delete`, retaining exact matches, fingerprints, target bindings and existing code restrictions. AI-generated functions are never executed. Correctable format or anchor errors receive at most one feedback attempt through the same API. Permission failures, prohibited code, cancellation and API failures do not retry.
+##### Source and patches
 
-`type: 'ast'` supports expression, statement and block replacement, insertion before/after a statement, and whole-statement deletion in bound JS or embedded Twee JS. `selector: { nodeType, source }` uses an ESTree type and the complete observed node source; token matching ignores whitespace/comments and must be unique. `action` is `replaceExpression / replaceStatement / replaceBlock / insertBefore / insertAfter / deleteStatement`; all except deletion require `code`. Offsets and match counts cannot resolve ambiguity.
+`replace`, `insertBefore`, `insertAfter` and `delete` must pass target binding, fingerprint and exact match checks. The assistant can send feedback once to the same API for a correctable format or anchor error. It does not retry permission failures, prohibited code, cancellations or API errors.
 
-Acorn parses, validates and computes ranges; the engine splices only the original source and reparses the complete containing JS unit. Twee macro ranges are also checked again. The initial subset allows existing identifiers, static properties, JSON, ordinary expressions, existing assignment paths, return, if and blocks. New functions, constructors, dynamic properties and network loading are rejected. Existing calls may only be retained unchanged, without different arguments, duplication or redirection. Twee accepts independently parseable JS macro arguments/script bodies; SugarCube dialects such as `to/is/and` are not converted. CSS, state and patch bindings retain their existing mechanisms. AST recipes remain in memory and are revalidated for location, syntax and permissions during replay.
+`type: 'ast'` works on bound JavaScript and independently parseable JavaScript embedded in Twee. `selector: { nodeType, source }` requires an ESTree node type and the complete source of the node. Ignoring whitespace and comments, the selector must match exactly once. Offsets and match counts cannot resolve ambiguity.
 
-All targets validate before source overlays apply. State migrations check old values, write and validate synchronously at `:variable`. A repair enters `trial` only after both phases verify; users retest and confirm `active`. Memory lives in `maplebirch/repair` and replays on reload or save loading without AI. Changed targets or permissions disable it. Failure across loading phases restores reversible overlays and state snapshots and requires a reload; previously executed script effects cannot be undone generically. Original ZIPs and installed ModLoader packages remain unchanged.
+| Target                             | `action`                                                |
+| ---------------------------------- | ------------------------------------------------------- |
+| Expression, statement or block     | `replaceExpression`, `replaceStatement`, `replaceBlock` |
+| Insert before or after a statement | `insertBefore`, `insertAfter`                           |
+| Remove a complete statement        | `deleteStatement`                                       |
 
-TweeReplacer bindings may combine `rebase: true` with `expressions: [{ find, replace, expectedMatches: 1 }]`. Rebase first preserves inherited current source, then the engine migrates a complete installed `if/elseif` condition or single `set` RHS. New expressions use ordinary JS operators, observed static reads and literal values, with no calls or macro structure. Introduced temporary roots require unconditional initialization before the anchor. Recheck the actual native input and final output; validate and roll back the body, binding and state changes together.
+Supply the replacement in `code` for every action except deletion. Acorn parses, checks and locates the target. The framework changes only that range in the original text, reparses the full JavaScript unit and checks Twee macro boundaries.
 
-AST binding and write permissions come from the selected node's original lexical block, excluding unrelated functions and nested blocks. Declaration kinds, expression slots and lexical boundaries must remain valid. Units containing dynamic callees, constructors, dynamic imports, tagged templates or prohibited calls currently reject AST repairs to prevent indirect execution through modified argument variables; other supported Repair mechanisms remain available. Static validation does not establish runtime correctness.
+- The original lexical block determines bindings and write permissions. Declaration kinds, expression positions and token boundaries must stay valid. Existing variables, static properties, JSON, ordinary expressions, existing assignment paths, `return`, `if` and blocks are allowed.
+- Existing calls must remain unchanged. Do not alter their arguments, duplicate them or redirect them. New functions, constructors, dynamic properties and network loads are prohibited. Units with dynamic callees, constructors, dynamic imports, tagged templates or prohibited calls cannot use AST repair.
+- Twee supports independently parseable macro arguments and script bodies. It does not translate SugarCube syntax such as `to`, `is` or `and`. CSS, state and patch bindings use separate operations.
+
+TweeReplacer bindings can combine `rebase: true` with `expressions: [{ find, replace, expectedMatches: 1 }]`. The framework preserves inherited source before replacing a complete `if/elseif` condition or the right side of one `set`. New expressions may use static reads already visible in the target, literals and ordinary JS operators. Calls and new macro structures are prohibited. Initialize new temporary variables unconditionally before the anchor. Checks run before the native plugin executes and again during final verification.
+
+##### Reload and rollback
+
+All targets must pass validation before the framework applies in-memory source changes. During the synchronous `:variable` event it checks the previous values, writes the state changes and verifies them. A successful load moves the record to `trial`. Retesting and confirming moves it to `active`.
+
+IndexedDB stores proposals in `maplebirch/repair`. Reloading the game or loading a save rechecks targets, syntax and permissions locally. Changed targets, changed permissions and older records that fail validation disable the affected repair.
+
+> [!CAUTION]
+> If a later loading phase fails, the framework restores reversible source changes, bindings and state snapshots. Reload the game. Side effects from scripts that have already run may persist.
 
 ---
 

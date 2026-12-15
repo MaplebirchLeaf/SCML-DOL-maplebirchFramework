@@ -1,5 +1,3 @@
-// ./src/services/Repair/Ast.ts
-
 import { parse, tokenizer, type AnyNode, type Token } from 'acorn';
 import { NativeJSON } from './Json';
 import type { RepairTarget } from './Recipe';

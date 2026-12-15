@@ -220,18 +220,19 @@ maplebirch.dynamic.Time.add('onTimeTravel', 'myMod:recordTravel', {
 | `accumulate`   | `{ unit, target }`；单位为 `sec/min/hour/day/week/month/year`，目标向下取整且至少为 `1` |
 
 正常推进完成后的回调可读取以下字段。部分字段在类型上可选，`onBefore` 不提供完整结果：
-| 数据 | 含义 |
-| :--- | :--- |
-| `prevDate`、`currentDate` | 推进前、后的日期；`prev`、`current` 为别名 |
-| `passed` | 本次采用的推进秒数 |
-| `diffSeconds`、`sec` | 实际日期差，时间旅行向后时为负 |
-| `changes` | 秒至周为绝对经过时间的完整单位数；月、年为日历差 |
-| `min/hour/day/week/month/year` | 对应 `changes` 中的值 |
-| `exactPoints` | 是否跨过分钟至年的单位边界 |
-| `weekday` | `[推进前星期, 推进后星期]` |
-| `detailedDiff` | 原版日期比较结果 |
-| `direction` | `forward` 或 `backward` |
-| `triggeredByAccumulator` | 累积触发时的 `unit`、`target`、`count` |
+
+| 数据                           | 含义                                             |
+| :----------------------------- | :----------------------------------------------- |
+| `prevDate`、`currentDate`      | 推进前、后的日期；`prev`、`current` 为别名       |
+| `passed`                       | 本次采用的推进秒数                               |
+| `diffSeconds`、`sec`           | 实际日期差，时间旅行向后时为负                   |
+| `changes`                      | 秒至周为绝对经过时间的完整单位数；月、年为日历差 |
+| `min/hour/day/week/month/year` | 对应 `changes` 中的值                            |
+| `exactPoints`                  | 是否跨过分钟至年的单位边界                       |
+| `weekday`                      | `[推进前星期, 推进后星期]`                       |
+| `detailedDiff`                 | 原版日期比较结果                                 |
+| `direction`                    | `forward` 或 `backward`                          |
+| `triggeredByAccumulator`       | 累积触发时的 `unit`、`target`、`count`           |
 
 ### 验证边界
 

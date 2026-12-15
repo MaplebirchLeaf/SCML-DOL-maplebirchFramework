@@ -38,7 +38,6 @@ export function parseLanguageArgs(args: MacroArgs): void {
 }
 
 export interface LinkArg {
-  /** 数组按 [英文, 中文] 解释，直接使用对应文本。 */
   text: string | readonly string[];
   link?: string;
 }
@@ -160,7 +159,6 @@ export function labelText(source: string | readonly string[], convertMode: Conve
   const translator = maplebirch.services.translator;
   const language = translator.language;
   const variants = new Set<string>();
-  // 只切换翻译查找，先恢复原语言，再在同一人物上下文中解析标签。
   try {
     for (const code of maplebirch.meta.Languages) {
       translator.language = code;

@@ -67,12 +67,12 @@ maplebirch.tool.zone.addTo('Options', 'schoolNoteOptions');
   "tweeFileList": ["widgets.twee"],
   "imgFileList": [],
   "additionFile": ["framework.js"],
-  "dependenceInfo": [{ "modName": "maplebirch", "version": ">=5.6.7" }],
+  "dependenceInfo": [{ "modName": "maplebirch", "version": ">=5.7.0" }],
   "addonPlugin": [
     {
       "modName": "maplebirch",
       "addonName": "maplebirchAddon",
-      "modVersion": ">=5.6.7",
+      "modVersion": ">=5.7.0",
       "params": { "script": ["framework.js"] }
     }
   ]
@@ -80,7 +80,7 @@ maplebirch.tool.zone.addTo('Options', 'schoolNoteOptions');
 ```
 
 > [!IMPORTANT]
-> 加载列表中先放框架，再放 `SchoolNote`。仓库开发版的包版本仍为 `5.6.7`，这里按本例测试包填写，发布前用你实际验证过的版本范围。避免把同一脚本再写进 `scriptFileList`。
+> 加载列表中先放框架，再放 `SchoolNote`。本例需要框架 `5.7.0` 或更高版本。`dependenceInfo` 和 `modVersion` 应填写相同的版本范围。避免把同一脚本再写进 `scriptFileList`。
 
 ## 从新档走一遍
 

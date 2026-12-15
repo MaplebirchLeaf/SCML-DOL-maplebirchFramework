@@ -1,5 +1,3 @@
-// .src/constants.ts
-
 import commonCN from '@/assets/translations/CN/Common.yaml?raw';
 import commonEN from '@/assets/translations/EN/Common.yaml?raw';
 

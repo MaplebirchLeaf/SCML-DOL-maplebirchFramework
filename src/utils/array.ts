@@ -1,5 +1,3 @@
-// ./src/utils/array.ts
-
 import ModLoader from '../host/ModLoader';
 
 const _ = ModLoader.getLodash();

@@ -16,7 +16,6 @@ import DoLX from './compat/DoLX';
 import NewWorld from './compat/NewWorld';
 import './compat/SimpleFrameworks';
 
-// 通用模块由 main.ts 公开。游戏模块各自汇总配置和回调类型。
 export { default as dol, DoL, type DoLHost, type DoLGlobalScope } from './Host';
 export { DoLDynamic, DoLToolCollection, Variables, Character, NPCManager, Combat };
 export { default as ImageLoader } from './ImageLoader';

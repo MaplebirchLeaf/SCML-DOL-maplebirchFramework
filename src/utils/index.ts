@@ -1,5 +1,3 @@
-// ./src/utils/index.ts
-
 import { clone, equal, merge, append, cover, mergeFn, appendFn, coverFn, fill } from './object';
 import { contains, randomNumber as random, randomPick as either, clamp } from './array';
 import { convert, escapeHtmlText, widgets } from './string';

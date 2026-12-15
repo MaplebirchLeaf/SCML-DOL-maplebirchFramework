@@ -1,5 +1,3 @@
-// ./src/utils/selector.ts
-
 import Diagnostics from '../infra/Diagnostics';
 
 type Comparator = '<' | '<=' | '>' | '>=';

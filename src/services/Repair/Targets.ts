@@ -1,5 +1,3 @@
-// ./src/services/Repair/Targets.ts
-
 import type { ModInfo } from '@scml/types/sugarcube-2-ModLoader/ModLoader';
 import type { PatchInfoItem } from '@scml/types/sugarcube-2-ModLoader/ReplacePatcher';
 import type { ReplaceParams, TweeReplacer, ModBootJsonAddonPluginTweeReplacer } from '@scml/types/Mod_TweeReplacer/TweeReplacer';
@@ -74,7 +72,6 @@ export class RepairTargets {
     }
   }
 
-  // 仅枚举加载器及插件实际使用的内存规则。
   public static *replaceRules(host: ModLoader, modName?: string): Generator<ReplaceRuleLocation> {
     const selected = modName ? (host.modUtils.getMod(modName) as ModInfo | undefined) : undefined;
     for (const mod of modName ? (selected ? [selected] : []) : RepairTargets.loadedMods(host)) {
@@ -95,7 +92,6 @@ export class RepairTargets {
     }
   }
 
-  /** 只读已注册 ZIP 的替换正文，后续操作仍只修改内存规则。 */
   public static async prepareRules(host: ModLoader): Promise<void> {
     const patcher = RepairTargets.tweeReplacer(host);
     if (!patcher) return;
@@ -117,7 +113,6 @@ export class RepairTargets {
               limited = true;
             } else {
               readFiles++;
-              // 原生只读接口没有文件大小预读，只能限制数量与解码后缓存的正文。
               const body = await modZip?.zip.file(rule.replaceFile)?.async('string');
               if (body && (body.length > 256000 || body.length > remaining)) {
                 files.set(rule.replaceFile, undefined);
@@ -139,14 +134,12 @@ export class RepairTargets {
     }
   }
 
-  /** 原生插件优先使用非空 replace，仅在缺省时读取 replaceFile。 */
   public static replacement(rule: ReplaceParams): string | undefined {
     if (typeof rule.replace === 'string' && rule.replace) return rule.replace;
     const file = RepairTargets.fileBodies.get(rule);
     return file && file.path === rule.replaceFile ? file.content : undefined;
   }
 
-  /** 使用插件已注册的内存规则与只读正文缓存，不改动 ZIP。 */
   public static tweeRules(host: ModLoader, modName?: string): TweeRuleLocation[] {
     const rules: TweeRuleLocation[] = [];
     const patcher = RepairTargets.tweeReplacer(host);
@@ -167,14 +160,12 @@ export class RepairTargets {
   public static tweeSignature(location: TweeRuleLocation): string {
     const keys = RepairTargets.ruleKeys.get(location.rule) || Object.keys(location.rule);
     RepairTargets.ruleKeys.set(location.rule, keys);
-    // 删除再恢复文件字段会改变插入顺序，签名仍采用读取时的字段顺序。
     const rule = Object.fromEntries([...new Set([...keys, ...Object.keys(location.rule)])].filter(key => Object.hasOwn(location.rule, key)).map(key => [key, Reflect.get(location.rule, key)]));
     const { findString: _find, passage: _passage, ...companion } = rule;
     const addon = location.mod.bootJson.addonPlugin?.[location.addon] as ModBootJsonAddonPluginTweeReplacer | undefined;
     return NativeJSON.stringify({ companion, paramsFiles: addon?.paramsFiles, ...(!location.rule.replace && { replacement: RepairTargets.replacement(location.rule) }) });
   }
 
-  /** 派生正文写入内存后，以同一字段顺序绑定下一次修复。 */
   public static companionForBody(signature: string, body: string): string {
     const value = NativeJSON.parse(signature) as { companion: Omit<ReplaceParams, 'passage' | 'findString'>; paramsFiles?: string[]; replacement?: string };
     delete value.companion.replaceFile;
@@ -248,7 +239,6 @@ export class RepairTargets {
     };
   }
 
-  /** 按原生规则顺序重建索引，保留规则与 Map 的引用。 */
   private static indexReplaceRules(patcher: ModInfo['replacePatcher'][number], kind: 'twee' | 'js' | 'css'): void {
     const map = patcher.patchInfoMap[kind];
     map.clear();

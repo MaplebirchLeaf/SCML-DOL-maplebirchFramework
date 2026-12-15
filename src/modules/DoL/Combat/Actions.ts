@@ -136,7 +136,6 @@ export default class Actions {
     modActions.sort((a, b) => a.order - b.order);
     const insertions = new Map<number, [string, ActionValue][]>();
     modActions.forEach(action => {
-      // 负数从末尾反向定位，默认 -4 插在最后四项前。
       const order = Number.isInteger(action.order) ? action.order : -4;
       const target = order < 0 ? Math.min(options.length, Math.max(options.length === 0 ? 0 : 1, options.length + order)) : Math.min(order, options.length);
       const bucket = insertions.get(target) ?? [];
@@ -154,7 +153,6 @@ export default class Actions {
     return optionsTable;
   }
 
-  // 同个动作可用于多种遭遇，优先采用本次遭遇的配置。
   private find(ctx: Context & { combatType: CombatType }): ActionEntry | undefined {
     let fallback: ActionEntry | undefined;
     for (const entry of this.entries) {

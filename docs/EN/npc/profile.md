@@ -383,7 +383,7 @@ The following is one entry in `addonPlugin`. Choose it or script registration fo
 {
   "modName": "maplebirch",
   "addonName": "maplebirchAddon",
-  "modVersion": ">=5.6.7",
+  "modVersion": ">=5.7.0",
   "params": {
     "npc": {
       "NamedNPC": [

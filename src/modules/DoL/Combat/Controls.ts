@@ -16,7 +16,6 @@ export default class Controls {
     });
     const defaults = new WeakMap<OptionsTable, ActionValue>();
 
-    // 记录原版选择前的默认动作，等模组选项加入后再判断能否沿用。
     macro.before(
       'assignCombatDefaults',
       function () {
@@ -49,7 +48,6 @@ export default class Controls {
       ':storyinit'
     );
 
-    // 单选、列表首帧和切换选项都会调用原版难度宏。提示只追加，不替换原版警告。
     core.once(':storyinit', () => {
       for (const part of actionTypes)
         for (const type of combatTypes) {

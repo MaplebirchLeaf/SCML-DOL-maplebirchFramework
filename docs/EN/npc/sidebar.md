@@ -60,7 +60,7 @@ This is a framework entry inside `addonPlugin`:
 {
   "modName": "maplebirch",
   "addonName": "maplebirchAddon",
-  "modVersion": ">=5.6.7",
+  "modVersion": ">=5.7.0",
   "params": {
     "script": ["framework.js"],
     "npc": {

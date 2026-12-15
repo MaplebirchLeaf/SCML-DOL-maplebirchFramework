@@ -99,7 +99,6 @@ export interface LayerOptions {
   };
 }
 
-// 画布预处理前可能还没有 nnpc，图层回调读取的是填充后的 LayerOptions。
 export type NPCSidebarOptions = {
   filters?: Record<string, any>;
   maplebirch?: {

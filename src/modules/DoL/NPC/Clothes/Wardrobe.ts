@@ -1,4 +1,4 @@
-import jsyaml from 'js-yaml';
+import { load } from 'js-yaml';
 import { dataParser } from '../../../../utils/data';
 import { isRecord } from '../../../../utils/object';
 import Diagnostics from '../../../../infra/Diagnostics';
@@ -84,7 +84,7 @@ class Wardrobe {
 
   public loadBuiltin(): void {
     try {
-      const data = jsyaml.load(builtinWardrobe);
+      const data = load(builtinWardrobe);
       if (!isRecord(data)) throw new Error('无法解析内置衣柜配置');
       this.addTemplates(data as Record<string, WardrobeItem>);
     } catch (e) {

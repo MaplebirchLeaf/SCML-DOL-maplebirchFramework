@@ -9,7 +9,7 @@
 
 ## 本地启动
 
-在仓库根目录执行。CI 使用 Bun `1.4.2`，见 [ci.yml](.github/workflows/ci.yml)。
+在仓库根目录执行。CI 使用 Bun `1.4.5`，见 [ci.yml](.github/workflows/ci.yml)。
 
 ```sh
 bun install --frozen-lockfile
@@ -39,7 +39,7 @@ flowchart TB
     subgraph optional["可选服务 · services/"]
         vault("CredentialVault<br/>加载器授权")
         cloud("CloudSave<br/>存档同步")
-        repair("Repair<br/>调试与修复")
+        repair("Repair<br/>修复助手")
     end
 
     subgraph game["游戏接入 · modules/DoL"]
@@ -78,7 +78,7 @@ flowchart TB
 | 调整 NPC 侧栏图层               | `DoL/NPC/Sidebar/Layers.ts` → `DoL/NPC/Sidebar/Layers/Face.ts` 等                                                                   | 同时检查当前人物和上一位人物的图层               |
 | 给角色加衣物或画布处理          | `DoL/Character.ts` → `DoL/Character/Clothes.ts`                                                                                     | 配置读取、渲染时机和图层排序                     |
 | 调整战斗操作或同伴回合          | `DoL/Combat.ts` → `DoL/Combat/Actions.ts`、`DoL/Combat/Companions.ts`                                                               | 操作提示、执行顺序、同伴回合是否只结算一次       |
-| 调整 AI 修复                    | `services/Repair/` 下的 `Repair.ts`、`Agent.ts`、`Recipe.ts`、`State.ts`                                                            | 诊断脱敏、预览与保存的一致性、目标变化时拒绝应用 |
+| 调整修复助手                    | `services/Repair/` 下的 `Repair.ts`、`Agent.ts`、`Recipe.ts`、`State.ts`                                                            | 诊断脱敏、预览与保存的一致性、目标变化时拒绝应用 |
 | 修改游戏脚本接入                | `DoL/Integration.ts` → [AddonPlugin](src/services/AddonPlugin.ts)                                                                   | 变量作用域、执行阶段、原版与汉化版的命中次数     |
 
 DoL 当前的模块依赖如下。箭头从依赖项指向使用它的模块。只负责播放音频的代码无需等待 NPC 和战斗初始化。
@@ -258,7 +258,7 @@ export * from './modules/Notebook';
 | 公开类型、导出或全局声明 | `bun run types:pack`                            | 用两个独立的 TS 项目分别导入根包与 `/core`。检查游戏类型只出现在根包             |
 | 宏、示例或作者指南       | `bun run docs:check`                            | 同步更新中英文示例，核对界面文字与实际点击结果                                   |
 | 装配、存档或补丁         | `bun run package:zip`、`bun run package:verify` | 冷启动、新开局、读档后的第一次调用。分支改动同时测试对应分支与原版               |
-| AI 修复                  | 本地模拟模型响应                                | 检查无效方案、目标已变、保存后重载、验证失败时回滚。不要把密钥或完整存档贴进日志 |
+| 修复助手                 | 本地模拟模型响应                                | 检查无效方案、目标已变、保存后重载、验证失败时回滚。不要把密钥或完整存档贴进日志 |
 
 `bun run fix` 会自动修复并格式化整个仓库，运行后请检查差异。需要完整构建和包体验证时可用 `bun run build:all`。
 

@@ -50,7 +50,6 @@ class Menus {
     $(document).on('change', 'select.maplebirch-npc-model-primary, select.maplebirch-npc-model-secondary', event => {
       const select = event.currentTarget as HTMLSelectElement;
       const sidebar = dol.variables.options.maplebirch.npcsidebar;
-      // 保留刚选的 NPC，清空另一侧的重复选项。
       if (sidebar.primary_npc && sidebar.primary_npc === sidebar.secondary_npc) {
         const primaryChanged = select.classList.contains('maplebirch-npc-model-primary');
         if (primaryChanged) sidebar.secondary_npc = '';

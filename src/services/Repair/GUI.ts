@@ -1,5 +1,3 @@
-// ./src/services/Repair/GUI.ts
-
 import { Languages } from '../../constants';
 import type { default as Repair, RepairMemory } from './Repair';
 import type Translator from '../Translator';

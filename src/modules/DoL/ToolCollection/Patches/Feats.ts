@@ -43,7 +43,6 @@ class Feats {
 
   public static apply(): void {
     const target = dol.setup.feats;
-    // 原版成就页按定义顺序选取系列内首个未获得的成就。
     for (const [key, { title, description, hint, difficulty, series = '', filter = ['All', 'General'], ...options }] of Feats.definitions) {
       if (Object.hasOwn(target, key)) continue;
       const feat = {

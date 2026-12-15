@@ -37,11 +37,10 @@
   "dependencies": {
     "@scml/sc2-verlnir": "^1.0.7",
     "@scml/types": "^1.0.7",
-    "@types/howler": "^2.2.12",
-    "@types/js-yaml": "^4.0.5",
-    "@types/twine-sugarcube": "^2.37.2",
+    "@types/howler": "^2.2.13",
+    "@types/twine-sugarcube": "^2.37.3",
     "howler": "^2.2.4",
-    "js-yaml": "^4.1.0",
-    "marked": "^17.0.3"
+    "js-yaml": "^5.6.0",
+    "marked": "^18.4.2"
   }
 }

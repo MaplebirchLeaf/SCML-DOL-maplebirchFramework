@@ -1,5 +1,3 @@
-// ./src/infra/Catalog.ts
-
 import type ModLoader from '../host/ModLoader';
 import Diagnostics from './Diagnostics';
 

@@ -4,7 +4,6 @@ import { clone } from '../../../utils';
 
 export type MemoryKey = `${string}:${string}`;
 
-// 模组可通过声明合并，为自己的事件指定数据类型。
 export interface MemoryMap {
   [key: MemoryKey]: unknown;
 }

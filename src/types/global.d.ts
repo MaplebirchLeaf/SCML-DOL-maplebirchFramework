@@ -10,7 +10,6 @@ import type { ConvertMode } from '../utils/string';
 type Utils = typeof utils.publicUtils;
 
 declare global {
-  // 服务和游戏在各自的 global.d.ts 中声明随入口挂载的接口。
   interface MaplebirchServices {}
   interface MaplebirchAddon {}
   interface MaplebirchExtensions {}

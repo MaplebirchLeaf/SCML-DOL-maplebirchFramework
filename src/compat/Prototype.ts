@@ -1,5 +1,3 @@
-// ./src/compat/Prototype.ts
-
 import { merge, append, cover, mergeFn, appendFn, coverFn, type MergeFilterFn } from '../utils/object';
 import { contains, randomNumber, randomPick, clamp, type ContainsMode, type ContainsOptions } from '../utils/array';
 import { convert, type ConvertMode } from '../utils/string';

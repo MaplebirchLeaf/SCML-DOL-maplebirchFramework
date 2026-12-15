@@ -1,5 +1,3 @@
-// ./src/services/Repair/Recipe.ts
-
 import { NativeJSON } from './Json';
 import { RepairRebase } from './Rebase';
 import { RepairState, type RepairStateChange } from './State';
@@ -589,7 +587,6 @@ export class RepairRecipeParser {
     return { recipe: { ...recipe, operations }, edits, rejected };
   }
 
-  // 校验操作时已经算出了修改结果。异步计算指纹后再确认原文没有变化。
   public static async prepare(edits: RepairEdit[], resolve: (target: RepairTarget) => string | undefined): Promise<RepairOverlay[]> {
     const overlays: RepairOverlay[] = [];
     for (const { target, after, replacement } of edits) {

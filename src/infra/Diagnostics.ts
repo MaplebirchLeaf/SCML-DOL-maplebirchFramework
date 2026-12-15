@@ -1,5 +1,3 @@
-// ./src/infra/Diagnostics.ts
-
 import type ModLoader from '../host/ModLoader';
 import Logger, { type LogLevel } from './Logger';
 

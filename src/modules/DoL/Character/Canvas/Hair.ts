@@ -61,7 +61,6 @@ export default class Hair {
       const positions = (view: 'charArt' | 'closeUp') => gradient && characterOptions[view]?.value?.[part]?.[gradient.style];
       const mainStops = positions('charArt');
       const detailStops = positions('closeUp');
-      // 保留原版已生成的色彩与长度函数，只在模组调整色标时复制滤镜。
       const standing = (filters[name] = this.gradient(filter, mainStops, options.hair_sides_length));
       if (mainStops === detailStops || (mainStops?.length === detailStops?.length && mainStops?.every((stop: number, i: number) => stop === detailStops[i]))) return;
       const detail = this.gradient(filter, detailStops, options.hair_sides_length);
@@ -97,7 +96,6 @@ export default class Hair {
       name: 'maplebirch-hair-clip',
       condition: (layer: LayerConfig) => !!layer.mask && !!layer.maplebirchHairClip && Array.isArray(layer.masksrc) && layer.masksrc.at(-1) === layer.maplebirchHairClip,
       render(image: HTMLCanvasElement | HTMLImageElement, layer: LayerConfig, context: { layer: LayerConfig }) {
-        // 先让原版合成服装和发型遮罩，再裁出本图层的渐变区域。
         const masks = Array.isArray(layer.mask) ? layer.mask : [layer.mask];
         const clip = masks.at(-1);
         const base = masks.slice(0, -1);

@@ -1,5 +1,3 @@
-// ./src/modules/Audio.ts
-
 import type { MaplebirchCore } from '../core';
 import type { ScopedLog } from '../infra/Diagnostics';
 import { Howler, type Howl, type HowlOptions } from 'howler';
@@ -475,7 +473,6 @@ class Audio {
     this.emit('volumechange', volume);
   }
 
-  /** Set a mod's music multiplier without changing the master volume. */
   public setModVolume(modName: string, value: number): void {
     const volume = Number.isFinite(value) ? Math.clamp(value, 0, 1) : 0;
     if ((this.modVolumes.get(modName) ?? 1) === volume) return;
@@ -669,7 +666,6 @@ class Audio {
                 }
               });
             });
-            // A cleared or replaced task must not recreate an unloaded cache entry.
             if (this.pendingLoads.get(key) !== task) throw new Error(`音频加载已取消: ${track.modName}/${track.audioName}`);
             const loaded: CacheEntry = { howl, format };
             this.cacheAudio(track.modName, track.audioName, loaded);
@@ -819,7 +815,6 @@ class Audio {
     return true;
   }
 
-  // Howler applies the master volume and mute once for every channel.
   private get trackVolume(): number {
     const modName = (this.currentTrack ?? this.loadingTrack)?.modName;
     return modName ? (this.modVolumes.get(modName) ?? 1) : 1;

@@ -1,4 +1,3 @@
-// ./cloudflare/worker.ts
 /// <reference types="@cloudflare/workers-types" />
 
 interface Env {

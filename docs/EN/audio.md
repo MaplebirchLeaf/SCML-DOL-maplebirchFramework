@@ -80,7 +80,7 @@ When importing an audio folder, files whose audio names start with `ambience/`, 
 {
   "modName": "maplebirch",
   "addonName": "maplebirchAddon",
-  "modVersion": ">=5.6.7",
+  "modVersion": ">=5.7.0",
   "params": {
     "audio": ["audio"]
   }

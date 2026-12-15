@@ -96,7 +96,6 @@ class FeatBoosts {
   }
 
   public static install(tool: ToolCollection): void {
-    // 原版先创建加成目录，开局结算后会清除购买明细。
     tool.macro.after('setupFeatBoosts', FeatBoosts.setup, 'storyinit');
     tool.macro.before('applyFeatBoosts', FeatBoosts.apply, 'storyinit');
   }

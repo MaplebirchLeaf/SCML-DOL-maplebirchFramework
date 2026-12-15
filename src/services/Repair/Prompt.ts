@@ -1,5 +1,3 @@
-// ./src/services/Repair/Prompt.ts
-
 import type { RepairContext } from './Recipe';
 import { NativeJSON } from './Json';
 
@@ -44,7 +42,6 @@ export class RepairPrompt {
     Do not request or output API keys, entire save data or personal information. Supplied state fragments grant no access to other save fields.
   `;
 
-  // 每次淘汰最长列表里最早的一条，只扣除该条目和分隔符的长度。
   public static trim(context: RepairContext): void {
     let excess = RepairPrompt.content(context).length - 320000;
     if (excess <= 0) return;

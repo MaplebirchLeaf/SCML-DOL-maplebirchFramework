@@ -11,7 +11,7 @@
 [![Stars](https://img.shields.io/github/stars/MaplebirchLeaf/SCML-DOL-maplebirchFramework?label=stars)](https://github.com/MaplebirchLeaf/SCML-DOL-maplebirchFramework/stargazers)
 [![Issues](https://img.shields.io/github/issues-raw/MaplebirchLeaf/SCML-DOL-maplebirchFramework?label=issues)](https://github.com/MaplebirchLeaf/SCML-DOL-maplebirchFramework/issues)
 
-**`maplebirchFramework`** 是基于 **_SugarCube 2 ModLoader_**、面向 **_Degrees of Lewdity_** 模组制作者的扩展框架。它提供脚本与资源加载、翻译、音频、区域注入、NPC、角色、战斗和动态事件等公开接口。可选服务包括模组加密、自托管云存档和 AI 辅助修复。
+**`maplebirchFramework`** 是基于 **_SugarCube 2 ModLoader_**、面向 **_Degrees of Lewdity_** 模组制作者的扩展框架。它提供脚本与资源加载、翻译、音频、区域注入、NPC、角色、战斗和动态事件等公开接口。可选服务包括模组加密、自托管云存档和修复助手。
 
 框架的使用重点是：**少直接改原版内容，多通过公开接口追加内容。** 如果你的模组要扩展界面、NPC 或游戏事件，或想把多语言、音频和脚本资源纳入统一加载流程，可以将它作为基础依赖。
 
@@ -28,7 +28,7 @@
 - [框架服务](#框架服务)
   - [模组加密](#模组加密)
   - [云存档](#云存档)
-  - [AI 修复](#ai-修复)
+  - [修复助手](#修复助手)
 - [推荐写法](#推荐写法)
 - [类型包](#类型包)
 - [模块与功能](#模块与功能)
@@ -117,24 +117,9 @@
 
 ### 模组加密
 
-框架本体不加密。需要发布加密模组时，可使用配套工具生成加密壳，框架的 `CredentialVault` 在加载阶段验证凭证，并在解密成功后交由 ModLoader 加载。
+作者可以使用 [DoL Mod Protection Tools](https://github.com/MaplebirchLeaf/Dol-Mod-Protection-Tools) 生成 `.modpack`。玩家加载需要授权的模组时，在弹窗粘贴作者签发的凭证。输错可以重试，关闭弹窗会禁用该模组。
 
-配套工具：[DOL Mod Protection Tools](https://github.com/MaplebirchLeaf/dol-mod-protection-tools)
-
-玩家首次加载时输入凭证，验证失败或关闭输入界面时，框架会禁用该加密模组。加密包的生成步骤、文件布局和发布要求以[配套工具说明](https://github.com/MaplebirchLeaf/dol-mod-protection-tools)为准。
-
-框架验证时使用的 `auth.json` 至少包含公钥标识与公钥：
-
-```json
-{
-  "key": "main",
-  "publicKey": "BASE64_SPKI_PUBLIC_KEY"
-}
-```
-
-可选字段包括 `subject`、`name`、`prompt` 和 `date`。完整说明见配套工具仓库 README。
-
-完整的玩家流程、作者配置与有效期规则见 [模组加密文档](docs/CN/services.md#配置加密内容的授权)。
+默认构建包含 `CredentialVault`。自定义构建即使只加载无需凭证的加密包，也请保留这项服务。详见[打包、续签与授权](docs/CN/services.md#配置加密内容的授权)。
 
 ### 云存档
 
@@ -143,11 +128,12 @@
 > [!WARNING]
 > 框架不提供公共存档服务器。上传内容是明文 JSON，请使用 HTTPS、足够随机的令牌，并保持 R2 桶私有。令牌默认不持久化，但玩家勾选“在此设备上记住访问令牌”后会保存到浏览器本地存储。详见[云存档文档](docs/CN/services.md#部署并试用云存档)。
 
-### AI 修复
+### 修复助手
 
-修复助手使用你配置的模型排查错误，提出补丁或存档字段的修改方案。在框架设置中开启调试模式，打开「修复助手」，填写 API 地址、密钥和模型。支持 OpenAI 兼容接口、Anthropic 和 Gemini。
+在框架设置中开启「调试模式」，打开「修复助手」。例如，更新模组后卧室里的选项消失了，可以先复现问题，再让助手分析补丁报告。保存方案后，重载游戏并回到同一段落复测。
 
-点击「分析」会向该接口发送诊断、相关源码和选定的存档字段，可能产生 API 费用。预览方案后可选择保存，再重载游戏、复测并确认。处理范围见[状态与源码权限](docs/CN/tool/zones.md#状态与源码权限)。
+> [!WARNING]
+> 点击「分析」会把诊断、相关源码和选定的存档字段发送给你配置的模型接口，可能产生费用。完整存档留在本地。操作步骤见[配置、预览与复测](docs/CN/services.md#修复助手)。
 
 ## 推荐写法
 
@@ -250,9 +236,10 @@ npm install -D @scml-dol-maplebirch/types
 - [翻译服务][Translator]
 - [SugarCube 宏][SugarCubeMacro]
 - [音频管理][Audio]
-- [进阶服务](docs/CN/README.md#可选服务)
+- [可选服务](docs/CN/README.md#可选服务)
   - [模组加密](docs/CN/services.md#配置加密内容的授权)
   - [云存档](docs/CN/services.md#部署并试用云存档)
+  - [修复助手](docs/CN/services.md#修复助手)
 - [动态事件][Dynamic]
   - [状态事件][StateEvents]
   - [时间事件][TimeEvents]

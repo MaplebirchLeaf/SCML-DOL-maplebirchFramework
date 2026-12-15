@@ -1,17 +1,14 @@
-# Cloud saves and mod access
+# Optional services
 
 [Guide index](README.md) · [中文](../CN/services.md)
 
-Local save slots require no service. Deploy a Worker for sync between devices. Encrypted mod credentials are separate from the token used for cloud saves.
+Local saves work without any setup. The default build includes three optional services. Configure only the ones you need.
 
-> [!WARNING]
-> Verify upload and restore with a test save. Replace sample addresses and credentials locally. Keep secrets out of published examples.
-
-[Deploy and try cloud saves](#deploy-and-try-cloud-saves) · [Configure access to encrypted content](#configure-access-to-encrypted-content)
+[Cloud saves](#deploy-and-try-cloud-saves) · [Repair assistant](#repair-assistant) · [Mod access](#configure-access-to-encrypted-content)
 
 ## Deploy and try cloud saves
 
-Cloud save syncs **DoL's native local saves** (IndexedDB slots) to **your own cloud storage**. The server side is not hosted by the framework: bring your own Cloudflare Worker + R2 bucket, protected by an access token.
+Cloud saves sync local DoL slots to your own Cloudflare Worker and R2 bucket. Verify upload and restore with a test slot first. Keep the access token out of public examples.
 
 ### How it works
 
@@ -97,36 +94,89 @@ After updating the Worker, upload each existing cloud save again from its origin
 - The game accepts HTTPS Worker addresses only. Requests time out after 15 seconds.
 - The example Worker accepts JSON request bodies up to 32 MiB and rejects malformed saves or payloads whose slot does not match the URL.
 
-## Configure access to encrypted content
+## Repair assistant
 
-> [!NOTE]
-> The framework itself is not encrypted. This capability exists for **encrypted distribution of other mods that depend on maplebirch**: the real mod is packed into an encrypted shell `.modpack`, which asks the framework for authorization during ModLoader's `earlyload` phase and only then decrypts and lazy-loads the real mod.
+A mod added an option to the orphanage bedroom yesterday. After an update it disappeared. Load the same save and revisit the bedroom at the same time of day. Write down the option text and the conditions that used to make it appear. These are your checks after reloading.
+
+Open the framework settings in ModLoader, enable **DEBUG MODE** and select **Repair assistant**. The default build includes the service. Custom builds that omit `Repair` also omit this button.
+
+> [!WARNING]
+> **Analyze** sends diagnostics, relevant source code and selected save fields to the model API you configure. Fees may apply. Your full save stays local. Choose a provider you trust and keep a separate test save before applying changes.
+
+### From setup to retesting
+
+1. **Settings**
+
+   Choose **OpenAI Compatible**, **Anthropic / Claude** or **Google Gemini**, then enter your API URL and API Key. Use **Fetch models** or **Manual entry** to select a model. Select **Test** to check the connection. The settings and key are stored locally.
+
+2. **Analyze**
+
+   Open the **Analyze** tab and select **Analyze** at the bottom. Read **Summary** and expand **Evidence**. Check that the proposal addresses the passage or variable involved.
+
+3. **Repair preview**
+
+   Compare **Before** and **After**. If a missing bedroom option leads to a proposal to reset an entire quest, hold off on saving. Check the match count in the [patch report](tool/zones.md#patch-reports).
+
+4. **Save**
+
+   Saving the proposal on the **Analyze** tab opens **Memory**. Reload the game and revisit the same passage with the same save. Check that the option appears once, leads to the right passage and leaves the expected state when you return.
+
+5. **Confirm fix**
+
+   Find the **Unverified** entry in **Memory**. Select **Confirm fix** only after retesting it. If the result is wrong, select **Disable**, reload and open your earlier test save.
+
+> [!TIP]
+> **Save** in **Settings** stores the connection. **Save** in **Analyze** stores the proposal and appears only when there are changes to preview. On reload the framework validates saved proposals locally without calling the model again.
+
+### Reading the Memory tab
+
+| Status             | Next step                                                                                  |
+| ------------------ | ------------------------------------------------------------------------------------------ |
+| Pending reload     | Reload the game. For save fields, load the relevant save as well.                          |
+| Unverified         | Repeat the original steps and check the result.                                            |
+| Verified           | You have confirmed the fix. The framework still checks its targets on later loads.         |
+| Disabled           | The entry is still available. Enable it and reload to try again.                           |
+| Outdated or Failed | Read the error, check mod versions and load order, then analyze the current problem again. |
+
+Disabling a record cannot undo changes already persisted in a save. The framework leaves the original ZIP and the installed ModLoader package intact. See [State and source permissions](tool/zones.md#state-and-source-permissions) for the limits on proposed changes.
+
+## Configure access to encrypted content
 
 ### Player-side flow
 
+Add the `.modpack` to ModLoader and check that the framework is enabled and includes `CredentialVault`. If prompted, paste the complete credential supplied by the author. It looks like `maplebirch-auth.<payload>.<signature>`. Cloud save tokens and model API keys cannot unlock mods.
+
 ```mermaid
-flowchart LR
-  S["Shell .modpack<br/>(earlyload)"] --> C{"Check IndexedDB<br/>credentials store"}
-  C -->|valid cache| D["Decrypt real mod<br/>& lazy-load via ModLoader"]
-  C -->|missing or expired| P["Show auth prompt<br/>Paste credential or password"]
-  P --> V{"Verify signature &<br/>date window"}
-  V -->|valid| K["Store encrypted credential"] --> D
-  V -->|failed or cancelled| X["Disable encrypted mod"]
+flowchart TD
+  A["Load a mod that requires a credential"] --> B{"Valid local credential?"}
+  B -->|Yes| C["Load through ModLoader"]
+  B -->|Missing or expired| D["Paste the credential from the author"]
+  D --> E{"Decryption and verification successful?"}
+  E -->|Yes| C
+  E -->|No| D
+  D -->|Close prompt| F["Disable the mod"]
 ```
 
-1. Load the `.modpack` into ModLoader in-game. The shell exposes only the shell `boot.json`, the earlyload decryptor, and `.crypt` shards; the original `boot.json`, `auth.json`, scripts, and assets all live inside the encrypted payload.
-2. On first load the framework shows an authorization prompt: paste an authorization credential issued by the companion tool (shape `maplebirch-auth.<payload>.<signature>`), or the matching authorization password.
-3. The framework verifies the signature against the public key embedded in the shell and checks that `subject`/`key` match, then validates the issuance window configured in `auth.json`.
-4. On success → it decrypts the real mod and hands it to ModLoader for lazy loading; the credential is stored encrypted (keyed by `subject:key` in the local IndexedDB `credentials` store), so later loads do not ask again.
-5. Closing the prompt or failing verification → the framework **disables that encrypted mod** (to avoid half-loaded state); stale remembered credentials are cleared automatically and the prompt is shown again.
+- **Typo in the credential?** Try again in the prompt. Closing the prompt disables the mod. Re-enable it in ModLoader before trying again.
+- **Prompted again after a previous success?** The framework clears invalid cached credentials. Check the validity period and mod version, then ask the author for a new credential if needed.
+- **No prompt?** The framework caches valid credentials in encrypted form in the local IndexedDB `credentials` store. For packages that skip the prompt, the loader uses the password included in the package.
 
-### Author-side: generating the shell and credentials
+### Author workflow
 
-The encrypted shell and authorization credentials are produced by the **companion tool**:
+Use [DoL Mod Protection Tools](https://github.com/MaplebirchLeaf/Dol-Mod-Protection-Tools) 1.1.0. Run `bun install --frozen-lockfile` in the tools repository, then `bun start`. In this example, the original ZIP contains a top-level `boot.json` with `name` set to `MyMod`. The terminal menu is in Chinese.
 
-- [DOL Mod Protection Tools](https://github.com/MaplebirchLeaf/dol-mod-protection-tools) (its README is authoritative for full configuration)
+| Task          | Terminal menu           | Files to keep or distribute                                                                                                          |
+| ------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| First release | 打包模组 → 首次打包     | Distribute `MyMod.modpack`. Give `MyMod.credential.txt` separately to authorized players.                                            |
+| Update        | 打包模组 → 沿用作者密钥 | Select the updated source ZIP and the original `MyMod.keys.json`. Keep the mod identifier, authorization key and password unchanged. |
+| Renew         | 签发凭证                | Select the original keys and keep the date on 自动. Send only the new credential.                                                    |
 
-Minimal `auth.json`:
+> [!CAUTION]
+> `MyMod.keys.json` contains the private key and password. Back it up separately and keep it out of the source ZIP and release package. Choosing 无需凭证 includes the password in the package so anyone with a copy can open it.
+
+### Validity and invalidation
+
+To customize the prompt or validity period, generate a public `auth.json` with the tool. A minimal configuration contains the key identifier and public key.
 
 ```json
 {
@@ -135,16 +185,9 @@ Minimal `auth.json`:
 }
 ```
 
-Optional fields: `subject`, `name`, `prompt` (dialog copy) and `date`. `date` supports validation by `period: "day" | "month"`, `timezone`, and `graceDays`. After conversion, `auth.json` is not kept in plain text in the shell package.
+`subject` defaults to `boot.json.name`. Use `name` and `prompt` for the dialog text. The framework reads the public key from the decrypted configuration and checks the signature, `subject` and `key` before loading the original mod.
 
-### Validity and invalidation
-
-> [!CAUTION]
-> Failing verification or closing the prompt immediately **disables the encrypted mod** to avoid half-loaded state, and stale remembered credentials are cleared automatically.
-
-- The framework validates the credential issuance time against the window declared by `date` in `auth.json` (day/month, timezone, grace days); credentials outside the window are treated as invalid.
-- When a credential expires or is replaced, the framework clears the locally remembered one and returns to the prompt flow.
-- Re-verifying successfully restores normal loading.
+If you configure `date`, issue credentials with the same `period` (`day` or `month`) and `timezone`. `graceDays` sets the tolerance in days on either side of the current date. A credential with `expiresAt` also expires at that time.
 
 ---
 

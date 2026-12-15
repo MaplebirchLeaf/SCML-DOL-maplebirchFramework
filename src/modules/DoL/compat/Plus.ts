@@ -70,7 +70,6 @@ export default class Plus {
     return dol.variables.worn.neck.name !== 'cat bell collar' && dol.variables.worn.head.name !== 'fish hairpin';
   }
 
-  // Plus 对原版转化增加的 parts / traits
   public static readonly TransformationPatches: Record<string, TransformationPatch> = {
     wolf: {
       parts: [{ name: 'cheeks', tfRequired: 5, default: 'feral' }],
@@ -109,10 +108,8 @@ export default class Plus {
     }
   };
 
-  // Plus 新增转化
   // prettier-ignore
   public static readonly Transformations: SetupTransformation[] = [
-    // 水龙转化 (Water Dragon)
     {
       name: 'waterdragon',
       get level() { return dol.variables.waterdragon; },
@@ -132,7 +129,6 @@ export default class Plus {
       ]
     },
 
-    // 熊转化 (Bear)
     {
       name: 'bear',
       get level() { return dol.variables.bear; },
@@ -155,7 +151,6 @@ export default class Plus {
       ]
     },
 
-    // 兔转化 (Bunny)
     {
       name: 'bunny',
       get level() { return dol.variables.bunny; },
@@ -171,7 +166,6 @@ export default class Plus {
       ]
     },
 
-    // 大神 / 狼神转化 (Okami)
     {
       name: 'okami',
       get level() { return Plus.active('okami', 'misc') ? 1 : 0; },
@@ -186,7 +180,6 @@ export default class Plus {
       traits: []
     },
 
-    // 炽天使转化 (Seraphim)
     {
       name: 'seraphim',
       get level() { return Plus.active('seraphim', 'wings') ? 1 : 0; },
@@ -200,7 +193,6 @@ export default class Plus {
       traits: []
     },
 
-    // 天狐 / 妖狐转化 (Kitsune)
     {
       name: 'kitsune',
       get level() { return Plus.active('kitsune', 'tail') ? 1 : 0; },

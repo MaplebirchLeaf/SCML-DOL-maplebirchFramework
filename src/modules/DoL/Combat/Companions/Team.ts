@@ -50,7 +50,6 @@ export default abstract class Team {
     return !!dol.variables.maplebirch?.combat;
   }
 
-  // 同名段落重新进入会推进 turns，Engine.show() 重绘不会。
   protected get turnKey(): number {
     return this.combat.core.SugarCube.State.turns;
   }
@@ -114,7 +113,6 @@ export default abstract class Team {
     delete dol.variables.maplebirch?.combat;
   }
 
-  // 每轮只遍历开始时的成员。回调可能换人或结束战斗，下一个成员必须重新取档案。
   protected *participants(state: CombatState, phase: 'act' | 'settle') {
     for (const member of state.companions.slice()) {
       if (dol.variables.maplebirch?.combat !== state || !(phase === 'act' ? this.canAct : this.canSettle)) break;

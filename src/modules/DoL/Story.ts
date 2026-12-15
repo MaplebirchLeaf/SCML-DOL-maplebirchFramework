@@ -7,7 +7,6 @@ import type { FishData } from './ToolCollection/Patches/Fishing';
 import type { AntiqueConfig } from './ToolCollection/Patches/Antiques';
 import type { TraitCategory } from './ToolCollection/Patches/Traits';
 
-// gameStartOnly 先创建基础字段，variablesStart2 才填入角色创建的结果。
 export interface Player {
   gender: 0 | 'm' | 'f' | 'n';
   sex: 0 | 'm' | 'f' | 'h';

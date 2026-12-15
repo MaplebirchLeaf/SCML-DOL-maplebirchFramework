@@ -1,6 +1,3 @@
-// ./src/services/Repair/Json.ts
-
-// 由框架早期入口导入，先于 SugarCube 替换 JSON.parse。
 export class NativeJSON {
   private static readonly PARSE = JSON.parse.bind(JSON);
   private static readonly STRINGIFY = JSON.stringify.bind(JSON);
@@ -23,7 +20,6 @@ export class NativeJSON {
       for (const [key, descriptor] of Object.entries(Object.getOwnPropertyDescriptors(item))) {
         if (!descriptor.enumerable) continue;
         if (!Object.hasOwn(descriptor, 'value')) throw new Error('Repair data cannot contain accessors');
-        // 与原生 JSON.stringify 一致，省略值为 undefined 的可选对象字段。
         if (descriptor.value === undefined && !array) continue;
         output[key] = array && descriptor.value === undefined ? null : detach(descriptor.value);
       }

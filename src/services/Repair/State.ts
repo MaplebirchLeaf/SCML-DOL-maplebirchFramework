@@ -1,5 +1,3 @@
-// ./src/services/Repair/State.ts
-
 import { NativeJSON } from './Json';
 import type { RepairTarget } from './Recipe';
 
@@ -150,7 +148,6 @@ export class RepairState {
 
   public static validate(policy: RepairStatePolicy, content: string, changes: RepairStateChange[]): string {
     const state = RepairState.envelope(content);
-    // 模拟时后续操作可能会修改前一步写入的对象。保留原提案供确认和重载时复核。
     for (const change of RepairState.changes(changes)) {
       for (const path of [change.path, ...(change.to ? [change.to] : [])]) {
         if (!RepairState.inside(path, policy.path)) throw new Error('State change escapes its policy');

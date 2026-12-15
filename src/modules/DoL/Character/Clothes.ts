@@ -133,7 +133,6 @@ class Clothes extends Slots {
     if (options) {
       scope.getClothingTraitOptions = traits => options(traits.filter(key => Object.hasOwn(dol.setup.shopDetails, key) && dol.setup.shopDetails[key]));
     }
-    // 先补部位，再让套装引用新部位中的衣物。原版 clothinginit 会读取完整目录。
     this.applySlots();
     for (const [id, set] of this.sets) {
       if (set.module && !this.core.get(set.module)) continue;

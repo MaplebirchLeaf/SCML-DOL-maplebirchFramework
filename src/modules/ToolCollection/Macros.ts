@@ -46,7 +46,6 @@ class Macros {
     this.log = manager.core.infra.diagnostics.scoped('macro');
   }
 
-  // 旧版的三个短名仍指向原事件。自定义事件名原样交给 Emitter。
   private event(phase: MacroPhase): string {
     return phase === 'sugarcube' || phase === 'storyinit' || phase === 'storyready' ? `:${phase}` : phase;
   }
@@ -57,7 +56,6 @@ class Macros {
       queue.push(...wrappers);
       return;
     }
-    // once 可能同步回放，必须先放好本次安装内容。
     this.pending.set(event, wrappers);
     this.manager.core.once(event, () => this.installAll(event));
   }
@@ -97,7 +95,6 @@ class Macros {
   private installAll(event: string): void {
     const wrappers = this.pending.get(event)!;
     this.pending.delete(event);
-    // 先于 SugarCube 触发的事件只移交当前批次，下一次登记仍等原事件。
     if (!this.manager.core.host.sugarcube.runtime) {
       for (const entry of this.definitions.values()) if (entry.phase === event) entry.phase = ':sugarcube';
       this.schedule(':sugarcube', ...wrappers);

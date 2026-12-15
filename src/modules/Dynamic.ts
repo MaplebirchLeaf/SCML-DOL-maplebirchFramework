@@ -1,5 +1,3 @@
-// ./src/modules/Dynamic.ts
-
 import type { MaplebirchCore } from '../core';
 import type { ScopedLog } from '../infra/Diagnostics';
 import Lifecycle, { type LifecycleTarget } from '../infra/Lifecycle';

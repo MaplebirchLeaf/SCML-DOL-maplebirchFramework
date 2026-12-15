@@ -1,5 +1,3 @@
-// ./src/utils/binary.ts
-
 const textEncoder = new TextEncoder();
 const textDecoder = new TextDecoder();
 

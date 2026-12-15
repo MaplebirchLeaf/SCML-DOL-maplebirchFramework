@@ -185,7 +185,6 @@ declare global {
     [category: string]: { [attitude: string]: string[] };
   }
 
-  // 与 DoL 脚本作用域的绑定保持一致。
   interface MaplebirchStory {
     combatListColor: typeof combatListColor;
     isPossibleLoveInterest: typeof isPossibleLoveInterest;
