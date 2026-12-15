@@ -144,7 +144,9 @@ Pure exposed modules without lifecycle methods are mounted as API modules and ar
 
 Pure exposed modules still follow dependency disabling: disabling a prerequisite also disables its dependent API modules and removes their `maplebirch[name]` properties.
 
-Use `exposed: 'window'` to mount a module at `window[name]`; registration fails on a name collision. The service attaches `this.log(message, level?, ...objects)` to extensible registered modules, feeding the shared `maplebirch.infra.diagnostics` store. The framework mounts the modules in `meta.core` early in dependency order and prevents disabling them. The dependency graph uses `protected` for core membership and `state` for initialization status.
+Use `exposed: 'window'` to mount a module at `window[name]`; registration fails on a name collision. The service attaches `this.log(message, level?, ...objects)` to extensible registered modules, feeding the shared `maplebirch.infra.diagnostics` store. The framework mounts the modules in `meta.core` early in dependency order and prevents disabling them. The dependency graph uses `protected` for modules that cannot be disabled and `state` for initialization status.
+
+Set `protected: true` at registration to keep a required entry point enabled. For example, `maplebirch.define('MyGuide', { protected: true, Init() {} }, ['tool'])`. The module panel omits its toggle, `setModuleStates` rejects changes to it, and previous disable settings have no effect. Normal initialization order and access rules still apply. Use protected dependencies for this entry point so it can initialize even when players disable optional modules. Players can still disable the entire mod in ModLoader.
 
 ## Reading Modules
 

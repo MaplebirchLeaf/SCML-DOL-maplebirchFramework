@@ -1,5 +1,3 @@
-// ./src/services/Modules.ts
-
 import { ModuleState } from '../constants';
 import type ModLoader from '../host/ModLoader';
 import Diagnostics, { type ScopedLog } from '../infra/Diagnostics';
@@ -10,6 +8,8 @@ export interface Module extends LifecycleTarget {
   log?: ScopedLog;
   dependencies?: string[];
   exposed?: boolean | 'window';
+  /** Keep this module enabled without exposing it as a framework property. */
+  readonly protected?: boolean;
 }
 
 interface ModuleRegistry {
@@ -53,6 +53,7 @@ export class Modules extends Lifecycle<string, Module> {
   private order?: string[];
   private readonly sourceStack: string[] = [];
   private readonly pendingInit = new Set<string>();
+  private readonly protectedNames = new Set<string>();
 
   private disabledNames: Set<string> | null = null;
   private preInitTask: Promise<void> | null = null;
@@ -157,7 +158,9 @@ export class Modules extends Lifecycle<string, Module> {
       this.registry.dependents.set(dep, dependents);
     }
 
-    if (this.meta.core.includes(name)) {
+    const builtin = this.meta.core.includes(name);
+    if (builtin || module.protected === true) this.protectedNames.add(name);
+    if (builtin) {
       Object.seal(module);
       this.mount(name);
     } else this.disable();
@@ -184,7 +187,7 @@ export class Modules extends Lifecycle<string, Module> {
       const dependencies = [...(this.registry.dependencies.get(name) ?? [])];
 
       graph[name] = {
-        protected: this.meta.core.includes(name),
+        protected: this.protectedNames.has(name),
         exposed: module.exposed === true || module.exposed === 'window',
         lifecycle: this.hasLifecycle(module),
         dependencies,
@@ -265,7 +268,7 @@ export class Modules extends Lifecycle<string, Module> {
 
   public cascade(action: 'enable' | 'disable', names: Iterable<string>): Set<string> {
     const links = action === 'enable' ? this.registry.dependencies : this.registry.dependents;
-    return Modules.traverse(names, links, new Set(this.meta.core));
+    return Modules.traverse(names, links, this.protectedNames);
   }
 
   private disable(): void {

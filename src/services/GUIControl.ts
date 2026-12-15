@@ -1,5 +1,3 @@
-// ./src/services/GUIControl.ts
-
 import type { IDBPObjectStore } from 'idb';
 import type { ModSubUiAngularJsModeExportInterface } from '@scml/types/Mod_SubUiAngularJs/ModSubUiAngularJsModeExportInterface';
 import type { ModSubUiAngularJsService } from '@scml/types/Mod_LoaderGui/ModSubUiAngularJsService';
@@ -183,7 +181,8 @@ export class GUIControl {
   }
 
   private currentModules(modNames: Set<string>): ModuleInfo[] {
-    return Object.entries(this.modules.dependencyGraph)
+    const graph = this.modules.dependencyGraph;
+    return Object.entries(graph)
       .filter(([, info]) => !info.source || modNames.has(info.source))
       .map(([name, info]) => ({
         name,
@@ -191,7 +190,7 @@ export class GUIControl {
         source: info.source,
         protected: info.protected,
         lifecycle: info.lifecycle,
-        dependencies: info.allDependencies.filter(dep => !this.modules.meta.core.includes(dep))
+        dependencies: info.allDependencies.filter(dep => !graph[dep]?.protected)
       }));
   }
 
@@ -203,11 +202,12 @@ export class GUIControl {
 
   private async modulesStore(store: IDBPObjectStore<unknown, string[], 'settings', 'readwrite'>, modNames: Set<string>): Promise<void> {
     const record = (await store.get('Modules')) as SettingRecord<ModulesStore> | undefined;
-    const visibleNames = new Set(this.currentModules(modNames).map(m => m.name));
+    const visible = new Map(this.currentModules(modNames).map(m => [m.name, m]));
     const next = new Map<string, ModuleDisabledRecord>();
     for (const item of record?.value?.disabled || []) {
       const rec = { name: item.name, source: item.source || '' };
-      if (visibleNames.has(rec.name) || (!!rec.source && modNames.has(rec.source))) next.set(rec.name, rec);
+      const module = visible.get(rec.name);
+      if (module ? !module.protected : rec.source && modNames.has(rec.source)) next.set(rec.name, rec);
     }
     await store.put({ key: 'Modules', value: { disabled: Array.from(next.values()) } });
   }

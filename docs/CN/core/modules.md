@@ -148,7 +148,9 @@ maplebirch.myApi.hello();
 
 纯暴露模块仍受依赖禁用规则约束：前置模块被禁用时，它也会被禁用，并移除 `maplebirch[name]` 上的暴露属性。
 
-`exposed: 'window'` 可将模块挂到 `window[name]`。名称冲突时注册失败。注册服务会自动为可扩展的模块对象附加 `this.log(message, level?, ...objects)`，诊断集中记录在 `maplebirch.infra.diagnostics`，无需在模块内另建日志器。框架从 `meta.core` 读取核心模块名单。核心模块按依赖提前挂载，不能禁用。依赖图用 `protected` 标识核心模块，初始化进度看 `state`。
+`exposed: 'window'` 可将模块挂到 `window[name]`。名称冲突时注册失败。注册服务会自动为可扩展的模块对象附加 `this.log(message, level?, ...objects)`，诊断集中记录在 `maplebirch.infra.diagnostics`，无需在模块内另建日志器。框架从 `meta.core` 读取核心模块名单。核心模块按依赖提前挂载，不能禁用。依赖图用 `protected` 标识不可禁用的模块，初始化进度看 `state`。
+
+如果模组需要一个始终启用的入口，可在注册时声明 `protected: true`。例如 `maplebirch.define('MyGuide', { protected: true, Init() {} }, ['tool'])`。模块控制面板不提供它的禁用开关，`setModuleStates` 会拒绝修改它的状态，之前保存的禁用记录也不会生效。该声明保留普通模块的初始化顺序和访问方式。请让必需入口只依赖同样受保护的模块，避免依赖关闭后无法初始化。玩家仍能在加载器中停用整个模组。
 
 ---
 
