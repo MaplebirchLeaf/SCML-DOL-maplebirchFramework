@@ -2,7 +2,7 @@
 
 [Guide index](../README.md) · [中文](../../CN/npc/profile.md)
 
-Compare `C.npc.Sydney` with `V.NPCList[0]` in the console. One points to Sydney in this save. The other is the first slot in the current encounter. Try `maplebirch.npc.profile(0)` to inspect what clicking `<<person>>` can show.
+Compare `C.npc.Sydney` with `V.NPCList[0]` in the console. One points to Sydney in this save. The other is the first slot in the current encounter. Try `maplebirch.npc.profile(0)` to see what the tooltip for `<<person>>` can show.
 
 > [!IMPORTANT]
 > The game reuses encounter slots. Remember Sydney by ID and read `C.npc.Sydney` again after a scene change. To keep an ordinary NPC, see `storeNPC` below.
@@ -11,16 +11,16 @@ Compare `C.npc.Sydney` with `V.NPCList[0]` in the console. One points to Sydney 
 
 ## Read a profile and its type
 
-### Click a description
+### Profile tooltips
 
-Click a description rendered by `<<person>>`, `<<persons>>`, `<<combatperson>>`, `<<combatpersons>>`, `<<combatPerson>>` or `<<combatPersons>>` to view a profile. Descriptions keep the surrounding text style. Existing links and buttons keep their actions. Each label refers to the person present when it was rendered, even if the passage later changes `$index`.
+Hover over a description with a dotted underline or focus it with Tab to see the profile. Move the pointer away or press Escape to dismiss it. On a touchscreen, tap the description to open the tooltip and tap elsewhere to close it.
 
-The [shared overlay](../tool/macros.md#maplebirchreplace) keeps the native bar and close control with no title. The card is `18rem` wide with automatic height. The two columns are centered together. Only the known name or visible description appears in gold. **Child** and **Partner** always appear below **Species**, each with a **Yes** or **No** value.
+The game’s tooltip works with `<<person>>`, `<<persons>>`, `<<combatperson>>`, `<<combatpersons>>`, `<<combatPerson>>` and `<<combatPersons>>`. Existing links and buttons keep their actions. Each tooltip shows the person present when the description appeared, even if the passage later changes `$index`.
 
 - Gender uses the individual’s `pronoun`. Only `m` and `f` map to Male and Female. Other pronouns hide this row. The global `$pronoun` can refer to a group.
-- The card displays a positive `age` when available, then falls back to the vanilla `adult` or `teen` group. An unidentified character keeps the description used in the scene.
+- The tooltip displays a positive `age` when available, then falls back to the vanilla `adult` or `teen` group. An unidentified character keeps the description used in the scene.
 - Each call to `npc.profile(target)` creates a snapshot with `name`, `pronoun`, `age`, `type`, `known` and two booleans, `child` and `lover`. An empty slot returns `undefined`. Query again after a change or load.
-- Registration scripts run again on page reload. Character fields come from the save. The passage recreates the card and its click handlers. Keep `Profile` instances and callbacks out of `V`.
+- Registration scripts run again on page reload. Character fields come from the save. The passage recreates the tooltip. Keep `Profile` instances and callbacks out of `V`.
 
 > [!NOTE]
 > **Child** means the NPC is the player's child. A mod must link the NPC to a vanilla child record via `childId`, and the player must know about the birth and parentage. **Partner** requires a known identity and a positive result from the game's `isLoveInterest`. Unconfirmed ties show **No** to avoid spoilers.

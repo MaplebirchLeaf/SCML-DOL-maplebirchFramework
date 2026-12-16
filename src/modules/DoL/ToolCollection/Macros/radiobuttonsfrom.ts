@@ -40,7 +40,7 @@ export function radiobuttonsfrom(this: MacroContext): HTMLElement | void {
   const $container = jQuery('<span>').addClass('radiobuttonsfrom-container');
 
   parsed.forEach((option, index) => {
-    const $label = jQuery('<label>').addClass('radiobuttonsfrom-label d-inline-flex');
+    const $label = jQuery('<label>').addClass('radiobuttonsfrom-label');
     const $temp = jQuery(document.createElement('div'));
     const [value, label] = Array.isArray(option) && option.length >= 2 ? option : [option, option];
     const optionValue = text(value);

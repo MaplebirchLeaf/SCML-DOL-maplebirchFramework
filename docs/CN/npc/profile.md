@@ -2,7 +2,7 @@
 
 [指南目录](../README.md) · [English](../../EN/npc/profile.md)
 
-在控制台比较 `C.npc.Sydney` 和 `V.NPCList[0]`。前者指向当前存档里的悉尼，后者是当前场景的第一个槽位。想知道 `<<person>>` 点开后能读到什么，可以试 `maplebirch.npc.profile(0)`。
+在控制台比较 `C.npc.Sydney` 和 `V.NPCList[0]`。前者指向当前存档里的悉尼，后者是当前场景的第一个槽位。想知道 `<<person>>` 的提示里会显示什么，可以试 `maplebirch.npc.profile(0)`。
 
 > [!IMPORTANT]
 > 场景槽位会复用。跨场景记录悉尼的进度时，保存标识 `Sydney`，需要时再读取 `C.npc.Sydney`。想保留遇到的普通人物，见下方的 `storeNPC`。
@@ -11,16 +11,16 @@
 
 ## 查询人物资料与种族
 
-### 点击人物称呼
+### 人物资料提示
 
-点击原版 `<<person>>`、`<<persons>>`、`<<combatperson>>`、`<<combatpersons>>`、`<<combatPerson>>` 或 `<<combatPersons>>` 输出的人物称呼即可查看资料。称呼沿用正文样式，已有链接和按钮保留原本的点击行为。每个称呼对应显示时的人物，后面再切换 `$index` 也不会点错人。
+把鼠标移到带点状下划线的人物称呼上，或用 Tab 键选中称呼，即可查看原版样式的资料提示。移开鼠标或按 Esc 收起。触屏上轻点称呼查看，点空白处收起。
 
-资料卡使用[通用浮窗](../tool/macros.md#maplebirchreplace)，保留原版顶栏和关闭按钮，标题留空。宽度为 `18rem`，高度随内容调整。两列资料整体居中，只用金色突出姓名或称呼。种族下方固定显示「子女」和「恋人」两行，各自显示「是」或「否」。
+`<<person>>`、`<<persons>>`、`<<combatperson>>`、`<<combatpersons>>`、`<<combatPerson>>` 和 `<<combatPersons>>` 都支持资料提示。已有链接和按钮保留原本的操作。即使后文改了 `$index`，提示仍对应当时的人物。
 
 - 性别依据人物自己的 `pronoun`。只有 `m` 和 `f` 分别显示男性和女性，其他情况隐藏这一行。多人场景中的 `$pronoun` 可能指代整组人。
 - 年龄优先显示已有的正数 `age`，否则显示原版 `adult` 或 `teen` 分组。未认识的人物只显示场景中的称呼。
 - `npc.profile(target)` 每次构造一份展示数据，包含 `name`、`pronoun`、`age`、`type`、`known` 和两个布尔值 `child`、`lover`。空槽返回 `undefined`。人物变化或读档后重新查询。
-- 刷新页面时，注册脚本会重新执行。人物属性随存档恢复，资料卡和点击事件随段落重新创建。切勿将 `Profile` 实例或回调写入 `V`。
+- 刷新页面时，注册脚本会重新执行。人物属性随存档恢复，资料提示随段落重新创建。切勿将 `Profile` 实例或回调写入 `V`。
 
 > [!NOTE]
 > 「子女」表示此人是否为玩家的子女。模组需用 `childId` 关联原版子女记录，且玩家已知其出生和亲子关系。「恋人」要求玩家已知对方身份，且原版 `isLoveInterest` 返回 `true`。尚未确认的关系显示「否」，以免提前透露剧情。
@@ -66,7 +66,7 @@ maplebirch.once(':storyinit', () => {
 ```javascript
 const { npc } = maplebirch;
 
-// plant 是原版类型。name 用于资料卡，data 只填缺少的字段。
+// plant 是原版类型。name 用于资料提示，data 只填缺少的字段。
 npc.addType('plant', {
   name: '植物人',
   data: { leafColour: 'green' },
@@ -208,7 +208,7 @@ NPC 已载入后可用 `C.npc.LibraryClerk`。带空格的标识使用下标，�
 | :---------------------------------------- | :-------------------------------------------- | :--------------------------------------------------------------------------- |
 | `nam`                                     | `string`，必填                                | 稳定的人物标识                                                               |
 | `gender`                                  | `'m' / 'f' / 'h' / 'n'`，随机                 | 原版身体配置，决定生殖器属性                                                 |
-| `pronoun`                                 | `'m' / 'f' / 'i' / 'n' / 't'`                 | 外观与称呼，资料卡和头像读取此值。未填时 `gender: 'h'` 会随机选择 `m` 或 `f` |
+| `pronoun`                                 | `'m' / 'f' / 'i' / 'n' / 't'`                 | 外观与称呼，提示框和头像读取此值。未填时 `gender: 'h'` 会随机选择 `m` 或 `f` |
 | `title`                                   | `string`，`'none'`                            | 头衔                                                                         |
 | `description`                             | `string`，人物标识                            | 简短描述                                                                     |
 | `fullDescription`                         | `string`，可选                                | 完整描述                                                                     |

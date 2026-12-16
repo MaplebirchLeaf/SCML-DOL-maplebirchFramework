@@ -117,7 +117,7 @@
 | `npc.types.add`、`npc.types.apply`                                                     | `npc.addType(type, config)`、`npc.setType(person, type)`。用 `npc.types.get(type)` 查询定义。                                              |
 | `npc.type.importantNPCs` 等社交分组                                                    | `npc.groups.importantNPCs`、`npc.groups.specialNPCs`、`npc.groups.loveInterestNpcs`                                                        |
 | `npc.scene.get()`、`scene.list`                                                        | `V.NPCList[V.index]`、`V.NPCList`                                                                                                          |
-| `npc.profile(name).data`                                                               | 直接读写 `C.npc[name]`。[资料卡](npc/profile.md#查询人物资料与种族)只返回当次展示数据。                                                    |
+| `npc.profile(name).data`                                                               | 直接读写 `C.npc[name]`。[资料提示](npc/profile.md#查询人物资料与种族)只返回当次展示数据。                                                  |
 | `npc.Pregnancy`、`params.npc.Pregnancy`                                                | [`npc.add(data, { pregnancy })`](npc/profile.md#怀孕与周期)，读写原版记录                                                                  |
 | 日程 ID 和排序配置                                                                     | [`when(condition, location)`](npc/schedule.md)，按声明顺序匹配，`remove(condition)` 删除                                                   |
 | 自定义 `difficulty` 替换提示                                                           | 改为追加。新动作值可用 [`base`](combat.md#让动作出现在列表里) 复用原版提示                                                                 |

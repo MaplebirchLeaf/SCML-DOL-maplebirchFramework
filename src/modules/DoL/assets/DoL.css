@@ -3,6 +3,10 @@ button.saveMenuButton.saves-clear {
   min-width: fit-content;
 }
 
+.radiobuttonsfrom-label {
+  display: inline-block;
+}
+
 .maplebirch-options-actions {
   display: flex;
   justify-content: center;
@@ -408,23 +412,4 @@ button.saveMenuButton.saves-clear {
 #customOverlay:has(.maplebirch-sized) #customOverlayContent {
   height: auto;
   overflow-wrap: anywhere;
-}
-
-#customOverlay[data-overlay='maplebirch-person'] td {
-  padding: 0;
-}
-
-#customOverlay[data-overlay='maplebirch-person'] table {
-  max-width: 100%;
-  border-spacing: 0;
-  line-height: 1.75;
-}
-
-#customOverlay[data-overlay='maplebirch-person'] th {
-  padding: 0 1em 0 0;
-  color: var(--200);
-  font-weight: normal;
-  text-align: left;
-  vertical-align: top;
-  white-space: nowrap;
 }

@@ -87,7 +87,7 @@ These guides cover **DoL 0.5.14.x** and **Maplebirch 5.7.0**. The first two less
 | Topic                                                                            | What you will find                                                                                        |
 | :------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------- |
 | [Profiles and scene slots](npc/profile.md)                                       | Choose the right data from `V.NPCList`, `C.npc` and stored characters.                                    |
-| [Clickable descriptions](npc/profile.md#click-a-description)                     | How does `<<person>>` choose whose name, pronoun, age and species to show?                                |
+| [Profile tooltips](npc/profile.md#profile-tooltips)                              | How does `<<person>>` choose whose name, pronoun, age and species to show?                                |
 | [Species and defaults](npc/profile.md#types-and-defaults)                        | Extend an existing `type` or set generation rules for a new species.                                      |
 | [Named NPCs and introductions](npc/profile.md#create-and-introduce-a-named-npc)  | Add a library clerk, introduce the character, end the encounter and read the record again.                |
 | [Social stats](npc/social.md)                                                    | Add a bar to Robin’s card with `addStats` and award points on click.                                      |

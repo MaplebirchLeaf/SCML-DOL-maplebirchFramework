@@ -499,6 +499,10 @@ declare global {
     compile(options?: any): LayerConfig[];
   }
 
+  interface JQuery<TElement = HTMLElement> {
+    tooltip(action: 'show' | 'hide'): this;
+  }
+
   export interface JQueryAriaClickOptions {
     role?: string;
   }

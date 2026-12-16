@@ -47,14 +47,20 @@ export class Profile {
           for (let parent = this.parent as Ancestor | null; parent; parent = parent.parent) {
             if (['link', 'button', 'lanLink', 'lanButton', 'silently'].includes(parent.name)) return next();
           }
-          if (this.output instanceof HTMLElement && this.output.closest('a, button, label, [role="link"], [role="button"]')) return next();
+          if (this.output instanceof HTMLElement && this.output.closest('a, button, label, [tooltip], [role="link"], [role="button"]')) return next();
           const before = this.output.lastChild;
           const result = next();
           const text = this.output.lastChild;
           if (text instanceof Text && text.previousSibling === before && text.data.trim()) {
             const profile = new Profile(manager, npc);
-            const person = $('<span aria-haspopup="dialog"></span>').text(text.data);
-            person.ariaClick(() => tool.overlay.replace('maplebirch-person', { width: '18rem', content: profile.render(manager) }));
+            const person = $('<span class="tooltip-anchor" tabindex="0" tooltip></span>').text(text.data);
+            // 显示时才生成表格。原版会把 tooltip 属性里的文字当作 Wiki 源码执行。
+            person.data('tooltip-settings', { position: 'bottom', message: () => profile.render(manager) });
+            person.on('focus click', () => person.tooltip('show'));
+            person.on('blur', () => person.tooltip('hide'));
+            person.on('keydown', event => {
+              if (event.key === 'Escape') person.tooltip('hide');
+            });
             text.replaceWith(person[0]);
           }
           return result;
@@ -64,35 +70,34 @@ export class Profile {
     }
   }
 
-  private render(manager: NPCManager): HTMLElement {
+  private render(manager: NPCManager): HTMLTableElement {
     const { core } = manager;
     const text = (key: string) => core.t('npc.' + key);
-    const gender = this.pronoun === 'm' ? 'male' : this.pronoun === 'f' ? 'female' : undefined;
+    const male = this.pronoun === 'm';
+    const gender = male || this.pronoun === 'f' ? text(male ? 'male' : 'female').convert('title') : undefined;
     const age = typeof this.age === 'number' ? text('years').replace('{age}', String(this.age)) : this.age && text(this.age);
+    const teen = typeof this.age === 'number' ? this.age < 18 : this.age === 'teen';
     const species = manager.types.get(this.type)?.name ?? this.type;
     const rows = [
-      [this.known ? 'name' : 'description', this.name],
-      ['gender', gender && text(gender).convert('title')],
-      ['age', age],
-      ['species', species === 'human' ? text('human') : core.auto(species)],
-      ['child', text(this.child ? 'yes' : 'no')],
-      ['lover', text(this.lover ? 'yes' : 'no')]
+      [this.known ? 'name' : 'description', this.name, 'gold'],
+      ['gender', gender, male ? 'blue' : 'pink'],
+      ['age', age, teen ? 'light-green' : 'green'],
+      ['species', species === 'human' ? text('human') : core.auto(species), 'brat'],
+      ['child', text(this.child ? 'yes' : 'no'), 'teal'],
+      ['lover', text(this.lover ? 'yes' : 'no'), 'lewd']
     ] as const;
-    const panel = document.createElement('div');
-    panel.className = 'd-flex justify-content-center';
     const table = document.createElement('table');
-    for (const [label, value] of rows) {
+    for (const [label, value, colour] of rows) {
       if (!value) continue;
       const row = table.insertRow();
       const header = document.createElement('th');
       header.scope = 'row';
-      header.textContent = text(label);
+      header.textContent = text(label) + '\u2003';
       row.append(header);
       const cell = row.insertCell();
-      if (row.rowIndex === 0) cell.className = 'gold';
+      cell.className = colour;
       cell.textContent = value;
     }
-    panel.append(table);
-    return panel;
+    return table;
   }
 }
