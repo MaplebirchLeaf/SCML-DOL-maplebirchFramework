@@ -17,8 +17,6 @@
   line-height: 1.35;
 }
 
-.maplebirch-cloud-save-auth-server,
-.maplebirch-cloud-save-auth-account,
 .maplebirch-cloud-save-transfer,
 .maplebirch-cloud-save-actions {
   display: flex;
@@ -37,7 +35,7 @@
   white-space: nowrap;
 }
 
-.maplebirch-cloud-save input {
+.maplebirch-cloud-save input:not([type='checkbox']) {
   width: var(--cloud-save-input-width);
   max-width: 100%;
   box-sizing: border-box;
@@ -51,14 +49,7 @@
 
 .maplebirch-cloud-save-auth > .maplebirch-cloud-save-actions {
   flex-wrap: nowrap;
-}
-
-.maplebirch-cloud-save-auth > .maplebirch-cloud-save-actions {
   justify-content: center;
-}
-
-.maplebirch-cloud-save-auth > .maplebirch-cloud-save-actions > span {
-  display: flex;
 }
 
 .maplebirch-cloud-save-transfer > .maplebirch-cloud-save-actions {
@@ -69,8 +60,7 @@
   justify-content: flex-end;
 }
 
-.maplebirch-cloud-save-transfer > .maplebirch-cloud-save-actions > span,
-.maplebirch-cloud-save-transfer > .maplebirch-cloud-save-actions > button {
+.maplebirch-cloud-save-transfer > .maplebirch-cloud-save-actions > span {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -78,8 +68,10 @@
   min-width: 0;
 }
 
-.maplebirch-cloud-save-transfer > .maplebirch-cloud-save-actions > span > .saveMenuButton {
+.maplebirch-cloud-save-transfer .saveMenuButton,
+.maplebirch-cloud-save-code .saveMenuButton {
   width: 100%;
+  min-width: 0;
 }
 
 .maplebirch-cloud-save-transfer > label {
@@ -106,13 +98,14 @@
 .maplebirch-cloud-save-code textarea {
   width: 100%;
   max-width: 100%;
+  min-width: 0;
   min-height: 8rem;
   box-sizing: border-box;
 }
 
 .maplebirch-cloud-save-code .maplebirch-cloud-save-actions {
   display: grid;
-  grid-template-columns: repeat(4, max-content);
+  grid-template-columns: repeat(4, minmax(0, 9rem));
   justify-content: center;
   align-items: center;
   gap: 0.35rem;
@@ -142,12 +135,11 @@
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
-  margin-top: 0.5rem;
 }
 
 #maplebirch-cloud-save .maplebirch-cloud-save-row {
   display: grid;
-  grid-template-columns: 2rem 4em 5em minmax(0, 1fr) 4em;
+  grid-template-columns: 2rem max-content 5em minmax(0, 1fr) max-content;
   align-items: center;
   justify-content: stretch;
   border-top: 1px solid var(--600);
@@ -206,23 +198,6 @@
   font-size: 0.8em;
 }
 
-#maplebirch-cloud-save .maplebirch-cloud-save-confirm > .maplebirch-cloud-save-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  width: min(100%, 18rem);
-  gap: 0.5rem;
-  margin: 0.75rem auto 0;
-}
-
-#maplebirch-cloud-save .maplebirch-cloud-save-confirm .saveMenuButton {
-  float: none;
-  width: 100%;
-  min-width: 0;
-  margin: 0;
-  text-align: center;
-}
-
-.maplebirch-cloud-save-transfer .saveMenuButton,
 .maplebirch-cloud-save-row .saveMenuButton {
   width: auto;
   min-width: 0;
@@ -239,93 +214,30 @@
 }
 
 @media (max-width: 768px) {
-  .maplebirch-cloud-save {
-    --cloud-save-label-width: 4.5rem;
-  }
-
-  .maplebirch-cloud-save-auth,
-  .maplebirch-cloud-save-auth-server,
-  .maplebirch-cloud-save-auth-account,
-  .maplebirch-cloud-save-transfer {
-    align-items: flex-start;
-    justify-content: flex-start;
-  }
-
-  .maplebirch-cloud-save-actions {
-    width: 100%;
-    justify-content: center;
-  }
-
-  .maplebirch-cloud-save-auth > .maplebirch-cloud-save-actions {
-    display: flex;
-    flex-wrap: nowrap;
-    justify-content: center;
-    gap: 0.5rem;
-  }
-
-  .maplebirch-cloud-save-auth > .maplebirch-cloud-save-actions > span {
-    flex: 0 1 7.5rem;
-    min-width: 0;
-  }
-
-  .maplebirch-cloud-save-transfer > .maplebirch-cloud-save-actions {
-    flex: 1 1 0;
-    flex-wrap: nowrap;
-    width: auto;
-    min-width: 0;
-    margin-left: auto;
-    justify-content: flex-end;
-  }
-
-  .maplebirch-cloud-save-transfer {
-    flex-direction: row;
-    align-items: center;
-    flex-wrap: nowrap;
-  }
-
-  .maplebirch-cloud-save .maplebirch-cloud-save-transfer > label {
-    grid-template-columns: max-content 6rem;
-    flex: 0 0 auto;
-    width: auto;
-    max-width: 100%;
-  }
-
-  .maplebirch-cloud-save .maplebirch-cloud-save-transfer select[data-cloud-save-field='slot'] {
-    width: 100%;
-    min-width: 0;
-  }
-
-  .maplebirch-cloud-save label {
+  .maplebirch-cloud-save-auth > label,
+  .maplebirch-cloud-save-transfer > label {
     display: grid;
-    grid-template-columns: var(--cloud-save-label-width) minmax(0, 1fr);
+    grid-template-columns: max-content minmax(0, 1fr);
     width: 100%;
   }
 
-  .maplebirch-cloud-save input {
-    width: 100%;
-    min-width: 0;
-  }
-
-  .maplebirch-cloud-save .saveMenuButton,
-  .maplebirch-cloud-save .macro-button {
+  .maplebirch-cloud-save input:not([type='checkbox']),
+  .maplebirch-cloud-save select[data-cloud-save-field='slot'] {
     min-width: 0;
     width: 100%;
-    box-sizing: border-box;
-    text-align: center;
   }
 
-  .maplebirch-cloud-save-auth > .maplebirch-cloud-save-actions .saveMenuButton,
-  .maplebirch-cloud-save-auth > .maplebirch-cloud-save-actions .macro-button {
-    width: 100%;
+  .maplebirch-cloud-save-transfer {
+    flex-wrap: wrap;
   }
 
-  .maplebirch-cloud-save-transfer .saveMenuButton {
-    width: 100%;
-    white-space: nowrap;
+  .maplebirch-cloud-save-transfer > label,
+  .maplebirch-cloud-save-transfer > .maplebirch-cloud-save-actions {
+    flex: 1 0 12rem;
   }
 
   #maplebirch-cloud-save .maplebirch-cloud-save-row {
-    grid-template-columns: 2rem 4em minmax(0, 1fr) 4em;
+    grid-template-columns: 2rem max-content minmax(0, 1fr) max-content;
   }
 
   #maplebirch-cloud-save .maplebirch-cloud-save-row > span:first-child {

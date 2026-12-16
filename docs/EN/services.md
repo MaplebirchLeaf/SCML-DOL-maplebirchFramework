@@ -18,7 +18,7 @@ flowchart LR
   W --> R["Private R2 Bucket<br/>slots/&lt;slot&gt;.json & save-code.json"]
 ```
 
-An extra **"Cloud Save"** tab is added to the in-game settings. The panel uploads local slots to the Worker as JSON records; after checking `Authorization: Bearer <token>`, the Worker stores them in R2:
+The **Cloud Save** tab appears in the **Saves** window. The panel uploads local slots to the Worker as JSON records; after checking `Authorization: Bearer <token>`, the Worker stores them in R2:
 
 - Slot saves: `slots/<slot>.json`
 - Export code: `save-code.json`
@@ -69,17 +69,20 @@ All endpoints except `/health` require the `Authorization: Bearer <MAPLEBIRCH_TO
 
 ### Using it in-game
 
-1. Open the in-game settings → the **Cloud Save** tab.
-2. Fill in:
-   - **Address**: your Worker URL, e.g. `https://maplebirch-cloud-save.<your-subdomain>.workers.dev`
-   - **Access token**: must match `MAPLEBIRCH_TOKEN`
-3. Click **Connect** to verify (the remote list refreshes), then you can:
-   - **Slots**: pick a local slot and upload; download / delete remote slots (slot 0 is Autosave, 1–200 are manual slots; automatically detects existing local saves and selects the most recent save by default)
-   - **Export code**: generate an export code for the current save or a chosen slot and upload it; or download the cloud code and import it by pasting
+Open **Saves** → **Cloud Save**. Enter your Worker's HTTPS address and the access token matching `MAPLEBIRCH_TOKEN`. Select **Connect and Refresh** to list your cloud saves.
+
+- **Upload** — Choose a saved game under **Local slot** and select **Upload** to write to the same slot in the cloud.
+- **Restore** — Select **Restore** next to a cloud save. Restoring cloud slot 4 writes to local slot 4, regardless of the selection above. Slot 0 is the autosave.
+- **Delete** — Select **Delete** next to a cloud save to delete only the cloud copy. The local save stays intact.
+
+> [!NOTE]
+> Empty slots need no confirmation. When overwriting a save, the framework asks once if the two `saveId` values differ or cannot be compared. Matching saves use the game's save confirmation setting. Deleting a cloud save uses the game's delete confirmation setting.
+
+You can also transfer a **save code**. Use **Create Code** for your current progress or **Export Code** for a saved slot. **Upload Code** replaces the cloud code. An empty box uses your current progress. **Download Code** only fills the box. **Load Code** discards unsaved progress. Uploading and loading codes follow the game's save and load confirmation settings respectively.
 
 ### Save descriptions and Worker updates
 
-The remote list follows the native save layout: a separate gold name, a single-line description with overflow truncated, and a small teal date below. Names come from `details.metadata.saveName`, with `saveId` used for unnamed saves; descriptions come from `details.title`. The date shows the saved time when available, otherwise the upload time. Hover over it to see its source and upload time. Deletion confirmation shows the full summary and both dates. Older records without descriptions can still be downloaded and deleted.
+The remote list follows the native save layout: a separate gold name, a single-line description with overflow truncated, and a small teal date below. Names come from `details.metadata.saveName`, with `saveId` used for unnamed saves; descriptions come from `details.title`. The date shows the saved time when available, otherwise the upload time. Hover over it to see its source and upload time. Older records without descriptions can still be downloaded and deleted.
 
 Redeploy the supplied `cloudflare/worker.ts` to enable this feature. The Worker writes names, descriptions and saved times into R2 object `customMetadata`. The `/saves` list reads these summaries without downloading full game states and handles pagination. See the [R2 Workers API](https://developers.cloudflare.com/r2/api/workers/workers-api-reference/).
 
@@ -88,7 +91,7 @@ After updating the Worker, upload each existing cloud save again from its origin
 ### Notes
 
 > [!WARNING]
-> Deleting a remote slot **cannot be undone**. Checking "Remember access token on this device" stores the token in browser `localStorage` — avoid enabling it on shared devices.
+> Deleting a remote slot **cannot be undone**. Checking "Remember token on this device" stores the token in browser `localStorage` — avoid enabling it on shared devices.
 
 - By default, the framework persists only the Worker URL and keeps the token in memory. Keep your token safe — anyone who has it can read and write your cloud saves.
 - The game accepts HTTPS Worker addresses only. Requests time out after 15 seconds.
@@ -98,7 +101,7 @@ After updating the Worker, upload each existing cloud save again from its origin
 
 A mod added an option to the orphanage bedroom yesterday. After an update it disappeared. Load the same save and revisit the bedroom at the same time of day. Write down the option text and the conditions that used to make it appear. These are your checks after reloading.
 
-Open the framework settings in ModLoader, enable **DEBUG MODE** and select **Repair assistant**. The default build includes the service. Custom builds that omit `Repair` also omit this button.
+Open the framework settings in ModLoader, select **Enable debug mode**, then **Repair assistant**. The default build includes the service. Custom builds that omit `Repair` also omit this button.
 
 > [!WARNING]
 > **Analyze** sends diagnostics, relevant source code and selected save fields to the model API you configure. Fees may apply. Your full save stays local. Choose a provider you trust and keep a separate test save before applying changes.
@@ -107,7 +110,7 @@ Open the framework settings in ModLoader, enable **DEBUG MODE** and select **Rep
 
 1. **Settings**
 
-   Choose **OpenAI Compatible**, **Anthropic / Claude** or **Google Gemini**, then enter your API URL and API Key. Use **Fetch models** or **Manual entry** to select a model. Select **Test** to check the connection. The settings and key are stored locally.
+   Choose **OpenAI Compatible**, **Anthropic / Claude** or **Google Gemini**, then enter your **API URL** and **API key**. Use **Fetch models** or **Manual entry** to select a model. Select **Test** to check the connection. The settings and key are stored locally.
 
 2. **Analyze**
 
@@ -119,16 +122,16 @@ Open the framework settings in ModLoader, enable **DEBUG MODE** and select **Rep
 
 4. **Save**
 
-   Saving the proposal on the **Analyze** tab opens **Memory**. Reload the game and revisit the same passage with the same save. Check that the option appears once, leads to the right passage and leaves the expected state when you return.
+   Saving the proposal on the **Analyze** tab opens **Repair history**. Reload the game and revisit the same passage with the same save. Check that the option appears once, leads to the right passage and leaves the expected state when you return.
 
 5. **Confirm fix**
 
-   Find the **Unverified** entry in **Memory**. Select **Confirm fix** only after retesting it. If the result is wrong, select **Disable**, reload and open your earlier test save.
+   Find the **Unverified** entry in **Repair history**. Select **Confirm fix** only after retesting it. If the result is wrong, select **Disable**, reload and open your earlier test save.
 
 > [!TIP]
 > **Save** in **Settings** stores the connection. **Save** in **Analyze** stores the proposal and appears only when there are changes to preview. On reload the framework validates saved proposals locally without calling the model again.
 
-### Reading the Memory tab
+### Reading the repair history
 
 | Status             | Next step                                                                                  |
 | ------------------ | ------------------------------------------------------------------------------------------ |
@@ -154,10 +157,10 @@ flowchart TD
   D --> E{"Decryption and verification successful?"}
   E -->|Yes| C
   E -->|No| D
-  D -->|Close prompt| F["Disable the mod"]
+  D -->|Close prompt| F["Skip this launch only"]
 ```
 
-- **Typo in the credential?** Try again in the prompt. Closing the prompt disables the mod. Re-enable it in ModLoader before trying again.
+- **Typo in the credential?** Try again in the prompt. Select **Skip this time**, close the prompt or press Esc to skip this launch. The mod stays enabled. You can enter a credential next time.
 - **Prompted again after a previous success?** The framework clears invalid cached credentials. Check the validity period and mod version, then ask the author for a new credential if needed.
 - **No prompt?** The framework caches valid credentials in encrypted form in the local IndexedDB `credentials` store. For packages that skip the prompt, the loader uses the password included in the package.
 

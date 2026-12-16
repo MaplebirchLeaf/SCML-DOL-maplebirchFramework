@@ -1,36 +1,45 @@
 'cloud save': 云存档
-'cloud.save.none': 暂无云端存档。
-'cloud.save.action.connect': 连接
-'cloud.save.action.refresh': 刷新
-'cloud.save.action.upload': 上传
-'cloud.save.action.download': 下载
-'cloud.save.action.delete': 删除
-'cloud.save.action.cancel': 取消
-'cloud.save.confirm.delete': '删除存档槽：{slot}？'
-'cloud.save.date.saved': '存档时间：'
-'cloud.save.date.uploaded': '上传时间：'
+'cloud.save.none': '暂无云端存档。'
+'cloud.save.action.connect': '连接并刷新'
+'cloud.save.action.upload': '上传至云端'
+'cloud.save.action.download': '恢复到本地'
+'cloud.save.action.delete': '删除'
+'cloud.save.confirm.delete': '确定删除云端的「{slot}」吗？本地存档会保留。'
+'cloud.save.date.saved': '存档时间'
+'cloud.save.date.uploaded': '上传时间'
 'cloud.save.description.none': 未提供存档描述
-'cloud.save.column.name': ID/名称
+'cloud.save.column.name': '编号 / 名称'
 'cloud.save.column.description': 描述
-'cloud.save.action.code.current': 获取存档码
-'cloud.save.action.code.export': 导出存档码
-'cloud.save.action.code.upload': 上传存档码
-'cloud.save.action.code.download': 下载存档码
-'cloud.save.action.code.load': 读取存档码
-'cloud.save.slot.existing': 已有存档
-'cloud.save.slot.available': 空槽位
-'cloud.save.slot.autosave': 自动存档
+'cloud.save.code.hint': '粘贴存档码，或根据当前进度生成存档码。'
+'cloud.save.action.code.current': '生成存档码'
+'cloud.save.action.code.export': '导出槽位码'
+'cloud.save.action.code.upload': '上传存档码'
+'cloud.save.action.code.download': '下载存档码'
+'cloud.save.action.code.load': '载入存档码'
+'cloud.save.slot.autosave': '自动存档'
 'cloud.save.slot.latest': 最新
-'cloud.save.slot.empty': 空
-'cloud.save.status.working': 处理中...
-'cloud.save.status.done': '{action}完成。'
-'cloud.save.error.download': 下载失败。
-'cloud.save.error.auth': 云存档授权失败。
-'cloud.save.error.endpoint': 云存档地址无效。请使用 HTTPS 地址。
+'cloud.save.slot.empty': '暂无本地存档'
+'cloud.save.status.working': '处理中…'
+'cloud.save.status.done': '操作完成。'
+'cloud.save.error.download': '无法写入本地存档。'
+'cloud.save.error.auth': '连接被拒绝，请检查访问令牌。'
+'cloud.save.error.endpoint': '请输入有效的 Worker 地址，需以 https:// 开头。'
 'cloud.save.error.timeout': 云存档请求超时。
 'cloud.save.error.response': 云端返回了无效的存档数据。
 'cloud.save.error.game': 云存档不属于当前游戏。
-'cloud.save.error.code.invalid': 无效存档码。
+'cloud.save.error.code.invalid': '请输入有效的存档码。'
 'cloud.save.error.code.remote': 没有可用的云端存档码。
 'cloud.save.error.slot.range': 槽位必须在 0 到 200 之间。
-'cloud.save.error.code.tools': 存档码工具不可用。
+'cloud.save.error.code.tools': '当前游戏不支持存档码。'
+'cloud.save.confirm.download': '将云端的「{slot}」恢复到本地吗？本地同一槽位的存档将被覆盖。'
+'cloud.save.confirm.upload': '将本地的「{slot}」上传至云端吗？云端同一槽位的存档将被覆盖。'
+'cloud.save.confirm.code.upload': '确定用输入框中的存档码覆盖云端存档码吗？留空时将上传当前游戏进度。'
+'cloud.save.confirm.code.load': '确定载入这份存档码吗？当前未保存的进度将丢失。'
+'cloud.save.slot.number': '存档 {n}'
+'cloud.save.error.local': '所选槽位没有本地存档，请选择已有存档。'
+'cloud.save.error.remote': '未找到该云端存档，请刷新列表。'
+'cloud.save.error.database': '无法访问本地存档数据库。'
+'cloud.save.error.token': '请输入访问令牌。'
+'cloud.save.error.network': '无法连接云存档服务，请检查地址和网络。'
+'cloud.save.error.request': '云存档请求失败（HTTP {status}）。'
+'cloud.save.status.connected': '已连接。'

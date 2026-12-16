@@ -46,7 +46,7 @@ type ChangeValues = {
   toggleScript: { enabled: string[]; disabled: string[] };
 };
 
-type ChangeArgs = { [K in keyof ChangeValues]: [action: K, data: ChangeValues[K] & { $ctrl?: GuiData }] }[keyof ChangeValues];
+type ChangeArgs = { [K in keyof ChangeValues]: [action: K, data: ChangeValues[K]] }[keyof ChangeValues];
 
 interface GuiData {
   onChange(...args: ChangeArgs): Promise<void>;
@@ -75,14 +75,13 @@ interface GuiScope {
   selectedDisabledModule: number;
   selectedEnabledScript: number;
   selectedDisabledScript: number;
-  ClearIndexedDB(): Promise<boolean>;
+  clearDatabase(): Promise<void>;
+  feedback?: string[];
   copyDiagnostics(): Promise<void>;
   isDEBUG(): boolean;
   typeLabel(type: ModuleType): string;
   changeLanguage(): void;
-  DEBUGMODE(type: string): string;
-  DEBUGSTATUS(): string;
-  EnableDisableItem(action: string): void;
+  setDebug(enabled: boolean): void;
   selectModule(index: number, listType: 'enabled' | 'disabled'): void;
   toggleModule(action: 'enable' | 'disable'): void;
   selectScript(index: number, listType: 'enabled' | 'disabled'): void;
@@ -195,9 +194,7 @@ export class GUIControl {
   }
 
   public typeLabel(type: ModuleType): string {
-    if (type === 'protected') return '[Protected]';
-    if (type === 'exposed') return '[Exposed]';
-    return '[Module]';
+    return `[${type[0].toUpperCase()}${type.slice(1)}]`;
   }
 
   private async modulesStore(store: IDBPObjectStore<unknown, string[], 'settings', 'readwrite'>, modNames: Set<string>): Promise<void> {
@@ -305,7 +302,7 @@ export class GUIControl {
       result.push(`${this.typeLabel(GUIControl.moduleType(info))} ${name} [${info.source || info.state}]`);
     });
     this.addon()?.jsFiles.forEach(entry => result.push(`[Script] ${entry.filePath} [${entry.modName}]`));
-    return result.length > 0 ? result.join('\n') : '';
+    return result.join('\n');
   }
 
   private diagnostics(): string {
@@ -333,9 +330,7 @@ export class GUIControl {
     const entries = Object.entries(panels);
     const typeLabel = this.typeLabel.bind(this);
     const cascadeModules = this.cascadeModules.bind(this);
-    const saveModules = this.saveModules.bind(this);
-    const saveScripts = this.saveScripts.bind(this);
-    const diagnostics = () => this.diagnostics();
+    const diagnostics = this.diagnostics.bind(this);
     Ref.registryComponentModGuiConfig(ngModule => {
       const componentDef = {
         selector: 'maplebirch-control-component',
@@ -348,20 +343,28 @@ export class GUIControl {
           controller: [
             '$scope',
             function (this: GuiController, $scope: GuiScope) {
-              $scope.t = this.translation = (text: string[]) => text[Languages.indexOf(translator.language as 'EN' | 'CN')];
-              const callOnChange = async (...args: ChangeArgs): Promise<boolean> => {
+              $scope.t = this.translation = (text: string[]) => text[Languages.indexOf(translator.language)];
+              const callOnChange = async (...args: ChangeArgs) => {
                 try {
                   await $scope.$ctrl.data.onChange(...args);
-                  return true;
                 } catch (e) {
                   modloader.diagnostics.write(`Error in onChange: ${args[0]}`, 'ERROR', 'gui', e);
-                  return false;
                 }
               };
 
-              $scope.ClearIndexedDB = () => idb.deleteDatabase();
+              $scope.clearDatabase = async () => {
+                if (!window.confirm($scope.t(Config.ClearWarning))) return;
+                $scope.feedback = (await idb.deleteDatabase()) ? Config.Cleared : Config.ClearFailed;
+                $scope.$applyAsync();
+              };
               $scope.copyDiagnostics = async () => {
-                await navigator.clipboard?.writeText(diagnostics()).catch(() => undefined);
+                try {
+                  await navigator.clipboard.writeText(diagnostics());
+                  $scope.feedback = Config.Copied;
+                } catch {
+                  $scope.feedback = Config.CopyFailed;
+                }
+                $scope.$applyAsync();
               };
               for (const [name, panel] of entries) {
                 const controller = panel.create(() => $scope.$applyAsync());
@@ -383,29 +386,15 @@ export class GUIControl {
                 $scope.selectedDisabledScript = -1;
               };
 
-              $scope.typeLabel = (type: ModuleType) => typeLabel(type);
+              $scope.typeLabel = typeLabel;
 
-              $scope.changeLanguage = () => {
-                callOnChange('Language', {
-                  Language: $scope.$ctrl.data.Language,
-                  $ctrl: $scope.$ctrl.data
-                });
+              $scope.changeLanguage = async () => {
+                await callOnChange('Language', { Language: $scope.$ctrl.data.Language });
+                $scope.feedback = undefined;
+                $scope.$applyAsync();
               };
 
-              $scope.DEBUGMODE = (type: string) => translator.t(type === 'enable' ? 'enable' : 'disable', true).convert('title') + $scope.t($scope.$ctrl.data.text.DEBUGMODE);
-
-              $scope.DEBUGSTATUS = () =>
-                $scope.t($scope.$ctrl.data.text.DEBUGSTATUS) +
-                (modloader.diagnostics.LevelName === 'DEBUG' ? $scope.t($scope.$ctrl.data.text.EnabledSTATUS) : $scope.t($scope.$ctrl.data.text.DisabledSTATUS));
-
-              $scope.EnableDisableItem = (action: string) => {
-                const enable = action === 'enable';
-                callOnChange('DEBUG', {
-                  enabled: enable,
-                  level: enable ? 'DEBUG' : 'INFO',
-                  $ctrl: $scope.$ctrl.data
-                });
-              };
+              $scope.setDebug = enabled => void callOnChange('DEBUG', { enabled, level: enabled ? 'DEBUG' : 'INFO' });
 
               $scope.selectModule = (index: number, listType: 'enabled' | 'disabled') => {
                 if (listType === 'enabled') {
@@ -430,7 +419,7 @@ export class GUIControl {
                   dst.push(...src.splice(index, 1));
                 }
 
-                callOnChange('toggleModule', { enabled, disabled, $ctrl: $scope.$ctrl.data });
+                void callOnChange('toggleModule', { enabled, disabled });
 
                 $scope.selectedEnabledModule = -1;
                 $scope.selectedDisabledModule = -1;
@@ -449,22 +438,15 @@ export class GUIControl {
 
               $scope.toggleScript = (action: 'enable' | 'disable') => {
                 const isEnable = action === 'enable';
-                const src = isEnable ? $scope.$ctrl.data.disabledScripts : $scope.$ctrl.data.enabledScripts;
-                const idx = isEnable ? $scope.selectedDisabledScript : $scope.selectedEnabledScript;
-                if (idx === -1 || !src[idx]) return;
-                const script = src[idx];
-                const srcArray = isEnable ? $scope.$ctrl.data.disabledScripts : $scope.$ctrl.data.enabledScripts;
-                const dstArray = isEnable ? $scope.$ctrl.data.enabledScripts : $scope.$ctrl.data.disabledScripts;
-                const srcIdx = srcArray.findIndex((s: string) => s === script);
-                if (srcIdx === -1) return;
-                srcArray.splice(srcIdx, 1);
-                if (!dstArray.includes(script)) dstArray.push(script);
-                callOnChange('toggleScript', {
-                  enabled: $scope.$ctrl.data.enabledScripts,
-                  disabled: $scope.$ctrl.data.disabledScripts,
-                  $ctrl: $scope.$ctrl.data
-                });
-
+                const { enabledScripts: enabled, disabledScripts: disabled } = $scope.$ctrl.data;
+                const src = isEnable ? disabled : enabled;
+                const dst = isEnable ? enabled : disabled;
+                const index = isEnable ? $scope.selectedDisabledScript : $scope.selectedEnabledScript;
+                const script = src[index];
+                if (!script) return;
+                src.splice(index, 1);
+                if (!dst.includes(script)) dst.push(script);
+                void callOnChange('toggleScript', { enabled, disabled });
                 $scope.selectedEnabledScript = -1;
                 $scope.selectedDisabledScript = -1;
               };
@@ -480,7 +462,7 @@ export class GUIControl {
     Ref.addComponentModGuiConfig<GuiData>({
       selector: 'maplebirch-control-component',
       data: {
-        onChange: async function (...[action, data]: ChangeArgs) {
+        onChange: async (...[action, data]: ChangeArgs) => {
           switch (action) {
             case 'Language':
               await translator.setLanguage(data.Language);
@@ -491,10 +473,10 @@ export class GUIControl {
               await idb.with(['settings'], 'readwrite', async tx => await tx.objectStore('settings').put({ key: 'DEBUG', value: data.enabled }));
               break;
             case 'toggleModule':
-              await saveModules(data.enabled, data.disabled);
+              await this.saveModules(data.enabled, data.disabled);
               break;
             case 'toggleScript':
-              await saveScripts(data.enabled, data.disabled);
+              await this.saveScripts(data.enabled, data.disabled);
               break;
           }
         },

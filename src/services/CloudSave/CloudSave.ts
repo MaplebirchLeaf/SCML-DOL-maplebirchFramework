@@ -57,6 +57,7 @@ export class CloudSave {
   private config: CloudSaveConfig | null = null;
   private mountFrame: number | null = null;
   private busy = false;
+  private remoteIds?: Map<number, string>;
 
   public constructor(
     readonly sugarcube: SugarCube,
@@ -66,11 +67,10 @@ export class CloudSave {
   ) {}
 
   public configure(config: CloudSaveConfig): this {
-    this.config = {
-      endpoint: config.endpoint.trim().replace(/\/+$/, ''),
-      token: config.token.trim(),
-      remember: config.remember ?? false
-    };
+    const endpoint = config.endpoint.trim().replace(/\/+$/, '');
+    const token = config.token.trim();
+    if (this.config?.endpoint !== endpoint || this.config.token !== token) this.remoteIds = undefined;
+    this.config = { endpoint, token, remember: config.remember ?? false };
     return this;
   }
 
@@ -81,7 +81,7 @@ export class CloudSave {
   public async exportSlot(slot: CloudSaveSlot): Promise<CloudSaveRecord> {
     this.validateSlot(slot);
     const [item, details] = await Promise.all([this.saveDB.getItem(slot), this.saveDB.getSaveDetails()]);
-    if (!item?.data) throw new Error(`Local save slot ${slot} not found.`);
+    if (!item?.data) throw new Error(this.translate('cloud.save.error.local'));
     return {
       slot,
       details: details?.find(item => item.slot === slot)?.data ?? null,
@@ -125,7 +125,7 @@ export class CloudSave {
     this.validateSlot(slot);
     this.validateSlot(targetSlot);
     const response = await this.request<unknown>(`/saves/${slot}`, {}, true);
-    if (response === null) throw new Error(`Remote save slot ${slot} not found.`);
+    if (response === null) throw new Error(this.translate('cloud.save.error.remote'));
     if (!this.tools.isPlainObject(response)) this.invalidResponse();
     const item = response as Partial<CloudSaveRemoteItem>;
     if (item.slot !== slot || !this.tools.isFinite(item.updatedAt)) this.invalidResponse();
@@ -156,7 +156,7 @@ export class CloudSave {
 
   public exportCode(): string {
     const { Save } = this.sugarcube.require();
-    if (typeof Save.serialize !== 'function') throw new Error('SugarCube.Save.serialize is not available.');
+    if (typeof Save.serialize !== 'function') throw new Error(this.translate('cloud.save.error.code.tools'));
     const compression = this.compression?.();
     const compressed = compression?.isCompressionEnabled?.() === true;
     if (compressed) compression.disableCompression?.();
@@ -193,7 +193,7 @@ export class CloudSave {
 
   public importCode(code: string): boolean {
     const { Save } = this.sugarcube.require();
-    if (typeof Save.deserialize !== 'function') throw new Error('SugarCube.Save.deserialize is not available.');
+    if (typeof Save.deserialize !== 'function') throw new Error(this.translate('cloud.save.error.code.tools'));
     return Save.deserialize(code) !== null;
   }
 
@@ -235,110 +235,107 @@ export class CloudSave {
       this.mountFrame = null;
       const panel = this.panel;
       if (!panel) return;
-      const saved = this.loadPanelConfig();
-      const endpoint = this.config?.endpoint || saved.endpoint;
-      const token = this.config?.token || (saved.remember ? saved.token : '');
-      const remember = this.config?.remember ?? saved.remember;
+      this.remoteIds = undefined;
+      const { endpoint, token, remember } = this.config ?? this.loadPanelConfig();
 
       this.setField(panel, 'endpoint', endpoint);
       this.setField(panel, 'token', token);
 
-      const rememberBox = panel.querySelector<HTMLInputElement>('[data-cloud-save-field="remember"]');
-      if (rememberBox) rememberBox.checked = remember;
-      panel.querySelectorAll<HTMLInputElement>('[data-cloud-save-field]').forEach(input => (input.oninput = () => this.savePanelConfig(panel)));
+      panel.querySelector<HTMLInputElement>('[data-cloud-save-field="remember"]')!.checked = !!remember;
+      panel.querySelectorAll<HTMLInputElement>('.maplebirch-cloud-save-auth input').forEach(input => (input.oninput = () => this.savePanelConfig(panel)));
       void this.populateSlotOptions(panel);
 
       if (!endpoint || !token) return;
       this.configure({ endpoint, token, remember });
-      void this.refreshPanel(panel)
-        .then(() => this.complete(panel, 'cloud.save.action.connect'))
-        .catch(error => this.status(panel, Diagnostics.message(error)));
+      void this.panelAction('connectRemote');
     });
   }
 
-  public async panelAction(action: PanelAction, slot?: CloudSaveSlot): Promise<void> {
+  public async panelAction(action: PanelAction, target?: CloudSaveSlot): Promise<void> {
     const panel = this.panel;
     if (!panel || this.busy) return;
+    const select = panel.querySelector<HTMLSelectElement>('[data-cloud-save-field="slot"]')!;
+    const slot = target ?? Number(select.value);
+    const code = action === 'uploadCode' || action === 'importCode' ? this.field(panel, 'code').trim() : '';
     try {
-      this.configure(this.readPanel(panel));
-      this.savePanelConfig(panel);
-      const slotActions: PanelAction[] = ['uploadSlot', 'downloadSlot', 'deleteRemoteSlot', 'exportSlotCode'];
-      const targetSlot = slotActions.includes(action) ? (slot ?? this.panelSlot(panel)) : slot;
+      if ((action === 'uploadSlot' || action === 'exportSlotCode') && !select.value) throw new Error(this.translate('cloud.save.error.local'));
+      if (action === 'importCode' && !code) throw new Error(this.translate('cloud.save.error.code.invalid'));
+      if (!this.confirmAction(action, select, slot)) return;
 
-      this.busy = true;
-      panel.setAttribute('aria-busy', 'true');
-      panel.querySelectorAll<HTMLButtonElement>('button').forEach(button => (button.disabled = true));
+      panel.inert = this.busy = true;
       this.status(panel, 'cloud.save.status.working');
-      await this.runPanelAction(panel, action, targetSlot);
+      switch (action) {
+        case 'connectRemote':
+        case 'refreshRemoteList':
+        case 'uploadSlot':
+        case 'deleteRemoteSlot':
+          if (action === 'uploadSlot') await this.upload(slot);
+          if (action === 'deleteRemoteSlot') await this.deleteRemote(slot);
+          await this.refreshPanel(panel);
+          break;
+        case 'downloadSlot':
+          if (!(await this.download(slot))) throw new Error(this.translate('cloud.save.error.download'));
+          await this.populateSlotOptions(panel);
+          break;
+        case 'exportCurrentCode':
+          this.setField(panel, 'code', this.exportCode());
+          break;
+        case 'exportSlotCode':
+          this.setField(panel, 'code', await this.exportSlotCode(slot));
+          break;
+        case 'uploadCode':
+          await this.uploadCode(code || this.exportCode());
+          break;
+        case 'downloadCode':
+          this.setField(panel, 'code', await this.downloadCode());
+          break;
+        case 'importCode':
+          if (!this.importCode(code)) throw new Error(this.translate('cloud.save.error.code.invalid'));
+      }
+      this.status(panel, action === 'connectRemote' ? 'cloud.save.status.connected' : 'cloud.save.status.done', true);
     } catch (error) {
       this.status(panel, Diagnostics.message(error));
     } finally {
-      this.busy = false;
-      panel.setAttribute('aria-busy', 'false');
-      panel.querySelectorAll<HTMLButtonElement>('button').forEach(button => (button.disabled = false));
+      panel.inert = this.busy = false;
     }
   }
 
-  private async runPanelAction(panel: HTMLElement, action: PanelAction, slot?: CloudSaveSlot): Promise<void> {
+  private confirmAction(action: PanelAction, select: HTMLSelectElement, slot: number): boolean {
+    const db = this.database?.();
+    let key: string;
     switch (action) {
-      case 'connectRemote':
-        await this.connect();
-        return this.done(panel, 'cloud.save.action.connect');
-
-      case 'uploadSlot':
-        await this.upload(slot ?? this.panelSlot(panel));
-        return this.done(panel, 'cloud.save.action.upload');
-
-      case 'downloadSlot':
-        if (!(await this.download(slot ?? this.panelSlot(panel)))) throw new Error(this.translate('cloud.save.error.download'));
-        return this.done(panel, 'cloud.save.action.download');
-
-      case 'deleteRemoteSlot':
-        await this.deleteRemote(slot ?? this.panelSlot(panel));
-        return this.done(panel, 'cloud.save.action.delete');
-
-      case 'refreshRemoteList':
-        return this.done(panel, 'cloud.save.action.refresh');
-
-      case 'exportCurrentCode':
-        this.setField(panel, 'code', this.exportCode());
-        return this.complete(panel, 'cloud.save.action.code.current');
-
-      case 'exportSlotCode':
-        this.setField(panel, 'code', await this.exportSlotCode(slot ?? this.panelSlot(panel)));
-
-        return this.complete(panel, 'cloud.save.action.code.export');
-
-      case 'uploadCode':
-        await this.uploadCode(this.field(panel, 'code').trim() || this.exportCode());
-
-        return this.complete(panel, 'cloud.save.action.code.upload');
-
-      case 'downloadCode':
-        this.setField(panel, 'code', await this.downloadCode());
-
-        return this.complete(panel, 'cloud.save.action.code.download');
-
       case 'importCode':
-        if (!this.importCode(this.field(panel, 'code').trim())) throw new Error(this.translate('cloud.save.error.code.invalid'));
-        return this.complete(panel, 'cloud.save.action.code.load');
+        return db?.updateSettings?.('warnLoad') === false || window.confirm(this.translate('cloud.save.confirm.code.load'));
+      case 'uploadCode':
+        return db?.updateSettings?.('warnSave') === false || window.confirm(this.translate('cloud.save.confirm.code.upload'));
+      case 'deleteRemoteSlot':
+        if (db?.updateSettings?.('warnDelete') === false) return true;
+        key = 'delete';
+        break;
+      case 'downloadSlot':
+      case 'uploadSlot': {
+        const local = select.querySelector<HTMLOptionElement>(`option[value="${slot}"]`);
+        if (action === 'downloadSlot' && !local && !select.disabled) return true;
+        if (action === 'uploadSlot' && this.remoteIds && !this.remoteIds.has(slot)) return true;
+        const id = local?.dataset.saveId;
+        if (id && id === this.remoteIds?.get(slot) && db?.updateSettings?.('warnSave') === false) return true;
+        key = action === 'uploadSlot' ? 'upload' : 'download';
+        break;
+      }
+      default:
+        return true;
     }
-  }
-
-  private async done(panel: HTMLElement, action: string): Promise<void> {
-    await this.refreshPanel(panel);
-    void this.populateSlotOptions(panel);
-    this.complete(panel, action);
-  }
-
-  private complete(panel: HTMLElement, action: string): void {
-    this.status(panel, this.translate('cloud.save.status.done').replace('{action}', this.translate(action)), true);
+    const label = slot === 0 ? this.translate('cloud.save.slot.autosave') : this.translate('cloud.save.slot.number').replace('{n}', String(slot));
+    return window.confirm(this.translate('cloud.save.confirm.' + key).replace('{slot}', label));
   }
 
   private async refreshPanel(panel: HTMLElement): Promise<void> {
     const list = panel.querySelector<HTMLElement>('[data-cloud-save-list]');
     if (!list) return;
+    this.remoteIds = undefined;
     const items = await this.listRemote();
+    if (panel !== this.panel) return;
+    this.remoteIds = new Map(items.map(item => [item.slot, String((item.details ?? item.payload?.details)?.metadata?.saveId ?? '')]));
     if (!items.length) {
       list.textContent = this.translate('cloud.save.none');
       return;
@@ -366,7 +363,7 @@ export class CloudSave {
     const saveId = typeof metadata?.saveId === 'string' || typeof metadata?.saveId === 'number' ? String(metadata.saveId) : '';
     name.textContent = saveName || saveId;
     name.title = name.textContent;
-    const details = this.remoteDetails(item, true);
+    const details = this.remoteDetails(item);
     const download = document.createElement('button');
     download.type = 'button';
     download.className = 'saveMenuButton';
@@ -376,104 +373,34 @@ export class CloudSave {
     remove.type = 'button';
     remove.className = 'deleteButton right saveMenuButton';
     remove.textContent = this.translate('cloud.save.action.delete');
-    remove.addEventListener('click', () => this.confirmRemoteDelete(item, remove));
+    remove.addEventListener('click', () => void this.panelAction('deleteRemoteSlot', item.slot));
     row.append(slot, download, name, details, remove);
     return row;
   }
 
-  private remoteDetails(item: CloudSaveRemoteItem, compact = false): HTMLElement {
+  private remoteDetails(item: CloudSaveRemoteItem): HTMLElement {
     const details = item.details ?? item.payload?.details;
-    const name = typeof details?.metadata?.saveName === 'string' ? details.metadata.saveName.trim() : '';
-    const description = typeof details?.title === 'string' ? details.title.trim() : '';
     const summary = document.createElement('div');
     summary.className = 'maplebirch-cloud-save-details';
-    if (!compact && name) {
-      const title = document.createElement('strong');
-      title.className = 'gold';
-      title.textContent = name;
-      summary.append(title);
-    }
-    if (compact || !name || description !== name) {
-      const text = document.createElement('span');
-      text.textContent = description || this.translate('cloud.save.description.none');
-      text.title = text.textContent;
-      summary.append(text);
-    }
+    const text = document.createElement('span');
+    text.textContent = (typeof details?.title === 'string' && details.title.trim()) || this.translate('cloud.save.description.none');
+    text.title = text.textContent;
     const savedAt = typeof details?.date === 'number' && Number.isFinite(details.date) ? details.date : undefined;
-    const uploadedAt = new Date(item.updatedAt).toLocaleString();
-    if (compact) {
-      const date = document.createElement('small');
-      date.className = 'teal';
-      date.textContent = new Date(savedAt ?? item.updatedAt).toLocaleString();
-      date.title =
-        savedAt === undefined
-          ? `${this.translate('cloud.save.date.uploaded')} ${uploadedAt}`
-          : `${this.translate('cloud.save.date.saved')} ${date.textContent}\n${this.translate('cloud.save.date.uploaded')} ${uploadedAt}`;
-      summary.append(date);
-      return summary;
-    }
-    if (savedAt !== undefined) {
-      const saved = document.createElement('small');
-      saved.className = 'teal';
-      saved.textContent = `${this.translate('cloud.save.date.saved')} ${new Date(savedAt).toLocaleString()}`;
-      summary.append(saved);
-    }
-    const uploaded = document.createElement('small');
-    uploaded.className = 'teal';
-    uploaded.textContent = `${this.translate('cloud.save.date.uploaded')} ${uploadedAt}`;
-    summary.append(uploaded);
+    const date = document.createElement('small');
+    date.className = 'teal';
+    date.textContent = new Date(savedAt ?? item.updatedAt).toLocaleString();
+    const uploaded = `${this.translate('cloud.save.date.uploaded')} ${new Date(item.updatedAt).toLocaleString()}`;
+    date.title = savedAt === undefined ? uploaded : `${this.translate('cloud.save.date.saved')} ${date.textContent}\n${uploaded}`;
+    summary.append(text, date);
     return summary;
   }
 
-  private confirmRemoteDelete(item: CloudSaveRemoteItem, trigger: HTMLButtonElement): void {
-    const list = this.panel?.querySelector<HTMLElement>('[data-cloud-save-list]');
-    if (!list || this.busy) return;
-    const rows = Array.from(list.childNodes);
-    const warning = document.createElement('div');
-    warning.className = 'saveBorder maplebirch-cloud-save-confirm';
-    const title = document.createElement('h3');
-    title.className = 'red';
-    title.textContent = this.translate('cloud.save.confirm.delete').replace('{slot}', item.slot === 0 ? this.translate('cloud.save.slot.autosave') : String(item.slot));
-    const details = this.remoteDetails(item);
-    const remove = document.createElement('button');
-    remove.type = 'button';
-    remove.className = 'deleteButton saveMenuButton';
-    remove.textContent = this.translate('cloud.save.action.delete');
-    remove.addEventListener('click', () => void this.panelAction('deleteRemoteSlot', item.slot));
-    const cancel = document.createElement('button');
-    cancel.type = 'button';
-    cancel.className = 'saveMenuButton';
-    cancel.textContent = this.translate('cloud.save.action.cancel');
-    cancel.addEventListener('click', () => {
-      list.replaceChildren(...rows);
-      trigger.focus();
-    });
-    const actions = document.createElement('div');
-    actions.className = 'maplebirch-cloud-save-actions';
-    actions.append(remove, cancel);
-    warning.append(title, details, actions);
-    list.replaceChildren(warning);
-    cancel.focus();
-  }
-
-  private readPanel(panel: HTMLElement): CloudSaveConfig {
-    return {
-      endpoint: this.field(panel, 'endpoint').trim(),
-      token: this.field(panel, 'token').trim(),
-      remember: panel.querySelector<HTMLInputElement>('[data-cloud-save-field="remember"]')?.checked ?? false
-    };
-  }
-
-  private loadPanelConfig(): {
-    endpoint: string;
-    token: string;
-    remember: boolean;
-  } {
+  private loadPanelConfig(): CloudSaveConfig {
     try {
       const data = JSON.parse(localStorage.getItem(CloudSave.PANEL_STORAGE_KEY) ?? '{}');
       return {
         endpoint: typeof data.endpoint === 'string' ? data.endpoint : '',
-        token: typeof data.token === 'string' ? data.token : '',
+        token: data.remember === true && typeof data.token === 'string' ? data.token : '',
         remember: data.remember === true
       };
     } catch (error) {
@@ -482,21 +409,16 @@ export class CloudSave {
     }
   }
 
-  private savePanelConfig(panel = this.panel): void {
+  private savePanelConfig(panel: HTMLElement): void {
+    const remember = panel.querySelector<HTMLInputElement>('[data-cloud-save-field="remember"]')!.checked;
+    this.configure({ endpoint: this.field(panel, 'endpoint'), token: this.field(panel, 'token'), remember });
+    if (!this.remoteIds) {
+      panel.querySelector('[data-cloud-save-list]')!.replaceChildren();
+      panel.querySelector('[data-cloud-save-status]')!.classList.remove('visible');
+    }
+    const { endpoint, token } = this.current;
     try {
-      const config = panel ? this.readPanel(panel) : this.config;
-      if (!config) return;
-      this.configure(config);
-      const { endpoint, token, remember = false } = this.current;
-
-      localStorage.setItem(
-        CloudSave.PANEL_STORAGE_KEY,
-        JSON.stringify({
-          endpoint,
-          token: remember ? token : '',
-          remember
-        })
-      );
+      localStorage.setItem(CloudSave.PANEL_STORAGE_KEY, JSON.stringify({ endpoint, token: remember ? token : '', remember }));
     } catch (error) {
       this.diagnostics.write(`云存档面板设置保存失败: ${Diagnostics.message(error)}`, 'WARN', 'cloudSave');
     }
@@ -506,7 +428,12 @@ export class CloudSave {
     const headers = new Headers(init.headers);
     headers.set('Authorization', `Bearer ${this.token}`);
     if (init.body != null) headers.set('Content-Type', 'application/json');
-    const endpoint = new URL(`${this.endpoint}/`);
+    let endpoint: URL;
+    try {
+      endpoint = new URL(`${this.current.endpoint}/`);
+    } catch {
+      throw new Error(this.translate('cloud.save.error.endpoint'));
+    }
     if (endpoint.protocol !== 'https:' || endpoint.username || endpoint.password || endpoint.search || endpoint.hash) {
       throw new Error(this.translate('cloud.save.error.endpoint'));
     }
@@ -520,15 +447,16 @@ export class CloudSave {
       });
       if (allowNotFound && response.status === 404) return null;
       if (!response.ok) {
-        const message = (await response.text()).slice(0, 200);
-        if (response.status === 401) throw new Error(this.translate('cloud.save.error.auth'));
-        throw new Error(`Cloud save request failed: ${response.status}${message ? ` ${message}` : ''}`);
+        if (response.status === 401 || response.status === 403) throw new Error(this.translate('cloud.save.error.auth'));
+        throw new Error(this.translate('cloud.save.error.request').replace('{status}', String(response.status)));
       }
       if (response.status === 204) return null;
       const text = await response.text();
       return text ? (JSON.parse(text) as T) : null;
     } catch (error) {
       if (controller.signal.aborted) throw new Error(this.translate('cloud.save.error.timeout'));
+      if (error instanceof TypeError) throw new Error(this.translate('cloud.save.error.network'));
+      if (error instanceof SyntaxError) this.invalidResponse();
       throw error;
     } finally {
       clearTimeout(timeout);
@@ -543,7 +471,7 @@ export class CloudSave {
     }
     const history = state.history;
     if (!Array.isArray(history) || !history.length || history.some(moment => !this.tools.isPlainObject(moment) || typeof moment.title !== 'string' || !this.tools.isPlainObject(moment.variables))) {
-      throw new Error('Cloud save data does not contain a valid SugarCube history.');
+      this.invalidResponse();
     }
     return { ...state, history };
   }
@@ -592,104 +520,31 @@ export class CloudSave {
     if (field) field.value = value;
   }
 
-  private panelSlot(panel: HTMLElement): CloudSaveSlot {
-    const slot = Number(this.field(panel, 'slot'));
-    if (!Number.isInteger(slot) || slot < 0 || slot > 200) throw new Error(this.translate('cloud.save.error.slot.range'));
-    return slot;
-  }
-
   public async populateSlotOptions(panel = this.panel): Promise<void> {
     if (!panel) return;
-    const select = panel.querySelector<HTMLSelectElement>('select[data-cloud-save-field="slot"]');
-    if (!select) return;
-
+    const select = panel.querySelector<HTMLSelectElement>('[data-cloud-save-field="slot"]')!;
     try {
-      const detailsList = await this.saveDB.getSaveDetails();
-      if (!Array.isArray(detailsList)) return;
-
-      const selected = select.querySelector('optgroup') ? select.value : '';
-      const existingSlots = new Map<number, SaveDetails>();
-      let latestSlot: number | null = null;
-      let latestDate = 0;
-
-      for (const item of detailsList) {
-        if (typeof item.slot === 'number' && item.data) {
-          existingSlots.set(item.slot, item.data);
-          if (item.slot > 0 && item.data.date && item.data.date > latestDate) {
-            latestDate = item.data.date;
-            latestSlot = item.slot;
-          }
-        }
+      const slots = ((await this.saveDB.getSaveDetails()) ?? []).filter((item): item is { slot: number; data: SaveDetails } => !!item.data);
+      slots.sort((a, b) => a.slot - b.slot);
+      let latest = slots[0];
+      for (const item of slots) {
+        if (item.slot > 0 && (!latest.slot || (item.data.date ?? 0) > (latest.data.date ?? 0))) latest = item;
       }
-
-      const formatDate = (ts?: number) => {
-        if (!ts) return '';
-        const d = new Date(ts);
-        const MM = String(d.getMonth() + 1).padStart(2, '0');
-        const DD = String(d.getDate()).padStart(2, '0');
-        const hh = String(d.getHours()).padStart(2, '0');
-        const mm = String(d.getMinutes()).padStart(2, '0');
-        return `${MM}/${DD} ${hh}:${mm}`;
-      };
-
-      select.innerHTML = '';
-
-      const groupExisting = document.createElement('optgroup');
-      groupExisting.label = this.translate('cloud.save.slot.existing');
-
-      if (existingSlots.has(0)) {
-        const autoData = existingSlots.get(0)!;
-        const opt = document.createElement('option');
-        opt.value = '0';
-        const tm = formatDate(autoData.date);
-        opt.textContent = `0 - ${this.translate('cloud.save.slot.autosave')}${tm ? ` (${tm})` : ''}`;
-        groupExisting.appendChild(opt);
-      }
-
-      const sortedExisting = Array.from(existingSlots.keys())
-        .filter(s => s > 0)
-        .sort((a, b) => a - b);
-
-      for (const slot of sortedExisting) {
-        const d = existingSlots.get(slot)!;
-        const opt = document.createElement('option');
-        opt.value = String(slot);
-        let name = d.metadata?.saveName || d.title || '';
-        if (name.length > 18) name = name.slice(0, 16) + '…';
-        const tm = formatDate(d.date);
-        const isLatest = slot === latestSlot;
-        opt.textContent = `${slot}: ${name ? `${name} ` : ''}${tm ? `(${tm})` : ''}${isLatest ? ` [${this.translate('cloud.save.slot.latest')}]` : ''}`;
-        groupExisting.appendChild(opt);
-      }
-
-      if (groupExisting.children.length > 0) {
-        select.appendChild(groupExisting);
-      }
-
-      const groupAll = document.createElement('optgroup');
-      groupAll.label = this.translate('cloud.save.slot.available');
-
-      if (!existingSlots.has(0)) {
-        const opt0 = document.createElement('option');
-        opt0.value = '0';
-        opt0.textContent = `0 - ${this.translate('cloud.save.slot.autosave')} (${this.translate('cloud.save.slot.empty')})`;
-        groupAll.appendChild(opt0);
-      }
-
-      for (let i = 1; i <= 200; i++) {
-        if (!existingSlots.has(i)) {
-          const opt = document.createElement('option');
-          opt.value = String(i);
-          opt.textContent = String(i);
-          groupAll.appendChild(opt);
-        }
-      }
-      select.appendChild(groupAll);
-
-      const targetValue = latestSlot != null ? String(latestSlot) : existingSlots.has(0) ? '0' : sortedExisting[0] != null ? String(sortedExisting[0]) : '1';
-      select.value = selected || targetValue;
+      const selected = select.value;
+      const options = slots.map(({ slot, data }) => {
+        const name = slot === 0 ? this.translate('cloud.save.slot.autosave') : data.metadata?.saveName || data.title || '';
+        const date = data.date ? new Date(data.date).toLocaleString() : '';
+        const marker = slot === latest?.slot ? ` [${this.translate('cloud.save.slot.latest')}]` : '';
+        const option = new Option(`${slot}: ${name} ${date}${marker}`, String(slot));
+        if (data.metadata?.saveId != null) option.dataset.saveId = String(data.metadata.saveId);
+        return option;
+      });
+      select.disabled = false;
+      select.replaceChildren(...(options.length ? options : [new Option(this.translate('cloud.save.slot.empty'), '')]));
+      if (options.length) select.value = options.some(option => option.value === selected) ? selected : String(latest?.slot ?? 0);
+      panel.querySelectorAll<HTMLButtonElement>('.maplebirch-cloud-save-transfer button').forEach(button => (button.disabled = !options.length));
     } catch (error) {
-      this.diagnostics.write(`读取本地存档槽位失败: ${Diagnostics.message(error)}`, 'ERROR', 'cloudSave', error);
+      this.status(panel, Diagnostics.message(error));
     }
   }
 
@@ -698,13 +553,13 @@ export class CloudSave {
     if (!status) return;
     status.textContent = message.startsWith('cloud.') ? this.translate(message) : message;
     status.classList.toggle('success', success);
-    status.classList.toggle('error', !success);
+    status.classList.toggle('error', !success && message !== 'cloud.save.status.working');
     status.classList.add('visible');
   }
 
   private get saveDB(): SaveDatabase {
     const db = this.database?.();
-    if (!db || typeof db.getItem !== 'function' || typeof db.getSaveDetails !== 'function' || typeof db.setItem !== 'function') throw new Error('Save database is not available.');
+    if (!db || typeof db.getItem !== 'function' || typeof db.getSaveDetails !== 'function' || typeof db.setItem !== 'function') throw new Error(this.translate('cloud.save.error.database'));
     return db;
   }
 
@@ -713,17 +568,12 @@ export class CloudSave {
   }
 
   private get current(): CloudSaveConfig {
-    if (!this.config) throw new Error('Cloud save is not configured.');
+    if (!this.config) throw new Error(this.translate('cloud.save.error.endpoint'));
     return this.config;
   }
 
-  private get endpoint(): string {
-    if (!this.current.endpoint) throw new Error('Cloud save endpoint is not configured.');
-    return this.current.endpoint;
-  }
-
   private get token(): string {
-    if (!this.current.token) throw new Error('Cloud save token is not configured.');
+    if (!this.current.token) throw new Error(this.translate('cloud.save.error.token'));
     return this.current.token;
   }
 }

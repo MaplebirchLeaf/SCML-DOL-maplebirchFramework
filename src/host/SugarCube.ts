@@ -18,6 +18,7 @@ export interface SaveState {
 }
 
 export interface SaveDatabase {
+  updateSettings?(key: 'warnSave' | 'warnLoad' | 'warnDelete'): boolean;
   getItem(slot: number): Promise<{ data?: SaveState } | null | undefined>;
   getSaveDetails(): Promise<Array<{ slot: number; data?: SaveDetails }> | null | undefined>;
   setItem(slot: number, save: SaveState, details?: SaveDetails): Promise<boolean | void>;

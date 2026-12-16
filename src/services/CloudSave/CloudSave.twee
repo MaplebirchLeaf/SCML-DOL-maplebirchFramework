@@ -3,7 +3,7 @@
 <div id="maplebirch-cloud-save" class="maplebirch-cloud-save">
   <div class="settingsToggleItemWide maplebirch-cloud-save-auth">
     <div class="maplebirch-cloud-save-note">
-      <<lanSwitch 'Connect to your own Cloudflare Worker and R2. The access token protects the Worker.' '连接你自己的 Cloudflare Worker 与 R2，访问令牌用于保护 Worker。'>>
+      <<lanSwitch 'Enter the Cloudflare Worker URL and access token. Saves are stored in the R2 bucket.' '填写 Cloudflare Worker 地址和访问令牌。存档保存在 R2 存储桶中。'>>
     </div>
 
     <label>
@@ -13,29 +13,23 @@
 
     <label>
       <span class="gold"><<lanSwitch 'Access Token' '访问令牌'>></span>
-      <div style="display: flex; align-items: center; gap: 8px; width: 100%;">
-        <input type="password" data-cloud-save-field="token" autocomplete="off" placeholder="MAPLEBIRCH_TOKEN" style="flex: 1; min-width: 0;">
-        <label style="display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; cursor: pointer; font-size: 0.85em; width: auto; margin: 0; user-select: none;">
-          <input type="checkbox" data-cloud-save-field="remember" style="width: auto; margin: 0; cursor: pointer;">
-          <span><<lanSwitch 'Remember' '记住令牌'>></span>
-        </label>
-      </div>
+      <input type="password" data-cloud-save-field="token" autocomplete="off" placeholder="MAPLEBIRCH_TOKEN">
+    </label>
+    <label>
+      <input type="checkbox" data-cloud-save-field="remember">
+      <<lanSwitch 'Remember token on this device' '在此设备上记住令牌'>>
     </label>
 
     <div class="maplebirch-cloud-save-actions">
-      <<lanButton 'cloud.save.action.connect' 'title' 'class:saveMenuButton maplebirch-cloud-save-connect'>>
-        <<run maplebirch.services.cloudSave.panelAction('connectRemote')>>
-      <</lanButton>>
-
-      <<lanButton 'cloud.save.action.refresh' 'title' 'class:saveMenuButton'>><<run maplebirch.services.cloudSave.panelAction('refreshRemoteList')>><</lanButton>>
+      <<lanButton 'cloud.save.action.connect' 'title' 'class:saveMenuButton'>><<run maplebirch.services.cloudSave.panelAction('connectRemote')>><</lanButton>>
     </div>
   </div>
 
   <div class="settingsToggleItemWide maplebirch-cloud-save-transfer">
     <label>
-      <span class="gold"><<lanSwitch 'Slot' '槽位'>></span>
-      <select data-cloud-save-field="slot">
-        <option value="1" selected><<lanSwitch 'Loading...' '读取中…'>></option>
+      <span class="gold"><<lanSwitch 'Local slot' '本地槽位'>></span>
+      <select data-cloud-save-field="slot" disabled>
+        <option value="" selected><<lanSwitch 'Loading…' '读取中…'>></option>
       </select>
     </label>
 
@@ -49,8 +43,11 @@
   </div>
 
   <div class="settingsToggleItemWide maplebirch-cloud-save-code">
+    <label for="maplebirch-save-code" class="gold"><<lanSwitch 'Save code' '存档码'>></label>
     <textarea
+      id="maplebirch-save-code"
       data-cloud-save-field="code"
+      @placeholder="maplebirch.t('cloud.save.code.hint')"
       rows="4"
       autocomplete="off"
     ></textarea>
@@ -74,12 +71,8 @@
     </div>
   </div>
 
-  <div class="settingsToggleItemWide">
-    <div class="maplebirch-cloud-save-status" data-cloud-save-status role="status" aria-live="polite"></div>
-    <div class="maplebirch-cloud-save-list" data-cloud-save-list aria-live="polite">
-      <<= maplebirch.t('cloud.save.none')>>
-    </div>
-  </div>
+  <div class="maplebirch-cloud-save-status" data-cloud-save-status role="status"></div>
+  <div class="maplebirch-cloud-save-list" data-cloud-save-list aria-live="polite"></div>
 </div>
 
 <<run maplebirch.services.cloudSave.mountPanel()>>

@@ -13,9 +13,9 @@ class Menus {
       'zh-CN': chinese ? '中(年/月/日)' : 'CN(yyyy/mm/dd)'
     };
     const menus = [
-      ['titleOptions', 'mods settings', 'Options'],
-      ['titleCheats', 'mods cheats', 'Cheats'],
-      ['titleStats', 'mods statistics', 'Statistics']
+      ['titleOptions', 'mod settings', 'Options'],
+      ['titleCheats', 'mod cheats', 'Cheats'],
+      ['titleStats', 'mod statistics', 'Statistics']
     ];
     if (this.core.tool.zone.data.CloudSave) menus.push(['titleSaves', 'cloud save', 'CloudSave']);
     for (const [title, label, zone] of menus) {
@@ -41,7 +41,6 @@ class Menus {
       'change',
       [
         'select[name="lanListbox-optionsmaplebirchnpcsidebarnnpc"]',
-        'select[name="lanListbox-optionsmaplebirchnpcsidebarfacestyle"]',
         'select[name="lanListbox-optionsmaplebirchcharactercharartselect"]',
         'select[name="lanListbox-optionsmaplebirchcharactercloseupselect"]'
       ].join(', '),
@@ -59,7 +58,13 @@ class Menus {
       }
       this.sidebar();
     });
-    $(document).on('change', 'select[name="lanListbox-optionsmaplebirchnpcsidebarfacevariant"]', () => this.sidebar());
+    $(document).on('change', 'select[name="lanListbox-optionsmaplebirchnpcsidebarfacestyle"]', () => {
+      dol.variables.options.maplebirch.npcsidebar.facevariant = 'default';
+      this.refresh();
+      this.sidebar();
+    });
+    $(document).on('change', 'select[name="lanListbox-optionsmaplebirchnpcsidebarfacevariant"], #checkbox-optionsmaplebirchnpcsidebarfreckles', () => this.sidebar());
+    $(document).on('click', '#cycle-optionsmaplebirchnpcsidebarears', () => this.sidebar());
     $(document).on('change', 'input[name*="optionsmaplebirchcharacterpet"]', () => this.pet());
     $(document).on('change', 'input[name*="optionsmaplebirchnpcsidebarpet"]', () => this.sidebar());
     $(document).on('change', 'input[name*="optionsmaplebirchpetlocked"]', () => {

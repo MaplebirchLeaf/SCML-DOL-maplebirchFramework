@@ -141,7 +141,7 @@ maplebirch.once(':storyready', () => {
 ```
 
 > [!IMPORTANT]
-> Waiting for `:storyready` allows the wardrobe file to load first; `wear()` checks template existence immediately and skips missing keys. In addition, wear locations come from **LibraryClerk's framework schedule**, not the player's `V.location`. Enable NPC sidebar display and “PC Model Mode” in framework settings, and generate LibraryClerk in the actual scene to see the clothes (see [Sidebar](sidebar.md#choose-a-portrait-or-model)).
+> Waiting for `:storyready` allows the wardrobe file to load first; `wear()` checks template existence immediately and skips missing keys. In addition, wear locations come from **LibraryClerk's framework schedule**, not the player's `V.location`. Select “Show NPC Portraits” and “Use Player Model” in framework settings, and generate LibraryClerk in the actual scene to see the clothes (see [Sidebar](sidebar.md#choose-a-portrait-or-model)).
 
 ## Rule Selection and Current Clothing
 

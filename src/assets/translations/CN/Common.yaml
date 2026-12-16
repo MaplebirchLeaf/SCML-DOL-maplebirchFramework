@@ -1,5 +1,6 @@
 'English': 英语
 'Chinese': 中文
+'mod': 模组
 'mods': 模组
 'maplebirch': 秋枫白桦
 'introduction': 简介
@@ -33,6 +34,6 @@
 'status': 状态
 'choose': 选择
 
-'reset defaults': 重置默认设置
+'reset defaults': 恢复默认设置
 'save current settings': 保存当前设置
-'restore saved settings': 恢复已保存设置
+'restore saved settings': 载入已存设置

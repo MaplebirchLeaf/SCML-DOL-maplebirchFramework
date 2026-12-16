@@ -3,7 +3,7 @@
 <div class='settingsGrid'>
   <div id='ConsoleCheat' class='settingsToggleItemWide'>
     <details class='JSCheatConsole'>
-      <summary class='JSCheatConsole'><span class='light-blue'>JavaScript <<lanSwitch 'Code Cheater' '作弊器'>></span></summary>
+      <summary class='JSCheatConsole'><span class='light-blue'>JavaScript <<lanSwitch 'Console' '控制台'>></span></summary>
       <div class='searchButtons'>
         <div class='input-row'>
           <<textbox '_maplebirch_js_cheat_console' ''>>
@@ -14,7 +14,7 @@
     </details>
     <details class='TwineCheatConsole'>
       <summary class='TwineCheatConsole'>
-        <span class='brightpurple'>Twine <<lanSwitch 'Code Cheater' '作弊器'>></span>
+        <span class='brightpurple'>Twine <<lanSwitch 'Console' '控制台'>></span>
       </summary>
       <div class='searchButtons'>
         <div class='input-row'>
@@ -32,7 +32,7 @@
 </div>
 <div class='settingsGrid'>
   <<set $_mod_transformations to Object.keys(V.maplebirch?.transformation || {})>>
-  <div class='settingsHeader options'><<lanSwitch 'Mods Transformation' '模组转化'>></div>
+  <div class='settingsHeader options'><<lanSwitch 'Mod Transformations' '模组转化'>></div>
   <<if $_mod_transformations.length>>
     <div class='settingsToggleItem'>
       <span class='gold'><<lanSwitch 'Transformation Type' '转化种类'>></span><br>

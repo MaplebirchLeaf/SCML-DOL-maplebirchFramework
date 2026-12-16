@@ -96,20 +96,20 @@ Use **`maplebirchAddon`** to load JavaScript files that depend on the framework:
 
 ### Mod Encryption
 
-Authors can package a mod as a `.modpack` with [DoL Mod Protection Tools](https://github.com/MaplebirchLeaf/Dol-Mod-Protection-Tools). If a mod asks for a credential, paste the one issued by its author. You can retry after a typo. Closing the prompt disables that mod.
+Authors can package a mod as a `.modpack` with [DoL Mod Protection Tools](https://github.com/MaplebirchLeaf/Dol-Mod-Protection-Tools). If a mod asks for a credential, paste the one issued by its author. You can retry after a typo. Closing the prompt skips the mod for this launch. You can unlock it next time.
 
 The default build includes `CredentialVault`. Keep this service in custom builds even for encrypted packages that skip the prompt. See [Packaging, renewal and access](docs/EN/services.md#configure-access-to-encrypted-content).
 
 ### Cloud Save
 
-Cloud Save syncs DoL's local IndexedDB slots and save export codes to a **player-owned** Cloudflare Worker + R2 deployment. The in-game settings gain a **Cloud Save** tab; enter the Worker URL and matching `MAPLEBIRCH_TOKEN` to upload, download, or delete remote slots.
+Cloud Save syncs DoL's local IndexedDB slots and save export codes to a **player-owned** Cloudflare Worker + R2 deployment. Open **Saves** → **Cloud Save** and enter the Worker URL and matching `MAPLEBIRCH_TOKEN` to upload, restore or delete cloud saves.
 
 > [!WARNING]
-> The framework does not provide a public save server. Uploaded records are plain JSON: use HTTPS, a strong random token, and a private R2 bucket. The token is not persisted by default, but the in-game “Remember access token on this device” option stores it in browser local storage. See [Cloud Save](docs/EN/services.md#deploy-and-try-cloud-saves).
+> The framework does not provide a public save server. Uploaded records are plain JSON: use HTTPS, a strong random token, and a private R2 bucket. The token is not persisted by default, but the in-game “Remember token on this device” option stores it in browser local storage. See [Cloud Save](docs/EN/services.md#deploy-and-try-cloud-saves).
 
 ### Repair assistant
 
-Enable **DEBUG MODE** in framework settings and open **Repair assistant**. If a bedroom option disappears after a mod update, reproduce the problem and have the assistant review the patch report. After saving a proposal, reload and revisit the same passage to test it.
+In the framework settings in ModLoader, select **Enable debug mode**, then **Repair assistant**. If a bedroom option disappears after a mod update, reproduce the problem and have the assistant review the patch report. After saving a proposal, reload and revisit the same passage to test it.
 
 > [!WARNING]
 > **Analyze** sends diagnostics, relevant source code and selected save fields to the model API you configure. Fees may apply. Your full save stays local. See [Setup, preview and retesting](docs/EN/services.md#repair-assistant).

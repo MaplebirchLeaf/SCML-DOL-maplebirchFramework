@@ -112,8 +112,7 @@
   padding: 0 28px 24px !important;
 }
 
-.maplebirch-auth-popup .swal2-confirm {
-  min-width: min(230px, calc(100vw - 96px));
+.maplebirch-auth-popup :is(.swal2-confirm, .swal2-cancel) {
   padding: 10px 22px !important;
   border: 1px solid #666666 !important;
   border-radius: 0 !important;
@@ -125,7 +124,7 @@
   box-shadow: none !important;
 }
 
-.maplebirch-auth-popup .swal2-confirm:hover {
+.maplebirch-auth-popup :is(.swal2-confirm, .swal2-cancel):hover {
   background: #303030 !important;
 }
 

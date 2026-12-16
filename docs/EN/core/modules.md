@@ -270,6 +270,9 @@ Late modules receive `preInit()`. If a `preInit()` hook registers children throu
 
 Select **Copy diagnostics** in the framework settings to copy the game version, language, mod load order, disabled modules and failed patches to the clipboard.
 
+> [!NOTE]
+> In the game, **Restore Defaults** resets only your current options. If you used **Save Current Settings**, you can still select **Load Saved Settings** to get them back. In ModLoader debug mode, **Clear local framework data** asks before deleting the framework database, including module settings, repair history, API keys and cached mod credentials. Game saves are kept.
+
 For development, read `maplebirch.export` in the console for detailed logs.
 
 ```javascript

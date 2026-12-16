@@ -1,5 +1,6 @@
 'English': English
 'Chinese': Chinese
+'mod': mod
 'mods': mods
 'maplebirch': maplebirch
 'introduction': introduction
@@ -33,6 +34,6 @@
 'status': status
 'choose': choose
 
-'reset defaults': reset defaults
+'reset defaults': restore defaults
 'save current settings': save current settings
-'restore saved settings': restore saved settings
+'restore saved settings': load saved settings

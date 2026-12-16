@@ -15,13 +15,15 @@ The sidebar selects characters from the current scene's named-NPC list. Register
 
 ### Choose a Display Method
 
-| Method                   | Resources                                                   | Settings                                              |
-| :----------------------- | :---------------------------------------------------------- | :---------------------------------------------------- |
-| Complete static portrait | `img/ui/nnpc/<npc>/` and `Sidebar.image`                    | Disable “PC Model Mode” and select the NPC's image    |
-| Artist layer model       | Image configuration loaded by `Sidebar.config`              | Disable “PC Model Mode” and select that configuration |
-| PC model                 | Native body assets, NPC appearance and the sidebar wardrobe | Enable “PC Model Mode”                                |
+| Method                   | Resources                                                   | Settings                                                 |
+| :----------------------- | :---------------------------------------------------------- | :------------------------------------------------------- |
+| Complete static portrait | `img/ui/nnpc/<npc>/` and `Sidebar.image`                    | Uncheck “Use Player Model” and select the NPC's image    |
+| Artist layer model       | Image configuration loaded by `Sidebar.config`              | Uncheck “Use Player Model” and select that configuration |
+| PC model                 | Native body assets, NPC appearance and the sidebar wardrobe | Select “Use Player Model”                                |
 
-All methods require “NPC Sidebar Image Display”. Enabling PC Model Mode selects that rendering method rather than also drawing the chosen artist portrait. Second NPC models and NPC pets use the corresponding character's display resources.
+All methods require “Show NPC Portraits”. Selecting “Use Player Model” hides the chosen artist portrait. Second NPC models and NPC pets use the corresponding character's display resources.
+
+The sidebar uses the mirror’s **Face style** and **Demeanour** options. Each selector appears only when there are multiple choices. **Position hair in front of ears** covers the ears. **Tuck hair behind ears** reveals them. The portrait picker lists only NPCs with available portraits.
 
 In PC model mode, each character uses their own `C.npc[name].skincolour` (0–100) within the selected sidebar tone and shade. The two models read their values independently. Adjust each character in the vanilla NPC settings.
 
@@ -29,7 +31,7 @@ In PC model mode, each character uses their own `C.npc[name].skincolour` (0–10
 flowchart TD
   A["NPC is present in current V.npc"] --> B{"NPC Sidebar Image<br/>Display enabled?"}
   B -- "No" --> X["Hidden"]
-  B -- "Yes" --> C{"PC Model Mode enabled?"}
+  B -- "Yes" --> C{"Use Player Model selected?"}
   C -- "Yes" --> D["Render NPC appearance + transformations + wardrobe"]
   C -- "No" --> E{"Selected graphic?"}
   E -- "Sidebar.config" --> F["Render artist layer config"]
@@ -78,7 +80,7 @@ This is a framework entry inside `addonPlugin`:
 
 1. Load the mod and enter a scene where LibraryClerk is present.
 2. Open the framework's NPC sidebar settings and enable image display.
-3. Disable “PC Model Mode” and select LibraryClerk's `default` or `happy` graphic.
+3. Uncheck “Use Player Model” and select LibraryClerk's `default` or `happy` graphic.
 4. A disabled image display or a `none` graphic remains hidden despite registered images.
 
 > [!IMPORTANT]
@@ -261,7 +263,7 @@ maplebirch.npc.fluids.clear('LibraryClerk'); // Clear both liquids from every pa
 
 `penis`, `hair`, `bottom` and `vaginaoutside` store data only, without matching native sidebar fluid layers. Do not use a whole tuple as a number.
 
-The sidebar setting “Fluid decay interval (min)” uses `$options.maplebirch.npcsidebar.fluid_minutes`. It accepts 1–1440 game minutes and defaults to 60. Both amounts drop by 1 at each interval on the game clock, down to 0. At 30 minutes, moving from 08:20 to 09:10 crosses 08:30 and 09:00, so each drops by 2. Native drip animations keep their original speed.
+The sidebar setting “Fluid reduction interval (min)” uses `$options.maplebirch.npcsidebar.fluid_minutes`. It accepts 1–1440 game minutes and defaults to 60. Both amounts drop by 1 at each interval on the game clock, down to 0. At 30 minutes, moving from 08:20 to 09:10 crosses 08:30 and 09:00, so each drops by 2. Native drip animations keep their original speed.
 
 The content mod owns sources and timing. The framework does not infer scene fluid sources, and the two liquids share the same visual assets.
 
@@ -286,7 +288,7 @@ Use `maplebirch.npc.Transformation` to register named NPC transformations, growt
 1. [Register the NPC](profile.md#create-and-introduce-a-named-npc) first, for example `nam: 'LibraryClerk'`.
 2. Register transformation definitions in the loading script. These describe thresholds and appearance without adding growth.
 3. Call `build()` or `set()` when a transformation action actually completes. Your mod owns growth sources, time progression and story conditions.
-4. Enable PC Model Mode in the sidebar and make the NPC present to see native part layers. Static portraits and artist images do not generate new transformation assets automatically.
+4. Select “Use Player Model” in the sidebar and make the NPC present to see native part layers. Static portraits and artist images do not generate new transformation assets automatically.
 
 > [!IMPORTANT]
 > NPC `parts` describe a rendering-part map, unlike the PC transformation system's (`maplebirch.char.transformation`) `parts` array. Do not pass PC transformation config directly to this API. Registering definitions also does not grant growth; call `build()` or `set()` in story actions.

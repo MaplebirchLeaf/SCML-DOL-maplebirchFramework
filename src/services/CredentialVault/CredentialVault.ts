@@ -131,6 +131,7 @@ export class CredentialVault {
   public async loadCrypt(options: CryptOptions): Promise<boolean> {
     const modName = options.modName || this.modloader.modUtils.getNowRunningModName?.() || '';
     if (!modName) throw new Error('无法获取当前模组名');
+    let errorText = '';
     const cache = options.cache?.subject && options.cache.key ? options.cache : undefined;
     if (cache) {
       const saved = await this.readStored(cache.subject, cache.key).catch(error => {
@@ -142,28 +143,29 @@ export class CredentialVault {
         try {
           const loaded = saved.type === 'credential' ? await this.loadCredential(modName, saved.credential, options) : await this.decryptAndLoad(modName, saved.password, options, {});
           if (loaded) return true;
-        } catch {
+        } catch (error) {
+          errorText = this.credentialError(error);
           this.diagnostics.write('缓存凭证不可用，已清除缓存', 'WARN', 'credentialVault');
           await this.forget(cache.subject, cache.key).catch(error => this.diagnostics.write(`凭证缓存清理失败: ${Diagnostics.message(error)}`, 'WARN'));
         }
       }
     }
     if (options.password && (await this.decryptAndLoad(modName, options.password, options, {}))) return true;
-    let errorText = '';
     while (true) {
       const credential = await this.promptCredential(modName, options.prompt, errorText);
-      if (!credential) {
-        this.diagnostics.write(`模组加密验证失败，已禁用: ${modName}`, 'WARN');
-        await this.modloader.disabled(modName, false);
-        return false;
-      }
+      if (!credential) return false;
       try {
         if (await this.loadCredential(modName, credential, options)) return true;
         errorText = this.translate('credential.auth.error.mismatch');
       } catch (error) {
-        errorText = Diagnostics.message(error);
+        errorText = this.credentialError(error);
       }
     }
+  }
+
+  private credentialError(error: unknown): string {
+    if (error instanceof DOMException && error.name === 'OperationError') return this.translate('credential.auth.error.mismatch');
+    return Diagnostics.message(error);
   }
 
   private loadCredential(modName: string, credential: string, options: CryptOptions): Promise<boolean> {
@@ -181,7 +183,7 @@ export class CredentialVault {
     });
 
     const result: CryptResult = decrypted && typeof decrypted === 'object' && 'data' in decrypted ? (decrypted as CryptResult) : { data: decrypted };
-    if (result.data == null) throw new Error('解密结果为空');
+    if (result.data == null) throw new Error(this.translate('credential.auth.error.data'));
     if (result.auth === false) throw new Error(this.translate('credential.auth.error.mismatch'));
     const auth = result.auth && typeof result.auth === 'object' ? result.auth : undefined;
     if (context.credential) {
@@ -220,7 +222,7 @@ export class CredentialVault {
   private decodeCredential(credential: string): DecodedCredential {
     const [prefix, payloadPart, signaturePart, extraPart] = credential.trim().split('.');
     if (extraPart !== undefined || prefix !== CredentialVault.TOKEN_PREFIX || !payloadPart || !signaturePart) {
-      throw new Error(`${this.translate('credential.auth.error.format')}: ${CredentialVault.TOKEN_PREFIX}.<payload>.<signature>`);
+      throw new Error(this.translate('credential.auth.error.format'));
     }
     let payloadBuffer: ArrayBuffer;
     let signatureBuffer: ArrayBuffer;
@@ -261,9 +263,8 @@ export class CredentialVault {
     if (!valid) throw new Error(this.translate('credential.auth.error.signature'));
     const payload = decoded.payload;
     const subject = config.subject || modName;
-    if (payload.subject !== subject) throw new Error(`${this.translate('credential.auth.error.mismatch')}: ${payload.subject}`);
-    if (payload.key !== config.key) throw new Error(this.translate('credential.auth.error.mismatch'));
-    if (payload.expiresAt !== undefined && payload.expiresAt < Date.now()) throw new Error(this.translate('credential.auth.error.mismatch'));
+    if (payload.subject !== subject || payload.key !== config.key) throw new Error(this.translate('credential.auth.error.mismatch'));
+    if (payload.expiresAt !== undefined && payload.expiresAt < Date.now()) throw new Error(this.translate('credential.auth.error.expired'));
     if (payload.date || config.date) {
       if (!payload.date) throw new Error(this.translate('credential.auth.error.mismatch'));
       const period = config.date?.period ?? 'day';
@@ -277,7 +278,7 @@ export class CredentialVault {
           break;
         }
       }
-      if (!matched) throw new Error(`${this.translate('credential.auth.error.mismatch')}: ${payload.date}`);
+      if (!matched) throw new Error(this.translate('credential.auth.error.period'));
     }
     return payload;
   }
@@ -361,12 +362,12 @@ export class CredentialVault {
       const label = prompt.label || `${prompt.name || modName} - ${this.translate('credential.auth.label')}`;
       while (true) {
         const title = prompt.title || this.translate('credential.auth.title');
-        const hint = errorText || prompt.hint || this.translate('credential.auth.hint');
+        const hint = prompt.hint || this.translate('credential.auth.hint');
         const html = `
           <div class="maplebirch-auth-header">${escapeHtmlText(String(title))}</div>
           <div class="maplebirch-auth-body">
             <label class="maplebirch-auth-label">${escapeHtmlText(String(label))}</label>
-            ${errorText ? `<div class="maplebirch-auth-error">${escapeHtmlText(errorText)}</div>` : `<div class="maplebirch-auth-hint">${escapeHtmlText(String(hint))}</div>`}
+            <div class="maplebirch-auth-${errorText ? 'error' : 'hint'}">${escapeHtmlText(errorText || hint)}</div>
           </div>
         `;
         const result = await Swal.fire({
@@ -374,7 +375,8 @@ export class CredentialVault {
           input: 'password',
           inputValue: credentialDraft,
           inputPlaceholder: prompt.placeholder || this.translate('credential.auth.placeholder'),
-          showCancelButton: false,
+          showCancelButton: true,
+          cancelButtonText: this.translate('credential.auth.skip'),
           showCloseButton: true,
           allowOutsideClick: false,
           confirmButtonText: this.translate('credential.auth.unlock'),

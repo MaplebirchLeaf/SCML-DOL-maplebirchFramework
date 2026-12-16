@@ -11,28 +11,28 @@
 			</select>
 			<div ng-if='isDEBUG()' class='gui-button-group' style='margin-left: auto;'>
 				<!-- debug-buttons -->
-				<input type='button' value='{{t($ctrl.data.text.ClearIndexedDB)}}' ng-click='ClearIndexedDB()' class='theme-button' />
+				<button type='button' ng-click='clearDatabase()' class='theme-button'>{{t($ctrl.data.text.ClearIndexedDB)}}</button>
 			</div>
 		</div>
 		<div class='gui-button-group'>
-			<input type='button' ng-click="EnableDisableItem('enable')" ng-value="DEBUGMODE('enable')" class='theme-button' />
-			<input type='button' ng-click="EnableDisableItem('disable')" ng-value="DEBUGMODE('disable')" class='theme-button' />
+			<button type='button' ng-click='setDebug(!isDEBUG())' class='theme-button'>{{t(isDEBUG() ? $ctrl.data.text.DisableDebug : $ctrl.data.text.EnableDebug)}}</button>
 			<button type='button' ng-click='copyDiagnostics()' class='theme-button'>{{t($ctrl.data.text.CopyDiagnostics)}}</button>
 		</div>
-		<input type='text' readonly='true' ng-value='DEBUGSTATUS()' /><br>
+		<div ng-if='feedback' role='status'>{{t(feedback)}}</div>
+		<input type='text' readonly='true' ng-value='t(isDEBUG() ? $ctrl.data.text.DebugOn : $ctrl.data.text.DebugOff)' /><br>
 		<textarea ng-model='$ctrl.data.moduleText' readonly='true'></textarea>
 		<div ng-if='isDEBUG()' class='module-settings-container'>
 			<div class='settings-panel'>
 				<div class='module-list-enabled'>
 					<div ng-repeat='module in $ctrl.data.enabledModules track by $index' ng-click="selectModule($index, 'enabled')" ng-class="{'selected': selectedEnabledModule === $index}">
-						{{typeLabel(module.type)}} {{module.name}} [{{module.source || module.type}}]
+						{{typeLabel(module.type)}} {{module.name}} <span ng-if='module.source'>[{{module.source}}]</span>
 					</div>
 				</div>
 				<input type='button' value='{{t($ctrl.data.text.EnableModule)}}' ng-click="toggleModule('enable')" class='theme-button' />
 				<input type='button' value='{{t($ctrl.data.text.DisableModule)}}' ng-click="toggleModule('disable')" class='theme-button' />
 				<div class='module-list-disabled'>
 					<div ng-repeat='module in $ctrl.data.disabledModules track by $index' ng-click="selectModule($index, 'disabled')" ng-class="{'selected': selectedDisabledModule === $index}">
-						{{typeLabel(module.type)}} {{module.name}} [{{module.source || module.type}}]
+						{{typeLabel(module.type)}} {{module.name}} <span ng-if='module.source'>[{{module.source}}]</span>
 					</div>
 				</div>
 			</div>

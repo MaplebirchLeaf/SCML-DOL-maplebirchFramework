@@ -1,36 +1,45 @@
 'cloud save': cloud save
-'cloud.save.none': No remote saves.
-'cloud.save.action.connect': Connect
-'cloud.save.action.refresh': Refresh
-'cloud.save.action.upload': Upload
-'cloud.save.action.download': Download
-'cloud.save.action.delete': Delete
-'cloud.save.action.cancel': Cancel
-'cloud.save.confirm.delete': 'Delete save slot: {slot}?'
-'cloud.save.date.saved': 'Saved:'
-'cloud.save.date.uploaded': 'Uploaded:'
+'cloud.save.none': 'No cloud saves yet.'
+'cloud.save.action.connect': 'Connect and refresh'
+'cloud.save.action.upload': 'Upload'
+'cloud.save.action.download': 'Restore'
+'cloud.save.action.delete': 'Delete'
+'cloud.save.confirm.delete': 'Delete {slot} from the cloud? Your local save will be kept.'
+'cloud.save.date.saved': 'Saved'
+'cloud.save.date.uploaded': 'Uploaded'
 'cloud.save.description.none': No save description
-'cloud.save.column.name': ID/Name
+'cloud.save.column.name': 'ID / Name'
 'cloud.save.column.description': Description
-'cloud.save.action.code.current': Get Save Code
-'cloud.save.action.code.export': Export Save Code
-'cloud.save.action.code.upload': Upload Code
-'cloud.save.action.code.download': Download Code
-'cloud.save.action.code.load': Load Save Code
-'cloud.save.slot.existing': Existing Saves
-'cloud.save.slot.available': Empty Slots
-'cloud.save.slot.autosave': Autosave
+'cloud.save.code.hint': 'Paste a save code or create one from your current progress.'
+'cloud.save.action.code.current': 'Create code'
+'cloud.save.action.code.export': 'Export code'
+'cloud.save.action.code.upload': 'Upload code'
+'cloud.save.action.code.download': 'Download code'
+'cloud.save.action.code.load': 'Load code'
+'cloud.save.slot.autosave': 'Autosave'
 'cloud.save.slot.latest': Latest
-'cloud.save.slot.empty': Empty
-'cloud.save.status.working': Working...
-'cloud.save.status.done': '{action}: done.'
-'cloud.save.error.download': Download failed.
-'cloud.save.error.auth': Cloud save authorization failed.
-'cloud.save.error.endpoint': Invalid cloud save address. Use an HTTPS URL.
+'cloud.save.slot.empty': 'No local saves'
+'cloud.save.status.working': 'Working…'
+'cloud.save.status.done': 'Done.'
+'cloud.save.error.download': 'Could not write the local save.'
+'cloud.save.error.auth': 'Access denied. Check your access token.'
+'cloud.save.error.endpoint': 'Enter a valid HTTPS address for your Worker.'
 'cloud.save.error.timeout': Cloud save request timed out.
 'cloud.save.error.response': The cloud returned invalid save data.
 'cloud.save.error.game': This cloud save belongs to another game.
-'cloud.save.error.code.invalid': Invalid save code.
+'cloud.save.error.code.invalid': 'Enter a valid save code.'
 'cloud.save.error.code.remote': No usable remote save code.
 'cloud.save.error.slot.range': Slot must be between 0 and 200.
-'cloud.save.error.code.tools': Save code tools are not available.
+'cloud.save.error.code.tools': 'Save codes are unavailable in this game.'
+'cloud.save.confirm.download': 'Restore {slot} from the cloud? This overwrites any local save in that slot.'
+'cloud.save.confirm.upload': 'Upload {slot}? This overwrites any cloud save in that slot.'
+'cloud.save.confirm.code.upload': 'Replace the cloud save code with the code in the box? If the box is empty, your current progress will be uploaded.'
+'cloud.save.confirm.code.load': 'Load this save code? You will lose any unsaved progress.'
+'cloud.save.slot.number': 'slot {n}'
+'cloud.save.error.local': 'No local save in this slot. Choose a saved game.'
+'cloud.save.error.remote': 'Cloud save not found. Refresh the list.'
+'cloud.save.error.database': 'The local save database is unavailable.'
+'cloud.save.error.token': 'Enter your access token.'
+'cloud.save.error.network': 'Cannot reach the cloud server. Check the address and your connection.'
+'cloud.save.error.request': 'Cloud request failed (HTTP {status}).'
+'cloud.save.status.connected': 'Connected.'

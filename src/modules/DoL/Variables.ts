@@ -119,7 +119,6 @@ class Variables {
       }
 
       if (action === 'reset') {
-        localStorage.removeItem(Variables.OPTIONS_STORAGE_KEY);
         dol.variables.options ??= {};
         dol.variables.options.maplebirch = clone(Variables.options);
         void this.core.trigger(':options', action);
