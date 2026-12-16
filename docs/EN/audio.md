@@ -7,38 +7,50 @@ Enter the school library. The rain gets quieter while the music continues. Put r
 > [!TIP]
 > Try one short clip first. Verify the mod name, path casing and playback result before adding fades or looping.
 
-[Independent Ambience Layers](#independent-ambience-layers) · [Short Effects and Voices](#short-effects-and-voices) · [Importing From boot.json](#importing-from-bootjson) · [Playback](#playback) · [Importing And Removing](#importing-and-removing) · [Playlists](#playlists) · [State And Progress](#state-and-progress) · [Internal Structure](#internal-structure)
+[Independent Ambience Layers](#independent-ambience-layers) · [Short Effects and Voices](#short-effects-and-voices) · [Importing From boot.json](#importing-from-bootjson) · [Playback](#playback) · [Importing And Removing](#importing-and-removing) · [Playlists](#playlists) · [State And Progress](#state-and-progress) · [Troubleshooting playback](#troubleshooting-playback)
 
-**`maplebirch.audio`** imports, caches, and plays mod audio. Music data is stored in IndexedDB, then played through the framework with playlist, volume, play mode, and progress support.
-
-Music, ambience, and short effects all use Howler's WebAudio playback. Audio bytes from ZIP files or the database are decoded in memory without creating `blob:` URLs or requesting `data:` addresses. Howler applies master volume and mute once, while mod volumes remain channel multipliers. Howler tracks active music and retains its normal idle suspension.
+Put music on a playlist, fade rain in or out as the player changes location, and play a page turn on click. The game’s master volume and mute settings affect all three.
 
 Supported formats: **`.mp3`**, **`.wav`**, **`.ogg`**, **`.m4a`**, **`.flac`**, **`.webm`**.
 
 ```mermaid
 flowchart LR
-  M["music/ (IndexedDB)"] --> P["audio.playFromMod()<br/>Playlists / Progress / Modes"]
-  A["ambience/ (ZIP stream)"] --> AL["audio.ambience.play()<br/>Up to 4 layers / Crossfade"]
-  S["sfx/ & voice/ (ZIP stream)"] --> EF["audio.effects.play()<br/>Per-mod channels / Cooldown"]
+  M["music/ Soundtrack"] --> P["audio.playFromMod()<br/>Playlists, progress and looping"]
+  A["ambience/ Background sounds"] --> AL["audio.ambience.play()<br/>Up to 4 layers with crossfades"]
+  S["sfx/ Effects and voice/ Voices"] --> EF["audio.effects.play()<br/>Channels and cooldowns"]
 ```
 
 ## Independent Ambience Layers
 
-`maplebirch.audio.ambience` does not occupy the music playlist. It reads audio directly from a mod ZIP and loops it through Howler's public API, crossfading when tracks change without accessing `Howler.ctx`. Include the file in the audio pack's `additionFile`. `play()` returns `false` if the file is missing, the request is cancelled, or the layer limit is reached. Decoding or loading failures reject its promise.
+List the rain file in `additionFile` in `boot.json`. Play it through `maplebirch.audio.ambience` to keep the current music playing. Changing sounds on a layer crossfades between them.
 
 ```javascript
-await maplebirch.audio.ambience.play('myAudioPack', 'audio/rain.ogg', 0.25, 1200);
-maplebirch.audio.ambience.setVolume(0.4);
-maplebirch.audio.ambience.stop(1200);
+const rain = maplebirch.audio.ambience;
+await rain.play('myAudioPack', 'audio/ambience/rain.ogg', 0.4, 1200, 'myMod:rain');
+// Lower the rain in the library, then stop it when the player leaves the rain.
+rain.setVolume(0.15, 500, 'myMod:rain');
+rain.stop(1200, 'myMod:rain');
 ```
 
-The two numbers are layer volume from 0–1 and fade duration in milliseconds. Replaying the same file on the same layer only updates its volume, without restarting it. The mod still owns the rules for choosing ambience tracks.
+Use those calls at three different points in the story. Start the rain, lower it indoors, then stop it when the player leaves. `0.4` sets the volume to 40% and `1200` fades over 1.2 seconds. Replaying the same file on the same layer adjusts its volume.
 
 The final argument can name a layer. For example, sea and rain can play together. Prefix layer names with the mod name to avoid replacing another mod's ambience.
 
 ```javascript
-await maplebirch.audio.ambience.play('myAudioPack', 'audio/sea.ogg', 0.25, 1000, 'myMod:place');
-await maplebirch.audio.ambience.play('myAudioPack', 'audio/rain.ogg', 0.4, 1000, 'myMod:weather');
+await maplebirch.audio.ambience.play(
+  'myAudioPack',
+  'audio/ambience/sea.ogg',
+  0.25,
+  1000,
+  'myMod:place'
+);
+await maplebirch.audio.ambience.play(
+  'myAudioPack',
+  'audio/ambience/rain.ogg',
+  0.4,
+  1000,
+  'myMod:weather'
+);
 maplebirch.audio.ambience.setVolume(0.2, 100, 'myMod:weather');
 maplebirch.audio.ambience.stop(500, 'myMod:weather');
 ```
@@ -60,14 +72,10 @@ maplebirch.audio.effects.stop('myAudioPack', 'voice');
 maplebirch.audio.effects.stop('myAudioPack');
 ```
 
-Volume defaults to `1`, channel to `default`, and cooldown to 150 milliseconds. Effects follow the framework's master volume and mute setting. Playback is skipped and returns `false` when audio has not been unlocked, is muted or silent, is cooling down, the file is missing, or the concurrency limit is reached. Effects never wait for a later audio unlock. Requests also expire after 1.5 seconds. Decoding or loading failures reject the promise.
-
-If an audio context that previously played audio is suspended while idle, playback first tries to resume it. The same request expiry and cancellation rules still apply. Howler's automatic suspension remains enabled.
-
-Up to 3 active requests and 8 idle effects are retained. The entire audio pack is not preloaded. Call `stop('myAudioPack')` when changing passages or loading a save to cancel that mod's unfinished effects. Calling `stop()` without arguments cancels active effects from all mods. Destroying the audio manager releases ambience and effect caches.
+Effects start on the `default` channel at volume `1` with a 150 ms cooldown. The bell above uses a 300 ms cooldown so a quick double click rings it once.
 
 > [!WARNING]
-> `effects.play()` skips and returns `false` (without queuing) if audio is locked, muted, at zero volume, cooling down, at the concurrency limit, or expired after 1.5 seconds. Call `effects.stop('myAudioPack')` on passage changes or save loads to cancel unfinished effects.
+> On a passage change or load, use `maplebirch.audio.effects.stop('myAudioPack')` to stop your mod’s sounds. Omitting the mod name stops other mods’ effects too.
 
 When importing an audio folder, files whose audio names start with `ambience/`, `sfx/`, or `voice/` stay out of the music playlist. Place ambience loops, short effects, and voices in these folders, and music in `music/`.
 
@@ -193,18 +201,17 @@ maplebirch.audio.bindProgress('music-progress', 'music-time');
 maplebirch.audio.unbindProgress('music-progress', 'music-time');
 ```
 
-## Internal Structure
+## Troubleshooting playback
 
-Start with `src/modules/Audio.ts` for the public `maplebirch.audio` API. Its supporting classes live in `src/modules/Audio/`.
+| Symptom                             | Try this                                                                                               |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| No sound on startup                 | Click an in-game link, then play again. Check mute, master volume and the channel volume.              |
+| Rain drowns out the music           | Turn down only `myMod:rain` and leave the master volume alone.                                         |
+| Two rain tracks play indoors        | Use the same layer name on entry and exit. Different layers can play the same file simultaneously.     |
+| Turning a page cuts off dialogue    | Assign `page` and `voice` to separate channels.                                                        |
+| A song is missing from the playlist | Check `additionFile` and `params.audio`, put songs under `music/` and check the path’s capitalisation. |
 
-| File                | Purpose                                              |
-| :------------------ | :--------------------------------------------------- |
-| `Audio.ts`          | `Audio`, IndexedDB, cache, events, public API        |
-| `Audio/Track.ts`    | Track data object                                    |
-| `Audio/Playlist.ts` | Playlist, play modes, previous/next/shuffle logic    |
-| `Audio/Ambience.ts` | Independent ambience layers, crossfades, and cleanup |
-| `Audio/Effects.ts`  | Effect channels, cooldowns, expiry, and cache        |
-| `Audio/Sound.ts`    | Guards late context-resume callbacks after unload    |
+When `effects.play()` returns `false`, the effect was skipped. If the path and volume are correct, check the cooldown and how many sounds are playing. Requests older than 1.5 seconds do not play later. If loading or decoding fails, open the audio file separately to check that the browser can play it.
 
 ---
 

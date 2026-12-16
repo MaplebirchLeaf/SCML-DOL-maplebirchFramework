@@ -335,19 +335,24 @@ const image = await resources.load('img/myMod/icon.png');
 if (image !== false) document.querySelector<HTMLImageElement>('#myModIcon')!.src = image;
 ```
 
-| Method            | Result and behavior                                                                                                             |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `normalize(path)` | Normalizes relative Mod paths, preserving protocol URLs                                                                         |
-| `has(path)`       | `true` for present, `false` for absent, `undefined` when providers cannot decide; sends no image request                        |
-| `load(path)`      | Returns a cached resolved URL or `false`, otherwise a Promise; queries ModLoader before trying the original path in the browser |
-| `clear(path?)`    | Clears one path or all cached results; pending requests still complete but cannot restore cleared entries                       |
+| Method            | Result and behavior                                                                                                 |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `normalize(path)` | Normalizes relative Mod paths, preserving protocol URLs                                                             |
+| `has(path)`       | `true` for present, `false` for absent, `undefined` when providers cannot decide; sends no image request            |
+| `load(path)`      | Use `await` to get the image URL. If the mod has no match, it tries the original path. Returns `false` if both fail |
+| `clear(path?)`    | Clear one image by path. Omit the path to clear all cached results                                                  |
 
-Concurrent loads of the same path share a request. The cache retains the resolved address, including Mod image data URLs. Browser fallback times out after 15 seconds. `has` reflects cache/provider knowledge; a provider returning false does not rule out a working ordinary URL. Use `load` to resolve it.
+Still seeing the previous image or a failed load after replacing a file? Clear just that path and try again. Even when `has()` finds no match, the browser may still open the original path.
 
-> [!TIP]
-> Failed loads are cached too. Call `clear(path)` after resource changes or before retrying. The framework clears the cache after early-load.
+```javascript
+const resources = maplebirch.host.modLoader.resources;
+const path = 'img/myMod/icon.png';
+resources.clear(path);
+const url = await resources.load(path);
+if (url !== false) document.querySelector('#myModIcon').src = url;
+```
 
-[loadImage](values.md#loadimage) uses this resolver and retains its sidebar refresh behavior.
+To fetch a single image, you can also use [loadImage](values.md#loadimage).
 
 ### Conflicts
 

@@ -7,14 +7,12 @@
 > [!IMPORTANT]
 > 模块依赖控制框架内部的执行顺序。ModLoader 在执行模组脚本前就会检查 `dependenceInfo`，请把框架放在依赖它的模组之前。
 
-[注册模块](#注册模块) · [访问自定义模块](#访问自定义模块) · [选项默认值](#选项默认值) · [暴露模块](#暴露模块) · [查询模块](#查询模块) · [模块状态](#模块状态) · [生命周期方法](#生命周期方法) · [依赖规则](#依赖规则) · [补充说明](#补充说明) · [查看诊断](#查看诊断)
+[注册模块](#注册模块) · [访问自定义模块](#访问自定义模块) · [选项默认值](#选项默认值) · [暴露模块](#暴露模块) · [查询模块](#查询模块) · [模块状态](#模块状态) · [生命周期方法](#生命周期方法) · [依赖规则](#依赖规则) · [查看诊断](#查看诊断)
 
 > [!NOTE]
 > 只有需要扩展框架模块或排查加载问题时才需要本页。普通内容模组用 `boot.json` 的 `script` 加载代码即可。
 
-`Modules` 是框架的模块注册、依赖排序与生命周期调度服务。一般内容模组通常不需要直接注册框架模块。只有在你明确要扩展框架内部能力时，才建议使用这一套接口。
-
-顶层 `maplebirch.define()` 注册框架模块。IndexedDB 存储定义使用 `maplebirch.idb()`，事务仍使用 `maplebirch.with()`，两者不要混淆。
+需要等其他模块就绪，或把准备资源、创建数据、刷新界面分到不同阶段时，用 `maplebirch.define()` 声明模块和依赖。
 
 ---
 
@@ -158,16 +156,10 @@ maplebirch.myApi.hello();
 
 ```javascript
 const npcModule = maplebirch.get('npc');
-const graph = maplebirch.dependencyGraph;
-```
-
-禁用模块的 `get()` 返回 `undefined`。内部注册信息仍保留，供依赖图与设置界面使用。
-
-`dependencyGraph` 会返回每个模块的依赖、被依赖关系、状态、来源和是否为核心挂载模块等信息：
-
-```javascript
 console.log(maplebirch.dependencyGraph.npc);
 ```
+
+如果 `npcModule` 是 `undefined`，先在模块面板确认 NPC 是否启用。再查 `dependencyGraph.npc`，用 `dependencies` 看它在等谁，用 `dependents` 看停用它会影响哪些模块。
 
 常见字段：
 
@@ -270,22 +262,16 @@ maplebirch.define('myModule', new MyModule(), ['npc']);
 
 只更新指定模块时，使用 `maplebirch.services.gui.setModuleStates({ myModule: false, anotherModule: true })`。单个模块只需传一个键。它保留未指定模块的状态。若依赖关系会导致未指定模块一起改变，调用会报错，须明确把相关模块加入本次选择。状态写入后仍需重载游戏才会影响模块生命周期。
 
-- 模块会在所有依赖满足后再初始化。
-- 依赖会做传递收集，例如 A 依赖 B，B 依赖 C，则 A 会等待 C。
-- 纯 `EXPOSED` 模块会被视为已满足依赖。带生命周期方法的暴露模块按普通依赖流程处理。
-- 禁用一个模块会沿依赖链禁用后续依赖模块。例如 B 依赖 A、C 依赖 B，禁用 A 后，B 和 C 都进入 `DISABLED`，不执行生命周期，查询返回 `undefined`，暴露属性也会被移除。
-- 禁用设置在重载时应用，独立于初始化排序。即使模块缺失依赖，也会正确标记禁用。后来注册的依赖模块同样遵守这些设置。
-- 依赖进入 `ERROR` 时，依赖它的模块不会继续初始化。
-- 循环依赖会在注册时被检测并阻止。
+比如你给模组做了衣柜和试衣预览，预览要读取衣柜，衣柜要读取 NPC。声明各自直接用到的模块即可。
 
----
+```javascript
+maplebirch.define('myModWardrobe', wardrobe, ['npc']);
+maplebirch.define('myModPreview', preview, ['myModWardrobe']);
+```
 
-## 补充说明
-
-- 内容型模组多数情况下应优先使用 `script` 加载普通脚本，而不是注册框架模块。
-- 模块名称建议带模组前缀，避免和框架内置模块或其它模组冲突。
-- 受保护模块不会被禁用界面关闭。
-- 晚注册模块会补做 `preInit()`。在 `preInit()` 内通过 `modules.with()` 注册子模块时，子模块的预初始化由外层调度继续完成，避免等待尚未返回的父模块。
+- 初始化顺序是 `npc` → `myModWardrobe` → `myModPreview`。别让衣柜反过来依赖预览，循环依赖会导致注册失败。
+- 预览没有启动时，先检查衣柜和 NPC。任一依赖停用或初始化失败，预览都无法启动。
+- 需要同时停用两个自定义模块时，传入 `{ myModWardrobe: false, myModPreview: false }`。受保护的模块不能在面板中停用。
 
 ## 查看诊断
 

@@ -335,19 +335,24 @@ const image = await resources.load('img/myMod/icon.png');
 if (image !== false) document.querySelector<HTMLImageElement>('#myModIcon')!.src = image;
 ```
 
-| 方法              | 返回值及行为                                                                                   |
-| ----------------- | ---------------------------------------------------------------------------------------------- |
-| `normalize(path)` | 归一化 Mod 相对路径，保留协议 URL                                                              |
-| `has(path)`       | `true` 存在、`false` 不存在、`undefined` 上游无法判断。不发起图片请求                          |
-| `load(path)`      | 缓存命中返回解析地址或 `false`，否则返回 Promise。先查 ModLoader，未解析到时由浏览器加载原路径 |
-| `clear(path?)`    | 清除指定路径或全部缓存，已发出的请求仍会结束，但不会重新写回清除的缓存                         |
+| 方法              | 返回值及行为                                                              |
+| ----------------- | ------------------------------------------------------------------------- |
+| `normalize(path)` | 归一化 Mod 相对路径，保留协议 URL                                         |
+| `has(path)`       | `true` 存在、`false` 不存在、`undefined` 上游无法判断。不发起图片请求     |
+| `load(path)`      | 用 `await` 取得图片地址。模组里找不到时会尝试原路径，都失败时返回 `false` |
+| `clear(path?)`    | 指定路径只清除该图片的缓存。省略路径会清空所有缓存                        |
 
-同一路径的并发读取共用请求。缓存保存解析后的实际地址，包括 Mod 图片的数据 URL。浏览器回退加载最多等待 15 秒。`has` 反映缓存和资源提供者掌握的情况，提供者返回 false 不代表普通 URL 也无法加载。实际加载应调用 `load`。
+图片刚换过，仍显示旧图或加载失败？先清掉这一张的记录再试。即使 `has()` 查不到，浏览器也可能打开原路径。
 
-> [!TIP]
-> `load()` 也会缓存失败结果。资源变化或需要重试时先调用 `clear(path)`。框架在 early-load 完成后会自动清理缓存。
+```javascript
+const resources = maplebirch.host.modLoader.resources;
+const path = 'img/myMod/icon.png';
+resources.clear(path);
+const url = await resources.load(path);
+if (url !== false) document.querySelector('#myModIcon').src = url;
+```
 
-[loadImage](values.md#loadimage) 复用同一个解析器，并保留旧接口的侧边栏刷新行为。
+只需读取一张图时，也可以用 [loadImage](values.md#loadimage)。
 
 ### 冲突信息
 

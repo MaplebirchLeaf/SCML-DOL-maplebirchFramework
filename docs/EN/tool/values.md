@@ -149,7 +149,7 @@ Arguments:
 
 Supports plain objects, arrays, `Date`, `RegExp`, `Map`, `Set`, `ArrayBuffer`, `DataView`, and TypedArray values.
 
-`clone()` handles circular references. Non-enumerable properties are not copied.
+`clone()` handles circular references. Put values you want to keep in regular data fields. Hidden, non-enumerable properties are skipped.
 
 ## equal
 
@@ -415,7 +415,7 @@ if (result) {
 }
 ```
 
-`loadImage()` delegates to `maplebirch.host.modLoader.resources.load()`: resolve through ModLoader, then try the original path. It returns the resolved URL, `false`, or a Promise of either; use `await` consistently. The cache retains resolved URLs and shares concurrent requests. Failures retain the legacy sidebar refresh behavior.
+Use `await loadImage(src)` to get the URL. If no mod supplies the image, the original path is tried. Show a placeholder if the result is `false`. [Retry after replacing a file](zones.md#image-resources).
 
 > [!TIP]
 > Call `maplebirch.host.modLoader.resources.clear(path)` before retrying a cached failure. See [image resources](zones.md#image-resources) for existence checks and normalization.

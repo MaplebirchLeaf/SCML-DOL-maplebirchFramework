@@ -29,7 +29,7 @@ const rng = maplebirch.tool.rand.create(V.myMod.rand);
 ```
 
 > [!TIP]
-> `create(state)` uses the passed object directly as its internal state, so storing that object in `V` lets the random sequence save and restore with the game.
+> After loading, pass `V.myMod.rand` to `create()` again to resume the sequence. A fresh `{}` would lose your place.
 
 ## Minimal Example
 
@@ -153,7 +153,7 @@ rng.forward(1);
 ```
 
 > [!NOTE]
-> Internal history keeps at most the last 100 entries; older entries are shifted out. Assigning `rng.seed = ...` clears history and resets `index` to `0`.
+> You can review the last 100 results. Setting `rng.seed` clears the history and restarts `index` at `0`.
 
 This is useful for debugging, stepping back through history, or recalculating the same roll in a flow.
 

@@ -12,9 +12,7 @@ Try `maplebirch.get('npc') === maplebirch.npc` in the console. The module is cal
 > [!NOTE]
 > This page is for extending framework modules or investigating load failures. Ordinary content mods can load code through `script` in `boot.json`.
 
-`Modules` manages framework module registration, dependency order, and lifecycle hooks. Most content mods do not need to register framework modules directly; use this only when a mod intentionally extends framework behavior.
-
-Top-level `maplebirch.define()` registers a framework module. Use `maplebirch.idb()` to define an IndexedDB store and `maplebirch.with()` for transactions.
+Use `maplebirch.define()` when your code depends on another module or needs separate steps to load resources, create data and refresh the interface.
 
 ## Registering A Module
 
@@ -152,14 +150,10 @@ Set `protected: true` at registration to keep a required entry point enabled. Fo
 
 ```javascript
 const npcModule = maplebirch.get('npc');
-const graph = maplebirch.dependencyGraph;
+console.log(maplebirch.dependencyGraph.npc);
 ```
 
-`get()` returns `undefined` for disabled modules. Registration metadata remains available for the dependency graph and settings UI.
-
-`dependencyGraph` contains dependency and status information for each registered module.
-
-Common fields:
+If `npcModule` is `undefined`, check whether NPC is enabled in the modules panel. In `dependencyGraph.npc`, read `dependencies` to see which modules it needs and `dependents` to see which ones you would affect by disabling it.
 
 | Field             | Description                                          |
 | :---------------- | :--------------------------------------------------- |
@@ -254,17 +248,16 @@ maplebirch.define('myModule', new MyModule(), ['npc']);
 
 Use `maplebirch.services.gui.setModuleStates({ myModule: false, anotherModule: true })` to update only named modules; pass one key for a single module. Unnamed module states are preserved. If dependency rules would change an unnamed module too, the call rejects until that module is included explicitly. Reload the game after saving for the lifecycle state to change.
 
-- A module initializes after all dependencies are satisfied.
-- Transitive dependencies are collected automatically.
-- Pure `EXPOSED` dependencies are treated as satisfied. Exposed modules with lifecycle methods follow the normal dependency flow.
-- Disabling a module also disables its transitive dependents. If B depends on A and C depends on B, disabling A puts all three in `DISABLED`: lifecycle hooks do not run, queries return `undefined`, and exposed properties are removed.
-- Saved disable settings apply on reload independently of initialization order, including modules with missing dependencies. Modules registered later follow the same settings.
-- If a dependency becomes `ERROR`, dependent modules will not continue initialization.
-- Circular dependencies are detected during registration.
+Suppose your outfit preview needs your wardrobe, and the wardrobe needs NPC. List each module’s direct dependencies when you register the two objects.
 
-Use mod-prefixed names to avoid collisions with framework modules or other mods.
+```javascript
+maplebirch.define('myModWardrobe', wardrobe, ['npc']);
+maplebirch.define('myModPreview', preview, ['myModWardrobe']);
+```
 
-Late modules receive `preInit()`. If a `preInit()` hook registers children through `modules.with()`, the outer scheduler prepares those children after the parent hook returns, avoiding a wait on the parent itself.
+- The order is `npc` → `myModWardrobe` → `myModPreview`. Making the wardrobe depend on the preview would create a cycle and prevent registration.
+- If the preview fails to start, check the wardrobe and NPC first. A disabled or failed dependency prevents the preview from starting.
+- To disable both custom modules together, pass `{ myModWardrobe: false, myModPreview: false }`. Protected modules cannot be disabled in the panel.
 
 ## Inspecting diagnostics
 

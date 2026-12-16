@@ -149,7 +149,7 @@ console.log(shallowCopy.sidebar === source.sidebar); // true
 
 支持普通对象、数组、`Date`、`RegExp`、`Map`、`Set`、`ArrayBuffer`、`DataView` 和 TypedArray。
 
-`clone()` 会处理循环引用。不可枚举属性不会被复制。
+`clone()` 可以复制带循环引用的对象。需要保留的值请放在普通数据字段中，隐藏的不可枚举属性不会复制。
 
 ## equal
 
@@ -422,7 +422,7 @@ if (result) {
 }
 ```
 
-`loadImage()` 复用 `maplebirch.host.modLoader.resources.load()`：优先解析 ModLoader 图片，未解析到时检查原路径。返回解析地址、`false` 或对应的 Promise。统一使用 `await` 即可。缓存保留解析地址，并合并同路径并发请求。失败时保留旧接口的侧边栏刷新行为。
+用 `await loadImage(src)` 取图片地址。模组里没有这张图时会尝试原路径。结果为 `false` 时可以改用占位图。[替换图片后重新加载](zones.md#图片资源)。
 
 > [!TIP]
 > 重试已缓存的失败图片前，先调用 `maplebirch.host.modLoader.resources.clear(path)` 清除缓存。存在性查询、路径归一化见 [图片资源](zones.md#图片资源)。

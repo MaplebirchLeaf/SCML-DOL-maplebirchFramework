@@ -11,15 +11,15 @@ When a fresh game reaches `Start2`, supply the default for the option. When a sa
 
 ## Listen for game events
 
-> [!TIP]
-> `:variable` is a framework notification, `onMin` is a time event type and `myMod:dailyCheck` is an author-chosen ID. Use the original type and full ID to remove a task.
+| Goal                                                | Call                                      |
+| --------------------------------------------------- | ----------------------------------------- |
+| Fill missing values on every start or load          | `maplebirch.on(':variable', initData)`    |
+| Prepare once when the story is ready                | `maplebirch.once(':storyready', prepare)` |
+| Refresh a label once after the next language change | `maplebirch.after(':language', refresh)`  |
+| Remove the initialisation listener                  | `maplebirch.off(':variable', initData)`   |
 
 > [!TIP]
-> Use `maplebirch.on()`, `once()`, `off()`, and `after()` in ordinary mod scripts; direct access to the internal emitter is unnecessary.
-
-### Purpose
-
-The event emitter lets mods run code during framework or SugarCube lifecycle events, or define custom events for their own scripts.
+> Supply your own `initData`, `prepare` and `refresh` functions. Pass each function without `()`. To remove a listener, pass the original function again.
 
 ### Entry Points
 
