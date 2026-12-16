@@ -1,5 +1,4 @@
-import { dataParser } from '../../../../utils/data';
-import { isRecord } from '../../../../utils/object';
+import { dataParser, isRecord } from '../../../../utils/config';
 import Diagnostics from '../../../../infra/Diagnostics';
 import type { ModZipReader } from '@scml/types/sugarcube-2-ModLoader/ModZipReader';
 import type { Condition } from '../Clothes';

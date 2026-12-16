@@ -44,16 +44,21 @@ const index = rng.int(5); // 0-5
 
 ## API
 
-| API                                   | Description                                       |
-| :------------------------------------ | :------------------------------------------------ |
-| `maplebirch.tool.rand.create(state?)` | Create a generator                                |
-| `rng.seed`                            | Get or reset the seed                             |
-| `rng.int(max)`                        | Generate an integer from `0` to `max`             |
-| `rng.percent()`                       | Generate an integer from `1` to `100`             |
-| `rng.back(steps?)`                    | Move the random history pointer backward          |
-| `rng.forward(steps?)`                 | Move the pointer forward through existing history |
-| `rng.history`                         | Copy of generated result history                  |
-| `rng.index`                           | Current history pointer                           |
+| API                                   | Description                                                   |
+| :------------------------------------ | :------------------------------------------------------------ |
+| `maplebirch.tool.rand.create(state?)` | Create a generator                                            |
+| `rng.seed`                            | Get or reset the seed                                         |
+| `rng.int(max)`                        | Generate an integer from `0` to `max`                         |
+| `rng.int(min, max)`                   | Draw an integer between inclusive bounds, including negatives |
+| `rng.unit()`                          | Draw a number in `[0, 1)`                                     |
+| `rng.pick(items)`                     | Pick an item without modifying the array                      |
+| `rng.pluck(items)`                    | Remove and return a random item                               |
+| `rng.shuffle(items)`                  | Shuffle in place and return the same array                    |
+| `rng.percent()`                       | Generate an integer from `1` to `100`                         |
+| `rng.back(steps?)`                    | Move the random history pointer backward                      |
+| `rng.forward(steps?)`                 | Move the pointer forward through existing history             |
+| `rng.history`                         | Copy of generated result history                              |
+| `rng.index`                           | Current history pointer                                       |
 
 Each call to `int(max)` or `percent()` advances the random pointer.
 
@@ -107,12 +112,16 @@ const index = rng.int(4); // 0, 1, 2, 3, 4
 const value = rng.int(100); // 0-100
 ```
 
-Picking from an array:
+Draw two different duties for a shift by removing each one as you assign it.
 
 ```javascript
-const list = ['a', 'b', 'c'];
-const item = list[rng.int(list.length - 1)];
+const tasks = ['counter', 'kitchen', 'cleanup'];
+const first = rng.pluck(tasks); // Remove the assigned duty.
+const second = rng.pluck(tasks);
+const delay = rng.int(-5, 10); // Five minutes early through ten minutes late.
 ```
+
+On an empty list, `pick` and `pluck` return `undefined` without consuming a draw. Shuffling a nonempty list of length n takes n − 1 draws. See [random distributions and saves](numpy.md) to reuse this source with `maplebirch.numpy.random.from(rng)`.
 
 ## Back And Forward
 

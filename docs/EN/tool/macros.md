@@ -423,8 +423,12 @@ Use `maplebirch.tool.text` to register content, build fragments and edit existin
 
 ### Entry Point
 
+Call static methods on `maplebirch.tool.text`. Create a separate `Store` for each collection of hints. It keeps the first occurrence of each value in insertion order. Read `play` to join them. Recreate the collection on reload.
+
 ```javascript
-maplebirch.tool.text;
+const hints = new maplebirch.tool.text.Store();
+hints.push('Take an umbrella. ', 'The library closes soon.', 'Take an umbrella. ');
+console.log(hints.play); // Take an umbrella. The library closes soon.
 ```
 
 ### Minimal Example

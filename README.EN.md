@@ -189,6 +189,7 @@ The [English documentation index](docs/EN/README.md) groups guides by topic. Thi
 - [English documentation index](docs/EN/README.md)
 - [boot.json configuration](docs/EN/core/boot.md)
 - [Utilities](docs/EN/tool/values.md)
+- [Numerical tools](docs/EN/tool/numpy.md)
 - [Event emitter](docs/EN/core/events.md)
 - [Translation service](docs/EN/tool/language.md)
 - [SugarCube macros](docs/EN/tool/macros.md)

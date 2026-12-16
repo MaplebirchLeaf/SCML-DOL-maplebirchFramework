@@ -8,6 +8,7 @@ import * as jsyaml from 'js-yaml';
 import { Howl, Howler } from 'howler';
 import { version, Languages } from './constants';
 import * as utils from './utils';
+import NumPy from './utils/numpy';
 import prototype from './compat/Prototype';
 import ModLoader from './host/ModLoader';
 import SugarCube from './host/SugarCube';
@@ -80,6 +81,7 @@ const MaplebirchCore = class MaplebirchCore {
   public readonly trigger: Emitter['trigger'];
 
   public readonly utils = utils.publicUtils;
+  public readonly numpy = Object.freeze(NumPy);
   public readonly yaml = Object.freeze({ ...jsyaml });
   public readonly howler = Object.freeze({ Howl, Howler });
 

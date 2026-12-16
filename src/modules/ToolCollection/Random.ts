@@ -1,5 +1,6 @@
 import maplebirch from '../../core';
 import type { ScopedLog } from '../../infra/Diagnostics';
+import { clamp } from '../../utils/array';
 
 export interface RandState {
   seed: number | null;
@@ -32,13 +33,34 @@ class Random {
     this.state.index = 0;
   }
 
-  public int(max: number): number {
-    const limit = Math.max(0, Math.floor(Number(max) || 0));
-    return Math.floor((this.next() / this.modulus) * (limit + 1));
+  public unit(): number {
+    return this.next() / this.modulus;
+  }
+
+  public int(min: number, max?: number): number {
+    const first = max === undefined ? 0 : Math.floor(min);
+    const last = max === undefined ? Math.max(0, Math.floor(Number(min) || 0)) : Math.floor(max);
+    return Math.min(first, last) + Math.floor(this.unit() * (Math.abs(last - first) + 1));
   }
 
   public percent(): number {
-    return Math.floor((this.next() / this.modulus) * 100) + 1;
+    return this.int(1, 100);
+  }
+
+  public pick<T>(items: readonly T[]): T | undefined {
+    return items.length ? items[this.int(items.length - 1)] : undefined;
+  }
+
+  public pluck<T>(items: T[]): T | undefined {
+    return items.length ? items.splice(this.int(items.length - 1), 1)[0] : undefined;
+  }
+
+  public shuffle<T>(items: T[]): T[] {
+    for (let i = items.length - 1; i > 0; i--) {
+      const j = this.int(i);
+      [items[i], items[j]] = [items[j], items[i]];
+    }
+    return items;
   }
 
   public back(steps = 1): void {
@@ -92,8 +114,7 @@ class Random {
     } else {
       this.state.history = [];
     }
-    const index = Math.trunc(Number(this.state.index));
-    this.state.index = Math.clamp(index, 0, this.state.history.length, 0);
+    this.state.index = clamp(Math.trunc(this.state.index), 0, this.state.history.length);
   }
 }
 

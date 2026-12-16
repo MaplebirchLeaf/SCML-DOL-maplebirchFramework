@@ -10,7 +10,6 @@ import DoLMacros from './ToolCollection/Macros';
 import DoLPatches, { type Patches } from './ToolCollection/Patches';
 import Config, { type FrameworkConfig } from './ToolCollection/Config';
 import Menus from './ToolCollection/Menus';
-import TextStore from './ToolCollection/TextStore';
 import { zones, specialWidget, defaultData, locationPassage, widgetPassage } from './ToolCollection/Zones';
 
 export type { FrameworkConfig, Patches };
@@ -44,8 +43,6 @@ class DoLToolCollection extends ToolCollection {
       this.patch.apply('init');
       dol.setup.maplebirch ??= {};
       this.widgets.install();
-      dol.setup.maplebirch.hint = new TextStore();
-      dol.setup.maplebirch.content = new TextStore();
     });
     this.menus.install();
   }

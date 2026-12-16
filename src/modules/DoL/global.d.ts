@@ -284,7 +284,7 @@ declare global {
 
     readonly midnight: DateTime;
     readonly dayState: string;
-    readonly weekDay: number;
+    get weekDay(): number;
     readonly weekDayName: string;
     readonly monthName: string;
     readonly weekEnd: boolean;
@@ -295,7 +295,7 @@ declare global {
     readonly fractionOfDayFromNoon: number;
     readonly simplifiedDayFactor: number;
     readonly fractionOfYear: number;
-    readonly seasonFactor: number;
+    get seasonFactor(): number;
   }
 
   interface MoonPhase {

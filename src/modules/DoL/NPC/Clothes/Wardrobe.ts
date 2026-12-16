@@ -1,6 +1,5 @@
+import { dataParser, isRecord } from '../../../../utils/config';
 import { load } from 'js-yaml';
-import { dataParser } from '../../../../utils/data';
-import { isRecord } from '../../../../utils/object';
 import Diagnostics from '../../../../infra/Diagnostics';
 import builtinWardrobe from '../../assets/npc-clothes.yaml?raw';
 import type { Condition } from '../Clothes';

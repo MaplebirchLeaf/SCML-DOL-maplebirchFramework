@@ -151,6 +151,7 @@ These guides cover **DoL 0.5.14.x** and **Maplebirch 5.7.0**. The first two less
 | :------------------------------------------------- | :---------------------------------------------------------------------------- |
 | [Data utilities](tool/values.md)                   | Check whether a helper such as `clone`, `equal` or `merge` changes its input. |
 | [Images and binary data](tool/values.md#loadimage) | Load images and convert bytes and Base64 data.                                |
+| [Numerical tools](tool/numpy.md)                   | Compare shifts, track rolling averages and sample a normal distribution.      |
 | [Random numbers](tool/random.md)                   | Set a seed, make a draw and reproduce a sequence.                             |
 | [Saving random state](tool/random.md#save-data)    | Continue from the previous draw after loading.                                |
 | [Mod save migration](tool/migration.md)            | Call `tool.migration` for a mod’s own fields, type changes and defaults.      |

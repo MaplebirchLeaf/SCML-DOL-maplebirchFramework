@@ -1,9 +1,8 @@
+import { compileCondition } from '../../../utils/config';
 import type NPCManager from '../NPC';
 import OutfitSets from './Clothes/OutfitSets';
 import Art from './Clothes/Art';
 import Wardrobe from './Clothes/Wardrobe';
-
-import { compileBooleanExpression } from '../../../utils/condition';
 
 export type Condition = boolean | string | (() => boolean) | Condition[];
 
@@ -23,7 +22,7 @@ class NPCClothes {
     if (Array.isArray(condition)) return condition.every(item => this.matches(item));
     if (typeof condition === 'boolean') return condition;
     try {
-      return typeof condition === 'function' ? condition() : compileBooleanExpression(condition)();
+      return compileCondition(condition)();
     } catch (error) {
       this.manager.log('NPC 服装条件求值失败', 'WARN', error);
       return false;

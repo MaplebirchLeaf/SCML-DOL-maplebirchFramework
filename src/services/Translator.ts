@@ -1,5 +1,5 @@
+import { dataParser } from '../utils/config';
 import { Languages, Translations, type LanguageCode } from '../constants';
-import { dataParser } from '../utils/data';
 import type ModLoader from '../host/ModLoader';
 import Catalog from '../infra/Catalog';
 import Diagnostics from '../infra/Diagnostics';

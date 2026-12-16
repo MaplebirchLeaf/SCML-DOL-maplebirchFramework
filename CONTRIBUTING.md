@@ -109,6 +109,8 @@ flowchart LR
 | 通用入口   | 公开宿主、基础设施、基础服务和可复用模块 | [main.ts](src/main.ts) 公开 `Emitter`、`Module`、`ToolCollection` |
 | 最外层入口 | 选择服务和游戏，保留默认实例             | [index.ts](src/index.ts)                                          |
 
+[数值工具](src/utils/numpy.ts) 和数组、矩阵、分布算法放在 `src/utils/`，由 [core.ts](src/core.ts) 提供 `maplebirch.numpy`。通用入口和 DoL 入口都可以使用。这里不调用 `define`。
+
 例如，给日程添加公开的条件类型，在 `Schedule.ts` 定义后从 `NPC.ts` 导出。DoL 入口已有 `export type * from './NPC'`，作者可以直接从包根导入。只在日程内部使用的辅助类型留在实现文件。
 
 ### 全局声明与类型包
@@ -131,6 +133,8 @@ maplebirch.on(':npcMemory', logMemory);
 
 > [!IMPORTANT]
 > 类型包只提供声明。DoL 作者用 `@scml-dol-maplebirch/types`，只需要通用能力的项目用 `@scml-dol-maplebirch/types/core`。后一种项目应使用支持包子路径的模块解析方式，例如 `bundler`，并从 `compilerOptions.types` 移除 DoL 根包。两种入口同时加载时，TypeScript 会合并全局声明。
+
+游戏 ZIP 和 ModPack 只携带运行脚本、加载器配置、说明与许可文件。`bun run types` 仍在 `dist/` 生成声明，模组作者可以直接链接该目录，或安装独立的 `@scml-dol-maplebirch/types`。用 `bun run types:pack` 核对类型包的内容。
 
 ## 裁剪可选服务
 

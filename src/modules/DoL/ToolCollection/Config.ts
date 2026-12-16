@@ -1,7 +1,5 @@
-import { dataParser } from '../../../utils/data';
+import { dataParser, isKey, isRecord, compileCondition } from '../../../utils/config';
 import Diagnostics from '../../../infra/Diagnostics';
-import { isKey, isRecord } from '../../../utils/config';
-import { compileBooleanExpression } from '../../../utils/condition';
 import type { MaplebirchCore } from '../../../core';
 import type { BootTask } from '../../../services/AddonPlugin';
 import type { default as Zones, ZoneWidgetConfig } from '../../ToolCollection/Zones';
@@ -167,7 +165,7 @@ class Config {
     let has: boolean | (() => boolean) = false;
     if (typeof trait.has === 'string') {
       try {
-        has = compileBooleanExpression(trait.has);
+        has = compileCondition(trait.has);
       } catch (error) {
         this.core.log(`无效的 has 条件表达式: ${trait.has}`, 'ERROR', error);
       }

@@ -45,14 +45,6 @@ function patchDateTime(BaseDateTime: DateTimeConstructor): DateTimeConstructor {
   const original = Object.getOwnPropertyDescriptors(BaseDateTime.prototype);
   const totalDays = BaseDateTime.getTotalDaysSinceStart;
   const leapYear = BaseDateTime.isLeapYear;
-  const toSerialYear = (year: number): number => {
-    if (year === 0) throw new Error('Invalid year: year 0 is not supported.');
-    return year > 0 ? year : year + 1;
-  };
-
-  const fromSerialYear = (serialYear: number): number => {
-    return serialYear > 0 ? serialYear : serialYear - 1;
-  };
 
   class PatchedDateTime extends BaseDateTime {
     public constructor(...args: [year?: number | DateTimeData, month?: number, day?: number, hour?: number, minute?: number, second?: number]) {
@@ -65,23 +57,27 @@ function patchDateTime(BaseDateTime: DateTimeConstructor): DateTimeConstructor {
     }
 
     public static toSerialYear(year: number): number {
-      return toSerialYear(year);
+      if (year === 0) throw new Error('Invalid year: year 0 is not supported.');
+      return year > 0 ? year : year + 1;
     }
 
-    public static fromSerialYear(serialYear: number): number {
-      return fromSerialYear(serialYear);
+    public static fromSerialYear(year: number): number {
+      return year > 0 ? year : year - 1;
     }
 
     public static getTotalDaysSinceStart(year: number): number {
-      if (year > 0) return totalDays.call(this, year);
-      const yearsBefore = toSerialYear(year) - 1;
-      return yearsBefore * 365 + Math.floor(yearsBefore / 4) - Math.floor(yearsBefore / 100) + Math.floor(yearsBefore / 400);
+      return totalDays.call(this, toSerialYear(year));
     }
 
     public static isLeapYear(year: number): boolean {
       if (year >= 0) return leapYear.call(this, year);
-      const serialYear = toSerialYear(year);
-      return serialYear % 4 === 0 && (serialYear % 100 !== 0 || serialYear % 400 === 0);
+      return year === -1 || leapYear.call(this, toSerialYear(year));
+    }
+
+    private static monthStart(year: number, month: number, lengths = PatchedDateTime.getDaysOfMonthFromYear(year)): number {
+      let days = PatchedDateTime.getTotalDaysSinceStart(year);
+      for (let i = 0; i < month - 1; i++) days += lengths[i];
+      return days;
     }
 
     public toTimestamp(year: number, month: number, day: number, hour: number, minute: number, second: number): this {
@@ -95,7 +91,7 @@ function patchDateTime(BaseDateTime: DateTimeConstructor): DateTimeConstructor {
       const daysInMonth = PatchedDateTime.getDaysOfMonthFromYear(year);
       if (day < 1 || day > daysInMonth[month - 1]) throw new Error(`Invalid date: Day must be between 1-${daysInMonth[month - 1]}.`);
 
-      const totalDays = PatchedDateTime.getTotalDaysSinceStart(year) + daysInMonth.slice(0, month - 1).reduce((sum, value) => sum + value, 0) + day - 1;
+      const totalDays = PatchedDateTime.monthStart(year, month, daysInMonth) + day - 1;
       const timeStamp = totalDays * constants.secondsPerDay + hour * constants.secondsPerHour + minute * constants.secondsPerMinute + second;
       if (timeStamp < constants.MIN_DATE.timeStamp || timeStamp > constants.MAX_DATE.timeStamp) {
         throw new Error(`Invalid timestamp: Timestamp cannot be lower than ${constants.MIN_DATE.timeStamp} or higher than ${constants.MAX_DATE.timeStamp}.`);
@@ -165,63 +161,48 @@ function patchDateTime(BaseDateTime: DateTimeConstructor): DateTimeConstructor {
     public addYears(years: number): this {
       if (this.year > 0 && this.year + years > 0) return original.addYears.value.call(this, years);
       if (!years) return this;
-      let year = this.year + years;
-      if (this.year < 0 && year >= 0) year += 1;
-      if (this.year > 0 && year <= 0) year -= 1;
+      const year = fromSerialYear(toSerialYear(this.year) + years);
       const daysInMonth = PatchedDateTime.getDaysOfMonthFromYear(year);
       const day = Math.min(this.day, daysInMonth[this.month - 1]);
       return this.toTimestamp(year, this.month, day, this.hour, this.minute, this.second);
     }
 
     public addMonths(months: number): this {
-      if (this.year > 0 && toSerialYear(this.year) * 12 + this.month - 1 + months >= 12) return original.addMonths.value.call(this, months);
+      const totalMonth = toSerialYear(this.year) * 12 + this.month - 1 + months;
+      if (this.year > 0 && totalMonth >= 12) return original.addMonths.value.call(this, months);
       if (!months) return this;
-      const totalMonth = toSerialYear(this.year) * 12 + (this.month - 1) + months;
       const serialYear = Math.floor(totalMonth / 12);
       const month = (((totalMonth % 12) + 12) % 12) + 1;
       const year = fromSerialYear(serialYear);
       const day = Math.min(this.day, PatchedDateTime.getDaysOfMonthFromYear(year)[month - 1]);
       return this.toTimestamp(year, month, day, this.hour, this.minute, this.second);
     }
+
+    public get weekDay(): number {
+      if (this.year > 0) return original.weekDay.get!.call(this);
+      const dayNumber = Math.floor(this.timeStamp / constants.secondsPerDay);
+      const weekDayOffset = dol.variables.weekDayOffset ?? 6;
+      return ((((dayNumber + weekDayOffset + 2) % 7) + 7) % 7) + 1;
+    }
+
+    public get seasonFactor(): number {
+      const crossesStart = this.year === 1 && (this.month < 6 || (this.month === 6 && this.day < 21));
+      const crossesEnd = this.year === constants.MAX_DATE.year && this.month === 12 && this.day >= 21;
+      if (this.year > 0 && !crossesStart && !crossesEnd) return original.seasonFactor.get!.call(this);
+      const solstice = (year: number, month: number) => (PatchedDateTime.monthStart(year, month) + 20) * constants.secondsPerDay;
+      const summer = solstice(this.year, 6);
+      const winter = solstice(this.year, 12);
+      const beforeSummer = this.timeStamp < summer;
+      const afterWinter = this.timeStamp >= winter;
+      const serialYear = toSerialYear(this.year);
+      const previous = beforeSummer ? solstice(fromSerialYear(serialYear - 1), 12) : afterWinter ? winter : summer;
+      const next = beforeSummer ? summer : afterWinter ? solstice(fromSerialYear(serialYear + 1), 6) : winter;
+      const factor = (this.timeStamp - previous) / (next - previous);
+      return beforeSummer || afterWinter ? 1 - factor : factor;
+    }
   }
 
-  Object.defineProperties(PatchedDateTime.prototype, {
-    weekDay: {
-      get(this: DateTime) {
-        if (this.year > 0) return original.weekDay.get!.call(this);
-        const dayNumber = Math.floor(this.timeStamp / constants.secondsPerDay);
-        const weekDayOffset = dol.variables.weekDayOffset ?? 6;
-        return ((((dayNumber + weekDayOffset + 2) % 7) + 7) % 7) + 1;
-      },
-      configurable: true
-    },
-    seasonFactor: {
-      get(this: DateTime) {
-        const crossesStart = this.year === 1 && (this.month < 6 || (this.month === 6 && this.day < 21));
-        const crossesEnd = this.year === constants.MAX_DATE.year && this.month === 12 && this.day >= 21;
-        if (this.year > 0 && !crossesStart && !crossesEnd) return original.seasonFactor.get!.call(this);
-        const solstice = (year: number, month: number) => {
-          const days =
-            PatchedDateTime.getTotalDaysSinceStart(year) +
-            PatchedDateTime.getDaysOfMonthFromYear(year)
-              .slice(0, month - 1)
-              .reduce((sum, days) => sum + days, 0) +
-            20;
-          return days * constants.secondsPerDay;
-        };
-        const summer = solstice(this.year, 6);
-        const winter = solstice(this.year, 12);
-        const beforeSummer = this.timeStamp < summer;
-        const afterWinter = this.timeStamp >= winter;
-        const serialYear = toSerialYear(this.year);
-        const previous = beforeSummer ? solstice(fromSerialYear(serialYear - 1), 12) : afterWinter ? winter : summer;
-        const next = beforeSummer ? summer : afterWinter ? solstice(fromSerialYear(serialYear + 1), 6) : winter;
-        const factor = (this.timeStamp - previous) / (next - previous);
-        return beforeSummer || afterWinter ? 1 - factor : factor;
-      },
-      configurable: true
-    }
-  });
+  const { toSerialYear, fromSerialYear } = PatchedDateTime;
   for (const name of ['toSerialYear', 'fromSerialYear', 'getTotalDaysSinceStart', 'isLeapYear']) Object.defineProperty(BaseDateTime, name, Object.getOwnPropertyDescriptor(PatchedDateTime, name)!);
   for (const [name, descriptor] of Object.entries(Object.getOwnPropertyDescriptors(PatchedDateTime.prototype))) {
     if (name !== 'constructor') Object.defineProperty(BaseDateTime.prototype, name, descriptor);

@@ -232,6 +232,7 @@ npm install -D @scml-dol-maplebirch/types
 - [boot.json 配置][BootJson]
 - [模块与诊断](docs/CN/core/modules.md)
 - [工具函数][Utilities]
+- [数值计算](docs/CN/tool/numpy.md)
 - [事件发射器][EventEmitter]
 - [翻译服务][Translator]
 - [SugarCube 宏][SugarCubeMacro]

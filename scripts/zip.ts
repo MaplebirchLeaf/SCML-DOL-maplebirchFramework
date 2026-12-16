@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { glob, readFile, readdir } from 'node:fs/promises';
+import { glob, readFile } from 'node:fs/promises';
 import { readPackageJSON } from 'pkg-types';
 import AdmZip from 'adm-zip';
 import { collectThirdPartyNotices } from './notices';
@@ -19,16 +19,6 @@ export interface PackageInfo extends BootOptions {
 export interface PackageAsset {
   fileName: string;
   buffer: Buffer;
-}
-
-async function declarationFiles(directory: string, base = directory): Promise<string[]> {
-  const files: string[] = [];
-  for (const entry of await readdir(directory, { withFileTypes: true })) {
-    const filePath = path.join(directory, entry.name);
-    if (entry.isDirectory()) files.push(...(await declarationFiles(filePath, base)));
-    else if (entry.isFile() && entry.name.endsWith('.d.ts')) files.push(path.relative(base, filePath));
-  }
-  return files.sort((first, second) => first.localeCompare(second, 'en'));
 }
 
 export async function resolvePackageInfo(rootDir: string): Promise<PackageInfo> {
@@ -65,8 +55,6 @@ export function devZipFileName(name: string, version: string): string {
 }
 
 async function packageFiles(rootDir: string): Promise<Map<string, Buffer>> {
-  const distDir = path.join(rootDir, 'dist');
-
   const { name, version, nickName, alias, dependenceInfo } = await resolvePackageInfo(rootDir);
 
   const additionFiles = ['LICENSE', 'LICENSE-CC-BY-NC-SA-4.0', 'README.md', 'THIRD_PARTY_NOTICES'];
@@ -91,19 +79,14 @@ async function packageFiles(rootDir: string): Promise<Map<string, Buffer>> {
     dependenceInfo
   };
 
-  const files = new Map([
+  return new Map([
     ['LICENSE', await readFile(path.join(rootDir, 'LICENSE'))],
     ['LICENSE-CC-BY-NC-SA-4.0', await readFile(path.join(rootDir, 'LICENSE-CC-BY-NC-SA-4.0'))],
     ['README.md', await readFile(path.join(rootDir, 'README.md'))],
     ['THIRD_PARTY_NOTICES', notices],
     ['boot.json', Buffer.from(JSON.stringify(boot, null, 2))],
-    ['dist/inject_early.js', await readFile(path.join(distDir, 'inject_early.js'))]
+    ['dist/inject_early.js', await readFile(path.join(rootDir, 'dist/inject_early.js'))]
   ]);
-
-  const declarations = await declarationFiles(distDir);
-  if (!declarations.includes('maplebirch.d.ts')) throw new Error('dist/maplebirch.d.ts is missing; run bun run types');
-  for (const file of declarations) files.set(`dist/${file}`, await readFile(path.join(distDir, file)));
-  return files;
 }
 
 export async function createZip(rootDir: string): Promise<Buffer> {

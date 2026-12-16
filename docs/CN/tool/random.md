@@ -49,6 +49,11 @@ const index = rng.int(5); // 0-5
 | `maplebirch.tool.rand.create(state?)` | 创建随机数生成器               |
 | `rng.seed`                            | 获取或重置种子                 |
 | `rng.int(max)`                        | 生成 `0-max` 的整数            |
+| `rng.int(min, max)`                   | 指定两端，包含上下界，允许负数 |
+| `rng.unit()`                          | 抽取 `[0, 1)` 内的浮点数       |
+| `rng.pick(items)`                     | 从数组中取一项，保留原数组     |
+| `rng.pluck(items)`                    | 从原数组中取出并删除一项       |
+| `rng.shuffle(items)`                  | 原地洗牌并返回同一个数组       |
 | `rng.percent()`                       | 生成 `1-100` 的整数            |
 | `rng.back(steps?)`                    | 把随机历史指针向后回退         |
 | `rng.forward(steps?)`                 | 在已生成的历史中把指针向前恢复 |
@@ -107,12 +112,16 @@ const index = rng.int(4); // 0, 1, 2, 3, 4
 const value = rng.int(100); // 0-100
 ```
 
-如果要从数组中取值：
+同一班次需要安排两项不同的工作，可以从候选列表里依次抽出。
 
 ```javascript
-const list = ['a', 'b', 'c'];
-const item = list[rng.int(list.length - 1)];
+const tasks = ['counter', 'kitchen', 'cleanup'];
+const first = rng.pluck(tasks); // 移除已分配的工作
+const second = rng.pluck(tasks);
+const delay = rng.int(-5, 10); // 允许提前五分钟或迟到十分钟
 ```
+
+空数组调用 `pick` 或 `pluck` 会返回 `undefined`，不消耗随机数。`shuffle` 对长度为 n 的非空数组抽取 n − 1 次。[正态分布与读档](numpy.md) 说明如何将同一随机源交给 `maplebirch.numpy.random.from(rng)`。
 
 ## 回退与恢复
 

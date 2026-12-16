@@ -1,10 +1,9 @@
+import { compileCondition, isKey, isKeyList, isRecord, isText, type LocalizedText } from '../../../utils/config';
 import type { ModBootJson } from '@scml/types/sugarcube-2-ModLoader/ModLoader';
 import Diagnostics from '../../../infra/Diagnostics';
 import Slots from './Clothes/Slots';
 import { clone } from '../../../utils/object';
 import dol from '../Host';
-import { compileBooleanExpression } from '../../../utils/condition';
-import { isKey, isKeyList, isRecord, isText, type LocalizedText } from '../../../utils/config';
 
 const addon = 'ModdedClothesAddon';
 type SlotFile = { key: string; filePath: string };
@@ -84,10 +83,6 @@ class Clothes extends Slots {
     return typeof value === 'function' || isKey(value);
   }
 
-  private static condition(value: Condition): () => boolean {
-    return typeof value === 'string' ? compileBooleanExpression(value) : value;
-  }
-
   private static label(value: LocalizedText): string {
     return typeof value === 'string' ? value : window.lanSwitch(value[0], value[1]);
   }
@@ -115,8 +110,8 @@ class Clothes extends Slots {
     try {
       this.sets.set(id, {
         ...clone(data),
-        requirements: Clothes.condition(data.requirements),
-        restoreWhen: data.restoreWhen === undefined ? undefined : Clothes.condition(data.restoreWhen)
+        requirements: compileCondition(data.requirements),
+        restoreWhen: data.restoreWhen === undefined ? undefined : compileCondition(data.restoreWhen)
       });
     } catch (error) {
       this.core.log(`Invalid clothing set ${id}: ${String(error)}`, 'WARN');

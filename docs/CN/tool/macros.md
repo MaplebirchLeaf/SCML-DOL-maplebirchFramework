@@ -421,8 +421,12 @@ maplebirch.tool.macro.wrap(
 
 ### 使用入口
 
+静态方法直接通过 `maplebirch.tool.text` 调用。需要分开收集提示时，每组创建自己的 `Store`。按插入顺序去重，`play` 返回拼接结果。刷新页面后重新创建。
+
 ```javascript
-maplebirch.tool.text;
+const hints = new maplebirch.tool.text.Store();
+hints.push('带上雨伞。', '图书馆即将闭馆。', '带上雨伞。');
+console.log(hints.play); // 带上雨伞。图书馆即将闭馆。
 ```
 
 ### 最小示例

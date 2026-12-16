@@ -25,7 +25,7 @@ class ToolCollection {
   public readonly migration: typeof Migration = Object.freeze(Migration);
   public readonly rand: typeof Random = Object.freeze(Random);
   public readonly macro: Macros;
-  public readonly text: Text;
+  public readonly text: typeof Text;
   public readonly zone: Zones;
   public readonly link: typeof LinkZone;
   public readonly label: (en: string, cn?: string) => string;
@@ -40,7 +40,7 @@ class ToolCollection {
     this.zone = Object.seal(new Zones(core, options.zones));
     this.link = Object.freeze(LinkZone.install(this));
     this.macro = Object.freeze(new (options.macro ?? Macros)(this)) as Macros;
-    this.text = Object.seal(new Text(core, this.label));
+    this.text = Object.freeze(Text.install(this));
     this.patch = new Patch((name, error) => core.infra.diagnostics.record(`Patch ${name}: ${Diagnostics.message(error)}`, 'ERROR', 'patch', error));
   }
 
