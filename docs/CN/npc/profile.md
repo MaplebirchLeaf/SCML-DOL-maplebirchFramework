@@ -15,12 +15,15 @@
 
 点击原版 `<<person>>`、`<<persons>>`、`<<combatperson>>`、`<<combatpersons>>`、`<<combatPerson>>` 或 `<<combatPersons>>` 输出的人物称呼即可查看资料。称呼沿用正文样式，已有链接和按钮保留原本的点击行为。每个称呼对应显示时的人物，后面再切换 `$index` 也不会点错人。
 
-资料卡使用[通用浮窗](../tool/macros.md#maplebirchreplace)，保留原版顶栏和关闭按钮，标题留空。宽度为 `18rem`，高度随内容调整。姓名、性别、年龄、种族在弹窗内整体居中。字段配色固定，换语言只改变文字。
+资料卡使用[通用浮窗](../tool/macros.md#maplebirchreplace)，保留原版顶栏和关闭按钮，标题留空。宽度为 `18rem`，高度随内容调整。两列资料整体居中，只用金色突出姓名或称呼。种族下方固定显示「子女」和「恋人」两行，各自显示「是」或「否」。
 
-- 性别依据人物自己的 `pronoun`。只有 `m` 和 `f` 分别显示男性和女性，其他情况显示「—」。多人场景中的 `$pronoun` 可能指代整组人。
+- 性别依据人物自己的 `pronoun`。只有 `m` 和 `f` 分别显示男性和女性，其他情况隐藏这一行。多人场景中的 `$pronoun` 可能指代整组人。
 - 年龄优先显示已有的正数 `age`，否则显示原版 `adult` 或 `teen` 分组。未认识的人物只显示场景中的称呼。
-- `npc.profile(target)` 每次构造一份展示数据，包含 `name`、`pronoun`、`age` 和 `type`。空槽返回 `undefined`。人物变化或读档后重新查询。
+- `npc.profile(target)` 每次构造一份展示数据，包含 `name`、`pronoun`、`age`、`type`、`known` 和两个布尔值 `child`、`lover`。空槽返回 `undefined`。人物变化或读档后重新查询。
 - 刷新页面时，注册脚本会重新执行。人物属性随存档恢复，资料卡和点击事件随段落重新创建。切勿将 `Profile` 实例或回调写入 `V`。
+
+> [!NOTE]
+> 「子女」表示此人是否为玩家的子女。模组需用 `childId` 关联原版子女记录，且玩家已知其出生和亲子关系。「恋人」要求玩家已知对方身份，且原版 `isLoveInterest` 返回 `true`。尚未确认的关系显示「否」，以免提前透露剧情。
 
 ```javascript
 const { npc } = maplebirch;
@@ -80,9 +83,12 @@ npc.add({ nam: 'LibraryClerk', type: 'plant', leafColour: 'gold' });
 // 只在生成时检查条件。这里举例让指定地点出现树灵。
 maplebirch.npc.addType('myMod:dryad', {
   name: '树灵',
+  model: true,
   match: person => person.type === 'human' && V.location === 'myModGrove'
 });
 ```
+
+自定义种族的字符串直接保存在 `C.npc[name].type`、`V.per_npc[key].type` 或 `V.NPCList[slot].type`。人形种族可以用 `model: true` 启用玩家模型。立绘不会改写种族。
 
 `generateNPC` 和 `generateBEAST` 采用首条命中的 `match`。要主动更换已有角色的类型，用 `npc.setType(person, 'myMod:dryad')`。新值会影响原版的 `type === 'human'` 等判断。如果仍应走人类剧情，请保留 `human`，把差异写进人物自己的属性。
 

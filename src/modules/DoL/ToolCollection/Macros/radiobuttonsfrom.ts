@@ -1,5 +1,6 @@
 import maplebirch from '../../../../core';
 import { bindLanguageUpdate, text, type MacroContext } from './helpers';
+import { lanSwitch } from './lanSwitch';
 
 function parseRadio(input: unknown): unknown[] | null {
   if (Array.isArray(input)) return input;
@@ -35,15 +36,14 @@ export function radiobuttonsfrom(this: MacroContext): HTMLElement | void {
   const separator = this.args.length > 2 ? text(this.args[2]) : ' | ';
   const content = (payload[0]?.contents || '').trim();
   const passageObj = this.passageObj;
-  const options: Array<{ value: string; data: unknown }> = [];
+  const labels: Array<{ element: JQuery; source: unknown }> = [];
   const $container = jQuery('<span>').addClass('radiobuttonsfrom-container');
 
   parsed.forEach((option, index) => {
-    const $label = jQuery('<label>').addClass('radiobuttonsfrom-label');
+    const $label = jQuery('<label>').addClass('radiobuttonsfrom-label d-inline-flex');
     const $temp = jQuery(document.createElement('div'));
-    const optionValue = Array.isArray(option) && option.length >= 2 ? text(option[0]) : text(option);
-    const displayData = Array.isArray(option) && option.length >= 2 ? option[1] : option;
-    options.push({ value: optionValue, data: displayData });
+    const [value, label] = Array.isArray(option) && option.length >= 2 ? option : [option, option];
+    const optionValue = text(value);
     try {
       new maplebirch.SugarCube.Wikifier($temp[0], `<<radiobutton ${JSON.stringify(varPath)} ${JSON.stringify(optionValue)} autocheck>>`);
       if (content) {
@@ -55,7 +55,8 @@ export function radiobuttonsfrom(this: MacroContext): HTMLElement | void {
         );
       }
       $temp.children().appendTo($label);
-      $label.append(jQuery('<span>').addClass('radiobuttonsfrom-text').attr('data-option-index', index));
+      const element = jQuery('<span>').addClass('radiobuttonsfrom-text').appendTo($label);
+      labels.push({ element, source: label ?? optionValue });
       $container.append($label);
       if (index < parsed.length - 1) $container.append(document.createTextNode(separator));
     } catch (error) {
@@ -65,27 +66,11 @@ export function radiobuttonsfrom(this: MacroContext): HTMLElement | void {
 
   $container.appendTo(this.output);
   const update = () => {
-    const language = maplebirch.services.translator.language;
-    options.forEach((option, index) => {
-      try {
-        const $text = $container.find(`.radiobuttonsfrom-text[data-option-index="${index}"]`);
-        const data = option?.data;
-        let displayText = '';
-        if (Array.isArray(data)) {
-          displayText = text(data[0] ?? option.value);
-          if (language === 'CN' && data.length > 1) displayText = text(data[1] ?? data[0] ?? option.value);
-        } else if (data && typeof data === 'object') {
-          displayText = text((data as Record<string, unknown>)[language] ?? (data as Record<string, unknown>).EN ?? (data as Record<string, unknown>).CN ?? option.value);
-        } else {
-          displayText = text(data ?? option.value);
-        }
-        $text.empty();
-        if (/<[^>]+>/.test(displayText)) $text.html(displayText);
-        else $text.text(displayText);
-      } catch (error) {
-        maplebirch.log(`radiobuttonsfrom update option failed: ${index}`, 'ERROR', error, option);
-      }
-    });
+    for (const { element, source } of labels) {
+      const label = lanSwitch(source);
+      if (/<[^>]+>/.test(label)) element.html(label);
+      else element.text(label);
+    }
   };
   update();
   bindLanguageUpdate($container, 'radiobuttonsfrom', update);

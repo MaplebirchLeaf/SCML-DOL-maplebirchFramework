@@ -9,7 +9,6 @@ const bodyDefaults = { hair_sides_length: 200, hair_fringe_length: 200 };
 export interface NPCData extends NPCBase {
   nam: string;
   gender?: 'm' | 'f' | 'h' | 'n';
-  pronoun?: PronounCode;
   title?: string;
   insecurity?: string;
   chastity?: { penis: string; vagina: string; anus: string };
@@ -115,7 +114,7 @@ export class NamedNPC {
   public hair_fringe_length: number;
   public eyeColour: string;
   public hairColour: string;
-  public pronoun: PronounCode;
+  public pronoun: PronounCode | 'none';
   public pronouns: Record<string, string> = {};
   public bottomsize: number;
   declare public skincolour?: number;

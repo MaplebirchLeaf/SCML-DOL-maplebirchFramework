@@ -2,29 +2,26 @@
 
 <<setupOptions>>
 <details open>
-  <summary class='settingsHeader options'><span class='gold'><<lanSwitch 'Maplebirch Framework' '秋枫白桦框架'>></span></summary>
+  <summary class='settingsHeader options'><span class='gold'><<lanSwitch 'settings.title'>></span></summary>
   <div class='settingsGrid'>
 
     <div class='settingsToggleItemWide maplebirch-options-actions'>
-      <<lanButton 'reset defaults' 'title' 'class:gold'>><<run maplebirch.var.optionsStorage('reset')>><<replace #customOverlayContent>><<maplebirchOptions>><</replace>><</lanButton>>
-      <<lanButton 'save current settings' 'title' 'class:gold'>><<run maplebirch.var.optionsStorage('save')>><</lanButton>>
-      <<lanButton 'restore saved settings' 'title' 'class:gold'>><<run maplebirch.var.optionsStorage('restore')>><<replace #customOverlayContent>><<maplebirchOptions>><</replace>><</lanButton>>
+      <<lanButton 'settings.reset' 'title' 'class:gold'>><<run maplebirch.var.optionsStorage('reset')>><<replace #customOverlayContent>><<maplebirchOptions>><</replace>><</lanButton>>
+      <<lanButton 'settings.save' 'title' 'class:gold'>><<run maplebirch.var.optionsStorage('save')>><</lanButton>>
+      <<lanButton 'settings.load' 'title' 'class:gold'>><<run maplebirch.var.optionsStorage('restore')>><<replace #customOverlayContent>><<maplebirchOptions>><</replace>><</lanButton>>
     </div>
 
     <div class='settingsToggleItem maplebirch-relationcount-slider'><label>
-      <span class='gold'><<lanSwitch 'Minimum Stat Slots per NPC' '社交栏最少格数'>></span>
-      <<numberslider '$options.maplebirch.relationcount' $options.maplebirch.relationcount 2 10 2 { value: v => `${v}${lanSwitch(' slots','格')}`}>>
-      <span class='tooltip-anchor linkBlue' tooltip="<span class='teal'><<lanSwitch 'Reserve stat slots for each NPC in Primary Relationships. More slots are added as needed.' '为「主要关系」中的每名 NPC 预留属性格。属性较多时自动增加格数。'>></span>">(?)</span>
+      <span class='tooltip-anchor gold' tooltip-style='teal' tooltip="<<= maplebirch.t('social.slots.hint')>>"><<lanSwitch 'social.slots'>></span>
+      <<numberslider '$options.maplebirch.relationcount' $options.maplebirch.relationcount 2 10 2>>
     </label></div>
 
     <div class='settingsToggleItem'><label>
-      <<checkbox '$options.maplebirch.petLocked' false true autocheck>><<lanSwitch 'Lock Pets' '锁定桌宠'>>
-      <span class='tooltip-anchor linkBlue' tooltip="<span class='teal'><<lanSwitch 'Lock all pets in place and allow clicks to pass through.' '锁定后可直接点击桌宠遮挡的内容。'>></span>">(?)</span>
+      <<checkbox '$options.maplebirch.petLocked' false true autocheck>><span class='tooltip-anchor' tooltip-style='teal' tooltip="<<= maplebirch.t('pet.lock.hint')>>"><<lanSwitch 'pet.lock'>></span>
     </label></div>
 
     <div class='settingsToggleItem'><label>
-      <<checkbox '$options.maplebirch.character.pet.enabled' false true autocheck>><<lanSwitch 'Show Player Pet' '显示玩家桌宠'>>
-      <span class='tooltip-anchor linkBlue' tooltip="<span class='teal'><<lanSwitch 'Drag to move the pet. Release to save its position.' '拖动桌宠可调整位置，松开后自动保存。'>></span>">(?)</span>
+      <<checkbox '$options.maplebirch.character.pet.enabled' false true autocheck>><span class='tooltip-anchor' tooltip-style='teal' tooltip="<<= maplebirch.t('pet.show.hint')>>"><<lanSwitch 'pet.show'>></span>
       <<lanLink 'reset' 'capitalize' 'class:teal'>>
         <<set $options.maplebirch.character.pet.mask to 25>>
         <<set $options.maplebirch.character.pet.rotation to 0>>
@@ -36,21 +33,21 @@
     </label></div>
 
     <div class='settingsToggleItem maplebirch-relationcount-slider'><label>
-      <span class='gold'><<lanSwitch 'Pet Size' '桌宠大小'>></span>
+      <span class='gold'><<lanSwitch 'pet.size'>></span>
       <<numberslider '$options.maplebirch.character.pet.scale' $options.maplebirch.character.pet.scale 0.5 1 0.05 { onInputChange: value => { maplebirch.char.pet.sync(); }, value: v => `${Math.round(v * 100)}%` }>>
     </label></div>
 
-    <div class='settingsToggleItem maplebirch-relationcount-slider'><label><span class='gold'><<lanSwitch 'Pet Mask Position' '桌宠遮罩位置'>></span>
+    <div class='settingsToggleItem maplebirch-relationcount-slider'><label><span class='gold'><<lanSwitch 'pet.mask'>></span>
       <<numberslider '$options.maplebirch.character.pet.mask' $options.maplebirch.character.pet.mask -128 128 1 { onInputChange: value => { maplebirch.char.pet.sync(); }, value: v => `${v}px` }>>
     </label></div>
 
     <div class='settingsToggleItem maplebirch-relationcount-slider'><label>
-      <span class='gold'><<lanSwitch 'Pet Mask Angle' '桌宠遮罩角度'>></span>
+      <span class='gold'><<lanSwitch 'pet.angle'>></span>
       <<numberslider '$options.maplebirch.character.pet.rotation' $options.maplebirch.character.pet.rotation -90 90 1 { onInputChange: value => { maplebirch.char.pet.sync(); }, value: v => `${v}°` }>>
     </label></div>
 
     <div class='settingsToggleItem maplebirch-relationcount-slider'><label>
-      <span class='gold'><<lanSwitch 'Model Mask Position' '模型遮罩位置'>></span><<numberslider '$options.maplebirch.character.mask' $options.maplebirch.character.mask -128 128 1 { onInputChange: value => { maplebirch.SugarCube.Wikifier.wikifyEval('<<updatesidebarimg>>'); }, value: v => `${v}px` }>>
+      <span class='gold'><<lanSwitch 'model.mask'>></span><<numberslider '$options.maplebirch.character.mask' $options.maplebirch.character.mask -128 128 1 { onInputChange: value => { maplebirch.SugarCube.Wikifier.wikifyEval('<<updatesidebarimg>>'); }, value: v => `${v}px` }>>
       <<lanLink 'reset' 'capitalize' 'class:teal'>>
         <<set $options.maplebirch.character.mask to 0>>
         <<set $options.maplebirch.character.rotation to 0>>
@@ -60,53 +57,52 @@
     </label></div>
 
     <div class='settingsToggleItem maplebirch-relationcount-slider'><label>
-      <span class='gold'><<lanSwitch 'Model Mask Angle' '模型遮罩角度'>></span>
+      <span class='gold'><<lanSwitch 'model.angle'>></span>
       <<numberslider '$options.maplebirch.character.rotation' $options.maplebirch.character.rotation -90 90 1 { onInputChange: value => { maplebirch.SugarCube.Wikifier.wikifyEval('<<updatesidebarimg>>'); }, value: v => `${v}°` }>>
     </label></div>
 
     <div class='settingsToggleItem'>
-      <span class='gold'><<lanSwitch 'Portrait Hair Gradient' '立绘发色渐变'>></span><br>
-      <<radiobuttonsfrom '$options.maplebirch.character.charArt.type' 'fringe[Fringe,刘海]|sides[Sides,侧发]'>><<replace #customOverlayContent>><<maplebirchOptions>><</replace>><</radiobuttonsfrom>>
+      <span class='gold'><<lanSwitch 'hair.gradient.portrait'>></span><br>
+      <<radiobuttonsfrom '$options.maplebirch.character.charArt.type' 'fringe[hair.fringe.label]|sides[hair.sides.label]'>><<replace #customOverlayContent>><<maplebirchOptions>><</replace>><</radiobuttonsfrom>>
       <<lanListbox '$options.maplebirch.character.charArt.select' autoselect>>
-        <<option 'low ombré' 'low-ombre' 'title'>>
-        <<option 'high ombré' 'high-ombre' 'title'>>
-        <<option 'split' 'split' 'title'>>
-        <<option 'face-framing highlights' 'face-frame' 'title'>>
+        <<option 'hair.gradient.low' 'low-ombre' 'title'>>
+        <<option 'hair.gradient.high' 'high-ombre' 'title'>>
+        <<option 'hair.gradient.split' 'split' 'title'>>
+        <<option 'hair.gradient.frame' 'face-frame' 'title'>>
       <</lanListbox>>
       <<lanLink 'reset' 'capitalize' 'class:teal'>><<set $options.maplebirch.character.charArt.value to maplebirch.var.hairgradients()>><<updatesidebarimg>><<replace #customOverlayContent>><<maplebirchOptions>><</replace>><</lanLink>>
       <<set _char_art_start to `$options.maplebirch.character.charArt.value['${$options.maplebirch.character.charArt.type}']['${$options.maplebirch.character.charArt.select}'][0]`>><br>
-      <<lanSwitch 'Gradient Start: ' '渐变起点：'>><<numberbox _char_art_start $options.maplebirch.character.charArt.value[$options.maplebirch.character.charArt.type][$options.maplebirch.character.charArt.select][0]>>
+      <<lanSwitch 'hair.gradient.start'>> <<numberbox _char_art_start $options.maplebirch.character.charArt.value[$options.maplebirch.character.charArt.type][$options.maplebirch.character.charArt.select][0]>>
       <div class='maplebirch-relationcount-slider'><label><<numberslider _char_art_start $options.maplebirch.character.charArt.value[$options.maplebirch.character.charArt.type][$options.maplebirch.character.charArt.select][0] 0 1 0.01 { onInputChange: value => { maplebirch.SugarCube.Wikifier.wikifyEval('<<updatesidebarimg>>'); }, value: v => `${Math.floor(v*100)}%` }>></label></div>
       <<set _char_art_end to `$options.maplebirch.character.charArt.value['${$options.maplebirch.character.charArt.type}']['${$options.maplebirch.character.charArt.select}'][1]`>><br>
-      <<lanSwitch 'Gradient End: ' '渐变终点：'>><<numberbox _char_art_end $options.maplebirch.character.charArt.value[$options.maplebirch.character.charArt.type][$options.maplebirch.character.charArt.select][1]>>
+      <<lanSwitch 'hair.gradient.end'>> <<numberbox _char_art_end $options.maplebirch.character.charArt.value[$options.maplebirch.character.charArt.type][$options.maplebirch.character.charArt.select][1]>>
       <div class='maplebirch-relationcount-slider'><label><<numberslider _char_art_end $options.maplebirch.character.charArt.value[$options.maplebirch.character.charArt.type][$options.maplebirch.character.charArt.select][1] 0 1 0.01 { onInputChange: value => { maplebirch.SugarCube.Wikifier.wikifyEval('<<updatesidebarimg>>'); }, value: v => `${Math.floor(v*100)}%` }>></label></div>
     </div>
 
     <div class='settingsToggleItem'>
-      <span class='gold'><<lanSwitch 'Close-up Hair Gradient' '特写发色渐变'>></span><br>
-      <<radiobuttonsfrom '$options.maplebirch.character.closeUp.type' 'fringe[Fringe,刘海]|sides[Sides,侧发]'>><<replace #customOverlayContent>><<maplebirchOptions>><</replace>><</radiobuttonsfrom>>
+      <span class='gold'><<lanSwitch 'hair.gradient.closeup'>></span><br>
+      <<radiobuttonsfrom '$options.maplebirch.character.closeUp.type' 'fringe[hair.fringe.label]|sides[hair.sides.label]'>><<replace #customOverlayContent>><<maplebirchOptions>><</replace>><</radiobuttonsfrom>>
       <<lanListbox '$options.maplebirch.character.closeUp.select' autoselect>>
-        <<option 'low ombré' 'low-ombre' 'title'>>
-        <<option 'high ombré' 'high-ombre' 'title'>>
-        <<option 'split' 'split' 'title'>>
-        <<option 'face-framing highlights' 'face-frame' 'title'>>
+        <<option 'hair.gradient.low' 'low-ombre' 'title'>>
+        <<option 'hair.gradient.high' 'high-ombre' 'title'>>
+        <<option 'hair.gradient.split' 'split' 'title'>>
+        <<option 'hair.gradient.frame' 'face-frame' 'title'>>
       <</lanListbox>>
       <<lanLink 'reset' 'capitalize' 'class:teal'>><<set $options.maplebirch.character.closeUp.value to maplebirch.var.hairgradients()>><<updatesidebarimg>><<replace #customOverlayContent>><<maplebirchOptions>><</replace>><</lanLink>>
       <<set _close_up_start to `$options.maplebirch.character.closeUp.value['${$options.maplebirch.character.closeUp.type}']['${$options.maplebirch.character.closeUp.select}'][0]`>><br>
-      <<lanSwitch 'Gradient Start: ' '渐变起点：'>><<numberbox _close_up_start $options.maplebirch.character.closeUp.value[$options.maplebirch.character.closeUp.type][$options.maplebirch.character.closeUp.select][0]>>
+      <<lanSwitch 'hair.gradient.start'>> <<numberbox _close_up_start $options.maplebirch.character.closeUp.value[$options.maplebirch.character.closeUp.type][$options.maplebirch.character.closeUp.select][0]>>
       <div class='maplebirch-relationcount-slider'><label><<numberslider _close_up_start $options.maplebirch.character.closeUp.value[$options.maplebirch.character.closeUp.type][$options.maplebirch.character.closeUp.select][0] 0 1 0.01 { onInputChange: value => { maplebirch.SugarCube.Wikifier.wikifyEval('<<updatesidebarimg>>'); }, value: v => `${Math.floor(v*100)}%` }>></label></div>
       <<set _close_up_end to `$options.maplebirch.character.closeUp.value['${$options.maplebirch.character.closeUp.type}']['${$options.maplebirch.character.closeUp.select}'][1]`>><br>
-      <<lanSwitch 'Gradient End: ' '渐变终点：'>><<numberbox _close_up_end $options.maplebirch.character.closeUp.value[$options.maplebirch.character.closeUp.type][$options.maplebirch.character.closeUp.select][1]>>
+      <<lanSwitch 'hair.gradient.end'>> <<numberbox _close_up_end $options.maplebirch.character.closeUp.value[$options.maplebirch.character.closeUp.type][$options.maplebirch.character.closeUp.select][1]>>
       <div class='maplebirch-relationcount-slider'><label><<numberslider _close_up_end $options.maplebirch.character.closeUp.value[$options.maplebirch.character.closeUp.type][$options.maplebirch.character.closeUp.select][1] 0 1 0.01 { onInputChange: value => { maplebirch.SugarCube.Wikifier.wikifyEval('<<updatesidebarimg>>'); }, value: v => `${Math.floor(v*100)}%` }>></label></div>
     </div>
 
-    <div class='settingsToggleItem'><label><<checkbox '$options.maplebirch.npcsidebar.show' false true autocheck>><<lanSwitch 'Show NPC Portraits' '显示 NPC 立绘'>></label><span class='tooltip-anchor linkBlue' tooltip="<span class='teal'><<lanSwitch 'Show portraits of nearby named NPCs in the sidebar.' '在侧栏显示附近具名 NPC 的立绘。'>></span>">(?)</span></div>
+    <div class='settingsToggleItem'><label><<checkbox '$options.maplebirch.npcsidebar.show' false true autocheck>><span class='tooltip-anchor' tooltip-style='teal' tooltip="<<= maplebirch.t('npc.show.hint')>>"><<lanSwitch 'npc.show'>></span></label></div>
 
-    <div class='settingsToggleItem'><label><<checkbox '$options.maplebirch.npcsidebar.model' false true autocheck>><<lanSwitch 'Use Player Model' '使用玩家模型'>></label><span class='tooltip-anchor linkBlue' tooltip="<span class='teal'><<lanSwitch 'Use the player model to render NPC portraits.' '使用玩家模型绘制 NPC 立绘。'>></span>">(?)</span></div>
+    <div class='settingsToggleItem'><label><<checkbox '$options.maplebirch.npcsidebar.model' false true autocheck>><span class='tooltip-anchor' tooltip-style='teal' tooltip="<<= maplebirch.t('npc.model.hint')>>"><<lanSwitch 'npc.model'>></span></label></div>
 
     <div class='settingsToggleItem'><label>
-      <<checkbox '$options.maplebirch.npcsidebar.pet.enabled' false true autocheck>><<lanSwitch 'Show NPC Pets' '显示 NPC 桌宠'>>
-      <span class='tooltip-anchor linkBlue' tooltip="<span class='teal'><<lanSwitch 'Drag each NPC pet separately to adjust its position.' '每个 NPC 桌宠均可单独拖动。'>></span>">(?)</span>
+      <<checkbox '$options.maplebirch.npcsidebar.pet.enabled' false true autocheck>><span class='tooltip-anchor' tooltip-style='teal' tooltip="<<= maplebirch.t('npc.pet.show.hint')>>"><<lanSwitch 'npc.pet.show'>></span>
       <<lanLink 'reset' 'capitalize' 'class:teal'>>
         <<set $options.maplebirch.npcsidebar.pet.mask to 25>>
         <<set $options.maplebirch.npcsidebar.pet.rotation to 0>>
@@ -115,82 +111,57 @@
       <</lanLink>>
     </label></div>
 
-    <div class='settingsToggleItem maplebirch-relationcount-slider'><label><span class='gold'><<lanSwitch 'NPC Pet Size' 'NPC 桌宠大小'>></span>
+    <div class='settingsToggleItem maplebirch-relationcount-slider'><label><span class='gold'><<lanSwitch 'npc.pet.size'>></span>
       <<numberslider '$options.maplebirch.npcsidebar.pet.scale' $options.maplebirch.npcsidebar.pet.scale 0.5 1 0.05 { onInputChange: value => { maplebirch.npc.Sidebar.pet.sync(); }, value: v => `${Math.round(v * 100)}%` }>>
     </label></div>
 
-    <div class='settingsToggleItem maplebirch-relationcount-slider'><label><span class='gold'><<lanSwitch 'NPC Pet Mask Position' 'NPC 桌宠遮罩位置'>></span>
+    <div class='settingsToggleItem maplebirch-relationcount-slider'><label><span class='gold'><<lanSwitch 'npc.pet.mask'>></span>
       <<numberslider '$options.maplebirch.npcsidebar.pet.mask' $options.maplebirch.npcsidebar.pet.mask -128 128 1 { onInputChange: value => { maplebirch.npc.Sidebar.pet.sync(); }, value: v => `${v}px` }>>
     </label></div>
 
-    <div class='settingsToggleItem maplebirch-relationcount-slider'><label><span class='gold'><<lanSwitch 'NPC Pet Mask Angle' 'NPC 桌宠遮罩角度'>></span>
+    <div class='settingsToggleItem maplebirch-relationcount-slider'><label><span class='gold'><<lanSwitch 'npc.pet.angle'>></span>
       <<numberslider '$options.maplebirch.npcsidebar.pet.rotation' $options.maplebirch.npcsidebar.pet.rotation -90 90 1 { onInputChange: value => { maplebirch.npc.Sidebar.pet.sync(); }, value: v => `${v}°` }>>
     </label></div>
 
     <div class='settingsToggleItemWide'>
-      <label><<checkbox '$options.maplebirch.npcsidebar.second_model' false true autocheck>><<lanSwitch 'Show a Second NPC' '显示第二名 NPC'>></label><span class='tooltip-anchor linkBlue' tooltip="<span class='teal'><<lanSwitch 'Show up to two NPC portraits or pets at once.' '同时显示两名 NPC 的立绘或桌宠。'>></span>">(?)</span><br>
-      <div class='maplebirch-relationcount-slider'><label><<lanSwitch 'Horizontal Offset' '水平偏移'>><<numberslider '$options.maplebirch.npcsidebar.previous_dx' $options.maplebirch.npcsidebar.previous_dx -96 96 1 { onInputChange: value => { maplebirch.SugarCube.Wikifier.wikifyEval('<<updatesidebarimg>>'); }, value: v => `${v}px` }>></label></div>
-      <div class='maplebirch-relationcount-slider'><label><<lanSwitch 'Vertical Offset' '垂直偏移'>><<numberslider '$options.maplebirch.npcsidebar.previous_dy' $options.maplebirch.npcsidebar.previous_dy -62 46 1 { onInputChange: value => { maplebirch.SugarCube.Wikifier.wikifyEval('<<updatesidebarimg>>'); }, value: v => `${v}px` }>></label></div>
+      <label><<checkbox '$options.maplebirch.npcsidebar.second_model' false true autocheck>><span class='tooltip-anchor' tooltip-style='teal' tooltip="<<= maplebirch.t('npc.second.hint')>>"><<lanSwitch 'npc.second'>></span></label><br>
+      <div class='maplebirch-relationcount-slider'><label><<lanSwitch 'npc.offset.x'>><<numberslider '$options.maplebirch.npcsidebar.previous_dx' $options.maplebirch.npcsidebar.previous_dx -96 96 1 { onInputChange: value => { maplebirch.SugarCube.Wikifier.wikifyEval('<<updatesidebarimg>>'); }, value: v => `${v}px` }>></label></div>
+      <div class='maplebirch-relationcount-slider'><label><<lanSwitch 'npc.offset.y'>><<numberslider '$options.maplebirch.npcsidebar.previous_dy' $options.maplebirch.npcsidebar.previous_dy -62 46 1 { onInputChange: value => { maplebirch.SugarCube.Wikifier.wikifyEval('<<updatesidebarimg>>'); }, value: v => `${v}px` }>></label></div>
     </div>
 
-    <<set _nearby_npcs = Array.from(new Set(($npc ?? []).filter(name => typeof name === 'string' && setup.NPCNameList.includes(name))))>>
-    <<set _nearby_npc_options = {}>>
-    <<run _nearby_npcs.forEach(name => _nearby_npc_options[maplebirch.auto(name.convert('title'))] = name)>>
+    <<set _nearby_npcs to new Set(Array.isArray($npc) ? $npc.filter(name => setup.NPCNameList.includes(name)) : [])>>
 
-    <div class='settingsToggleItem'><label><span class='gold'><<lanSwitch 'First NPC: ' '第一名 NPC：'>></span><<lanListbox '$options.maplebirch.npcsidebar.primary_npc' autoselect class:maplebirch-npc-model-primary>><<option `lanSwitch('Automatic', '自动')` ''>><<optionsfrom _nearby_npc_options>><</lanListbox>></label></div>
+    <div class='settingsToggleItem'><label><span class='gold'><<lanSwitch 'npc.primary'>> </span><<lanListbox '$options.maplebirch.npcsidebar.primary_npc' autoselect class:maplebirch-npc-model-primary>><<option 'npc.auto' ''>><<optionsfrom _nearby_npcs>><</lanListbox>></label></div>
 
-    <div class='settingsToggleItem'><label><span class='gold'><<lanSwitch 'Second NPC: ' '第二名 NPC：'>></span><<lanListbox '$options.maplebirch.npcsidebar.secondary_npc' autoselect class:maplebirch-npc-model-secondary>><<option `lanSwitch('Automatic', '自动')` ''>><<optionsfrom _nearby_npc_options>><</lanListbox>></label></div>
+    <div class='settingsToggleItem'><label><span class='gold'><<lanSwitch 'npc.secondary'>> </span><<lanListbox '$options.maplebirch.npcsidebar.secondary_npc' autoselect class:maplebirch-npc-model-secondary>><<option 'npc.auto' ''>><<optionsfrom _nearby_npcs>><</lanListbox>></label></div>
 
-    <div class='settingsToggleItem'>
-      <span class='gold'><<lanSwitch 'Portrait Layer: ' '立绘层级：'>></span><<radiobuttonsfrom '$options.maplebirch.npcsidebar.position' 'front[Front,前置]|back[Back,后置]'>><<updatesidebarimg>><</radiobuttonsfrom>>
-      <span class='tooltip-anchor linkBlue' tooltip="<span class='teal'><<lanSwitch 'Place NPC portraits in front of or behind the player.' '设置 NPC 立绘与玩家立绘的前后顺序。'>></span>">(?)</span><br>
-      <div class='maplebirch-relationcount-slider'><span class='gold'><<lanSwitch 'Mask Position: ' '遮罩位置：'>></span><<lanLink 'reset' 'capitalize' 'class:teal'>><<set $options.maplebirch.npcsidebar.mask to 0>><<set $options.maplebirch.npcsidebar.rotation to 0>><<updatesidebarimg>><<replace #customOverlayContent>><<maplebirchOptions>><</replace>><</lanLink>>
+    <div class='settingsToggleItemWide'>
+      <span class='tooltip-anchor' tooltip-style='teal' tooltip="<<= maplebirch.t('npc.export.hint')>>"><<lanLink 'export' 'capitalize' 'class:teal'>><<run maplebirch.npc.Sidebar.appearance.download()>><</lanLink>></span>
+      &nbsp;<span class='tooltip-anchor' tooltip-style='teal' tooltip="<<= maplebirch.t('npc.import.hint')>>"><<lanLink 'import' 'capitalize' 'class:teal'>><<run maplebirch.npc.Sidebar.appearance.upload()>><</lanLink>></span><br>
+      <span class='tooltip-anchor gold' tooltip-style='teal' tooltip="<<= maplebirch.t('npc.layer.hint')>>"><<lanSwitch 'npc.layer'>></span> <<radiobuttonsfrom '$options.maplebirch.npcsidebar.position' 'front[npc.layer.front]|back[npc.layer.back]'>><<updatesidebarimg>><</radiobuttonsfrom>><br>
+      <div class='maplebirch-relationcount-slider'><span class='gold'><<lanSwitch 'npc.mask'>> </span><<lanLink 'reset' 'capitalize' 'class:teal'>><<set $options.maplebirch.npcsidebar.mask to 0>><<set $options.maplebirch.npcsidebar.rotation to 0>><<updatesidebarimg>><<replace #customOverlayContent>><<maplebirchOptions>><</replace>><</lanLink>>
       <<numberslider '$options.maplebirch.npcsidebar.mask' $options.maplebirch.npcsidebar.mask -128 128 1 { onInputChange: value => { maplebirch.SugarCube.Wikifier.wikifyEval('<<updatesidebarimg>>'); }, value: v => `${v}px` }>></div>
-      <div class='maplebirch-relationcount-slider'><span class='gold'><<lanSwitch 'Mask Angle' '遮罩角度'>></span><<numberslider '$options.maplebirch.npcsidebar.rotation' $options.maplebirch.npcsidebar.rotation -90 90 1 { onInputChange: value => { maplebirch.SugarCube.Wikifier.wikifyEval('<<updatesidebarimg>>'); }, value: v => `${v}°` }>></div>
-      <span class='gold'><<lanSwitch 'Portrait Position: ' '立绘位置：'>></span><<lanLink 'reset' 'capitalize' 'class:teal'>><<set $options.maplebirch.npcsidebar.dxfn to -48>><<set $options.maplebirch.npcsidebar.dyfn to -8>><<set $options.maplebirch.npcsidebar.previous_dx to -36>><<set $options.maplebirch.npcsidebar.previous_dy to -8>><<updatesidebarimg>><<replace #customOverlayContent>><<maplebirchOptions>><</replace>><</lanLink>><br>
-      <div class='maplebirch-relationcount-slider'><label><<lanSwitch 'Group Horizontal Offset' '整体水平偏移'>><<numberslider '$options.maplebirch.npcsidebar.dxfn' $options.maplebirch.npcsidebar.dxfn -96 96 1 { onInputChange: value => { maplebirch.SugarCube.Wikifier.wikifyEval('<<updatesidebarimg>>'); }, value: v => `${v}px` }>></label></div>
-      <div class='maplebirch-relationcount-slider'><label><<lanSwitch 'Group Vertical Offset' '整体垂直偏移'>><<numberslider '$options.maplebirch.npcsidebar.dyfn' $options.maplebirch.npcsidebar.dyfn -62 46 1 { onInputChange: value => { maplebirch.SugarCube.Wikifier.wikifyEval('<<updatesidebarimg>>'); }, value: v => `${v}px` }>></label></div>
-    </div>
-
-    <div class='settingsToggleItem'>
-      <label><<checkbox '$options.maplebirch.npcsidebar.freckles' false true autocheck>><<lanSwitch 'Freckles' '雀斑'>></label><br>
-      <<cycle '$options.maplebirch.npcsidebar.ears' autoselect>>
-        <<option `lanSwitch('Tuck hair behind ears', '置头发于耳朵后')` 'back'>>
-        <<option `lanSwitch('Position hair in front of ears', '置头发于耳朵前')` 'front'>>
-      <</cycle>><br>
-      <<if Object.keys(setup.faceStyleOptions).length gt 1>>
-        <span class='gold'><<lanSwitch 'Face style: ' '脸型：'>></span><label><<lanListbox '$options.maplebirch.npcsidebar.facestyle' autoselect>><<optionsfrom setup.faceStyleOptions>><</lanListbox>></label><br>
-      <</if>>
-      <<set _variants to setup.faceVariantOptions[$options.maplebirch.npcsidebar.facestyle]>>
-      <<if _variants and Object.keys(_variants).length gt 1>>
-        <span class='gold'><<lanSwitch 'Demeanour: ' '仪态：'>></span><label><<lanListbox '$options.maplebirch.npcsidebar.facevariant' autoselect>><<optionsfrom _variants>><</lanListbox>></label><br>
-      <</if>>
-      <<set _npcsidebar_skin_tone to $options.maplebirch.npcsidebar.skin_type.replace(/(light|medium|dark|gyaru)$/, '')>>
-      <<set _npcsidebar_skin_shade to $options.maplebirch.npcsidebar.skin_type.slice(_npcsidebar_skin_tone.length)>>
-      <span class='gold'><<lanSwitch 'Skin tone:' '肤色基调：'>></span><br>
-      <<radiobuttonsfrom '_npcsidebar_skin_tone' '[Neutral,中性]|r[Warm,暖色调]|g[Golden,金色调]|y[Olive,橄榄色调]|b[Cool,冷色调]' ' '>><<set $options.maplebirch.npcsidebar.skin_type to _npcsidebar_skin_tone + _npcsidebar_skin_shade>><<updatesidebarimg>><</radiobuttonsfrom>><br>
-      <span class='gold'><<lanSwitch 'Skin shade:' '肤色深浅：'>></span><br>
-      <<radiobuttonsfrom '_npcsidebar_skin_shade' 'light[Light,浅色]|medium[Medium,适中]|dark[Dark,深色]|gyaru[Gyaru,辣妹]' ' '>><<set $options.maplebirch.npcsidebar.skin_type to _npcsidebar_skin_tone + _npcsidebar_skin_shade>><<updatesidebarimg>><</radiobuttonsfrom>>
-      <span class='tooltip-anchor linkBlue' tooltip="<span class='teal'><<lanSwitch 'Gyaru ranges from pale with no tan to very dark with a full tan.' '选择「辣妹」时，日晒越多，肤色越深。'>></span>">(?)</span><br>
-      <<numberStepper '<<lanSwitch "Fluid reduction interval (min)" "体液减少间隔（分钟）">>' $options.maplebirch.npcsidebar.fluid_minutes {
+      <div class='maplebirch-relationcount-slider'><span class='gold'><<lanSwitch 'npc.angle'>></span><<numberslider '$options.maplebirch.npcsidebar.rotation' $options.maplebirch.npcsidebar.rotation -90 90 1 { onInputChange: value => { maplebirch.SugarCube.Wikifier.wikifyEval('<<updatesidebarimg>>'); }, value: v => `${v}°` }>></div>
+      <span class='gold'><<lanSwitch 'npc.position'>> </span><<lanLink 'reset' 'capitalize' 'class:teal'>><<set $options.maplebirch.npcsidebar.dxfn to -48>><<set $options.maplebirch.npcsidebar.dyfn to -8>><<set $options.maplebirch.npcsidebar.previous_dx to -36>><<set $options.maplebirch.npcsidebar.previous_dy to -8>><<updatesidebarimg>><<replace #customOverlayContent>><<maplebirchOptions>><</replace>><</lanLink>><br>
+      <div class='maplebirch-relationcount-slider'><label><<lanSwitch 'npc.group.x'>><<numberslider '$options.maplebirch.npcsidebar.dxfn' $options.maplebirch.npcsidebar.dxfn -96 96 1 { onInputChange: value => { maplebirch.SugarCube.Wikifier.wikifyEval('<<updatesidebarimg>>'); }, value: v => `${v}px` }>></label></div>
+      <div class='maplebirch-relationcount-slider'><label><<lanSwitch 'npc.group.y'>><<numberslider '$options.maplebirch.npcsidebar.dyfn' $options.maplebirch.npcsidebar.dyfn -62 46 1 { onInputChange: value => { maplebirch.SugarCube.Wikifier.wikifyEval('<<updatesidebarimg>>'); }, value: v => `${v}px` }>></label></div>
+      <<numberStepper '<<lanSwitch "npc.interval">>' $options.maplebirch.npcsidebar.fluid_minutes {
         min: 1, max: 1440, step: 1, percentage: false,
         callback: value => V.options.maplebirch.npcsidebar.fluid_minutes = value
       }>>
     </div>
 
-    <<set _portraits to maplebirch.npc.Sidebar.display>>
-    <<set _names to setup.NPCNameList.filter(name => _portraits.get(name)?.size)>>
+    <<set _names to setup.NPCNameList.filter(name => maplebirch.npc.Sidebar.choices(name).length)>>
     <<if _names.length>>
       <div class='settingsToggleItemWide'>
-        <<lanListbox '$options.maplebirch.npcsidebar.nnpc' autoselect>><<optionsfrom Object.fromEntries(_names.map(name => [maplebirch.auto(name.convert('title')), name]))>><</lanListbox>>
+        <<lanListbox '$options.maplebirch.npcsidebar.nnpc' autoselect>><<optionsfrom _names>><</lanListbox>>
         <<set _name to $options.maplebirch.npcsidebar.nnpc>>
-        <<set _images to Array.from(_portraits.get(_name))>>
-        <<if !_images.includes($options.maplebirch.npcsidebar.display[_name])>>
-          <<set $options.maplebirch.npcsidebar.display[_name] to 'none'>>
-        <</if>>
-        <<set _path to '$options.maplebirch.npcsidebar.display[' + JSON.stringify(_name) + ']'>>
-        <<run _images.unshift(['none', ['None', '无']])>>
-        <<lanSwitch 'Portrait: ' '立绘选择：'>><<radiobuttonsfrom _path _images>><<updatesidebarimg>><</radiobuttonsfrom>>
+        <<set _images to maplebirch.npc.Sidebar.choices(_name)>>
+        <<set _portrait to $options.maplebirch.npcsidebar.display[_name]>>
+        <<if _portrait isnot 'none' and !_images.includes(_portrait)>><<set _portrait to _images[0]>><</if>>
+        <<run _images.push(['none', 'npc.none'])>>
+        <span class='gold'><<lanSwitch 'npc.portrait'>> </span>
+        <<capture _name>><<radiobuttonsfrom '_portrait' _images>><<set $options.maplebirch.npcsidebar.display[_name] to _portrait>><<updatesidebarimg>><</radiobuttonsfrom>><</capture>>
       </div>
     <</if>>
 

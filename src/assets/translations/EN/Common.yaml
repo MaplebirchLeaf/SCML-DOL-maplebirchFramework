@@ -34,6 +34,7 @@
 'status': status
 'choose': choose
 
-'reset defaults': restore defaults
-'save current settings': save current settings
-'restore saved settings': load saved settings
+'settings.title': Maplebirch Framework
+'settings.reset': restore defaults
+'settings.save': save current settings
+'settings.load': load saved settings

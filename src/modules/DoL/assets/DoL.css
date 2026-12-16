@@ -391,7 +391,8 @@ button.saveMenuButton.saves-clear {
 }
 
 #customOverlayContainer:has(.maplebirch-sized) {
-  width: 100%;
+  left: 0;
+  width: 100vw;
 }
 
 #customOverlay:has(.maplebirch-sized) {
@@ -407,4 +408,23 @@ button.saveMenuButton.saves-clear {
 #customOverlay:has(.maplebirch-sized) #customOverlayContent {
   height: auto;
   overflow-wrap: anywhere;
+}
+
+#customOverlay[data-overlay='maplebirch-person'] td {
+  padding: 0;
+}
+
+#customOverlay[data-overlay='maplebirch-person'] table {
+  max-width: 100%;
+  border-spacing: 0;
+  line-height: 1.75;
+}
+
+#customOverlay[data-overlay='maplebirch-person'] th {
+  padding: 0 1em 0 0;
+  color: var(--200);
+  font-weight: normal;
+  text-align: left;
+  vertical-align: top;
+  white-space: nowrap;
 }

@@ -34,6 +34,7 @@
 'status': 状态
 'choose': 选择
 
-'reset defaults': 恢复默认设置
-'save current settings': 保存当前设置
-'restore saved settings': 载入已存设置
+'settings.title': 秋枫白桦框架
+'settings.reset': 恢复默认设置
+'settings.save': 保存当前设置
+'settings.load': 载入已存设置

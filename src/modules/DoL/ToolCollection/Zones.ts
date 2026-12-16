@@ -1,6 +1,6 @@
 import { widgets } from '../../../utils';
 import TransformationMirror from '../twee/TransformationMirror.twee?raw';
-import NPCHairStyleOptions from '../twee/NPCHairStyleOptions.twee?raw';
+import NPCAppearance from '../twee/NPCAppearance.twee?raw';
 import Options from '../twee/Options.twee?raw';
 import Cheats from '../twee/Cheats.twee?raw';
 
@@ -14,7 +14,7 @@ export const zones = [
   'Fame', 'StatusSocial', 'NPCinit', 'NPCinject',
 ] as const;
 
-const specialWidget = widgets(TransformationMirror, NPCHairStyleOptions);
+const specialWidget = widgets(TransformationMirror, NPCAppearance);
 
 // prettier-ignore
 const defaultData = {
@@ -81,13 +81,9 @@ const widgetPassage = {
     { src: '\t</div>\n\t<br>', applybefore: '\t<<maplebirchStatusSocial>>\n\t' }
   ],
   'Widgets Settings': [
-    { srcmatch: /\[(?:setup\.NPC_CN_NAME\()?_sortedNPCList\[\$_\w+\](?:\))?\]/, to: '[maplebirch.auto(_sortedNPCList[$_i])]' },
-    { srcmatch: /<<run delete _npcList\["(?:象牙怨灵|Ivory Wraith)"\]>>/, to: '<<run delete _npcList[maplebirch.auto("Ivory Wraith")]>>' },
     { srcmatch: /(?:<<NPC_CN_NAME \$NPCName\[_npcId\]\.nam>>——<span style="text-transform: capitalize;"><<print[\s\S]*?>><\/span>|\$NPCName\[_npcId\]\.nam the <span style="text-transform: capitalize;">\$NPCName\[_npcId\]\.title<\/span>|<<NPC_CN_NAME \$NPCName\[_npcId\]\.nam>>——<span style="text-transform: capitalize;"><<print setup\.NPC_CN_TITLE\(\$NPCName\[_npcId\]\.title\)>><\/span>)/, to: '<<= maplebirch.auto($NPCName[_npcId].nam) + (lanSwitch(" the ","——"))>><span style="text-transform: capitalize;"><<= maplebirch.auto($NPCName[_npcId].title)>></span>' },
-    { srcmatchgroup: /\[(?:setup\.NPC_CN_NAME\()?_sortedNPCList\[_sortedId](?:\))?\]/g, to: '[maplebirch.auto(_sortedNPCList[_sortedId])]' },
-    { srcmatch: /<label>\s*<<radiobutton\s+"\$NPCName\[_npcId\]\.pronoun"\s+"m"\s+autocheck>>[\s\S]*?<\/label>/, applyafter: ' | <label><<radiobutton "$NPCName[_npcId].pronoun" "n" autocheck>><<= maplebirch.t("neutral").convert("title")>></label>' },
-    { srcmatch: /(?:<<if \$debug>>\s*)?((\|\s*<label>\s*<<radio(?:var|button) "\$NPCName\[_npcId\]\.gender" ")h("[^\n]*?>>)[^<]*<\/label>)(?:<<\/if>>)?(?=\s*<\/span>)/, to: '$1 $2n$3<<= maplebirch.t("neither").convert("title")>></label>', expected: 1 },
-    { src: '</span>\n\t\t\t<</if>>\n\t\t</div>', applyafter: '\n\t\t<div id="maplebirchNPCHairStyleOptions" class="settingsToggleItem"><<maplebirchNPCHairStyleOptions>></div>' },
+    { srcmatch: /<label>\s*<<radiobutton\s+"\$NPCName\[_npcId\]\.pronoun"\s+"m"\s+autocheck>>[\s\S]*?<\/label>/, applyafter: ' | <label><<radiobutton "$NPCName[_npcId].pronoun" "n" autocheck>><<= maplebirch.t("npc.neutral").convert("title")>></label>' },
+    { srcmatch: /(?:<<if \$debug>>\s*)?((\|\s*<label>\s*<<radio(?:var|button) "\$NPCName\[_npcId\]\.gender" ")h("[^\n]*?>>)[^<]*<\/label>)(?:<<\/if>>)?(?=\s*<\/span>)/, to: '$1 $2n$3<<= maplebirch.t("npc.neither").convert("title")>></label>', expected: 1 },
   ],
   Widgets: [
     { src: 'T.getStatConfig = function(stat) {', applybefore: 'maplebirch.npc.social.defaults(statDefaults);\n\t\t\t' },
@@ -126,10 +122,7 @@ const widgetPassage = {
   ],
   'Transformation Widgets': [
     { src: '$physicalTransform isnot 1', to: '($physicalTransform isnot 1 or maplebirch.char.transformation.coexist)', expected: 1 },
-    { src: '<<set $chimera = Object.keys(_defaultChimeraConfig).reduce(', applybefore: '<<run Object.assign(_defaultChimeraConfig, maplebirch.char.transformation.chimeraDefaults)>>\n\t', expected: 1 },
-  ],
-  'Widgets NPCs': [
-    { src: '<<if $genderknown.includes($npc[_iii])>>', to: '<<if $genderknown.contains($npc)>>' },
+    { src: '<<set $chimera = Object.keys(_defaultChimeraConfig).reduce(', applybefore: '<<run Object.assign(_defaultChimeraConfig, maplebirch.char.transformation.chimeraDefaults)>>\n\t', expected: 1 }
   ]
 };
 

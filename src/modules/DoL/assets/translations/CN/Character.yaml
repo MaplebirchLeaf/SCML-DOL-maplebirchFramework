@@ -1,76 +1,244 @@
-'traditional': 传统
-'gentle': 温柔
-'catty': 妩媚
-'aloof': 高冷
-'sweet': 甜美
-'foxy': 勾人
-'gloomy': 忧郁
+'social.slots': '社交栏最少状态格数'
+'social.slots.hint': '为「主要关系」中的每名 NPC 预留属性格。属性较多时自动增加格数。'
 
-'low ombré': 低渐变
-'high ombré': 高渐变
-'split': 分色
-'face-framing highlights': 面部高光
+'pet.angle': '桌宠遮罩角度'
+'pet.lock': '锁定桌宠'
+'pet.lock.hint': '锁定后可直接点击桌宠遮挡的内容。'
+'pet.mask': '桌宠遮罩位置'
+'pet.show': '显示玩家桌宠'
+'pet.show.hint': '拖动桌宠可调整位置，松开后自动保存。'
+'pet.size': '桌宠大小'
 
-'Prioritise headwear over horns': 置犄角于头饰后
-'Prioritise horns over headwear': 置犄角于头饰前
-'Push tail back': 置尾巴于背后
-'Move tail forward': 置尾巴于前面
-'Push wings behind': 置翅膀于后
-'Move wings forward': 置翅膀于前
+'model.angle': '模型遮罩角度'
+'model.mask': '模型遮罩位置'
 
-'None': 无
+'face.traditional': 传统
+'face.gentle': 温柔
+'face.catty': 妩媚
+'face.aloof': 高冷
+'face.sweet': 甜美
+'face.foxy': 勾人
+'face.gloomy': 忧郁
 
-'male': 男性
-'female': 女性
-'neutral': 中性
-'neither': 皆无
-'businessperson': 商人
-'businessman': 商人
-'businesswoman': 女商人
-'crimson hound': 猩红猎犬
-'caretaker': 监护人
-'brothel owner': 妓院老板
-'dance coach': 舞蹈教练
-'club owner': 俱乐部老板
-'English teacher': 语文老师
-'huntress': 女猎人
-'hunter': 猎人
-'shopkeeper': 商店店主
-'curious': 奇寻者
-'doctor': 医生
-'silver fox': 银狐
-'pious': 敬虔者
-'nun': 修女
-'monk': 修士
-'loner': 不合群者
-'criminal': 罪犯
-'headteacher': 校长
-'headmaster': 校长
-'headmistress': 女校长
-'swimming teacher': 游泳老师
-'sewer dweller': 下水道居民
-'maths teacher': 数学老师
-'orphan': 孤儿
-'cafe owner': 咖啡店主
-'science teacher': 科学老师
-'bully': 霸凌者
-'history teacher': 历史老师
-'alpha': 头狼
-'photographer': 摄影师
-'mayor': 市长
-'farmer': 农场主
-'high elk': 高麋鹿
-'scarred': 疤面
-'farmhand': 农工
-'terror': 凶怖者
-'smuggler': 走私者
-'faithful': 虔信者
-'fallen': 堕落者
-'reflection': 映像
-'explorer': 探险家
-'delinquent': 违法者
-'captain': 船长
-'pirate': 海盗
-'priestess': 女司祭
-'priest': 司祭
-'horror': 恐怖者
+'hair.ears.back': '置头发于耳朵后'
+'hair.ears.front': '置头发于耳朵前'
+'hair.fringe': '刘海：'
+'hair.fringe.label': '刘海'
+'hair.fringe.length': '刘海长度'
+'hair.gradient.closeup': '特写发色渐变'
+'hair.gradient.end': '渐变终点：'
+'hair.gradient.frame': 面部高光
+'hair.gradient.high': 高渐变
+'hair.gradient.low': 低渐变
+'hair.gradient.portrait': '立绘发色渐变'
+'hair.gradient.split': 分色
+'hair.gradient.start': '渐变起点：'
+'hair.length': '头发长度'
+'hair.length.chest': '胸前'
+'hair.length.feet': '脚部'
+'hair.length.navel': '肚脐'
+'hair.length.short': '短发'
+'hair.length.shoulder': '肩膀'
+'hair.length.thighs': '大腿'
+'hair.natural': 自然状态
+'hair.sides': '侧发：'
+'hair.sides.back': '两侧头发在身体后'
+'hair.sides.front': '两侧头发在身体前'
+'hair.sides.label': '侧发'
+
+'tf.horns.back': 置犄角于头饰后
+'tf.horns.front': 置犄角于头饰前
+'tf.tail.back': 置尾巴于背后
+'tf.tail.front': 置尾巴于前面
+'tf.wings.back': 置翅膀于后
+'tf.wings.front': 置翅膀于前
+
+'npc.adult': '成年'
+'npc.age': '年龄'
+'npc.angle': '遮罩角度'
+'npc.auto': '自动'
+'npc.blush': '脸红：'
+'npc.child': '子女'
+'npc.demeanour': '仪态：'
+'npc.description': '称呼'
+'npc.export.hint': '导出玩家脸型、仪态和 NPC 外观。用到已导入的脸部图片时，自动打包为 ZIP。'
+'npc.eyes': '瞳色：'
+'npc.face': '脸型：'
+'npc.female': 女性
+'npc.freckles.body': '身体雀斑：'
+'npc.freckles.face': '面部雀斑：'
+'npc.freckles.full': '全身'
+'npc.freckles.upper': '上半身'
+'npc.gender': '性别'
+'npc.group.x': '整体水平偏移'
+'npc.group.y': '整体垂直偏移'
+'npc.hair': '发型：'
+'npc.hair.colour': '发色：'
+'npc.hair.hint': '侧发和刘海可分别选择长度，点击箭头微调。'
+'npc.human': '人类'
+'npc.import.hint': '导入外观配置（JSON）或脸部素材包（ZIP）。'
+'npc.interval': '体液减少间隔（分钟）'
+'npc.layer': '立绘层级：'
+'npc.layer.back': '后置'
+'npc.layer.front': '前置'
+'npc.layer.hint': '设置 NPC 立绘与玩家立绘的前后顺序。'
+'npc.lover': '恋人'
+'npc.male': 男性
+'npc.mask': '遮罩位置：'
+'npc.model': '使用玩家模型'
+'npc.model.hint': '使用玩家模型绘制具名和普通人形 NPC。缺少发型或服装时自动搭配。'
+'npc.name': '姓名'
+'npc.neither': 皆无
+'npc.neutral': 中性
+'npc.no': '否'
+'npc.none': 无
+'npc.offset.x': '水平偏移'
+'npc.offset.y': '垂直偏移'
+'npc.pet.angle': 'NPC 桌宠遮罩角度'
+'npc.pet.mask': 'NPC 桌宠遮罩位置'
+'npc.pet.show': '显示 NPC 桌宠'
+'npc.pet.show.hint': '每个 NPC 桌宠均可单独拖动。'
+'npc.pet.size': 'NPC 桌宠大小'
+'npc.portrait': '立绘选择：'
+'npc.position': '立绘位置：'
+'npc.primary': '第一名 NPC：'
+'npc.random': '随机'
+'npc.remove': '卸下'
+'npc.second': '显示第二名 NPC'
+'npc.second.hint': '同时显示两名 NPC 的立绘或桌宠。'
+'npc.secondary': '第二名 NPC：'
+'npc.shade': '肤色深浅：'
+'npc.shade.dark': '深色'
+'npc.shade.gyaru': '辣妹'
+'npc.shade.hint': '选择「辣妹」后，肤色滑块可从极浅调至极深。'
+'npc.shade.light': '浅色'
+'npc.shade.medium': '适中'
+'npc.show': '显示 NPC 立绘'
+'npc.show.hint': '在侧栏显示当前场景中的 NPC 立绘。'
+'npc.species': '种族'
+'npc.tears': '泪水：'
+'npc.teen': '青年'
+'npc.tone': '肤色基调：'
+'npc.tone.cool': '冷色调'
+'npc.tone.golden': '金色调'
+'npc.tone.neutral': '中性'
+'npc.tone.olive': '橄榄色调'
+'npc.tone.warm': '暖色调'
+'npc.years': '{age} 岁'
+'npc.yes': '是'
+
+'npc.title.businessperson': 商人
+'npc.title.businessman': 商人
+'npc.title.businesswoman': 女商人
+'npc.title.crimsonHound': 猩红猎犬
+'npc.title.caretaker': 监护人
+'npc.title.brothelOwner': 妓院老板
+'npc.title.danceCoach': 舞蹈教练
+'npc.title.clubOwner': 俱乐部老板
+'npc.title.englishTeacher': 语文老师
+'npc.title.huntress': 女猎人
+'npc.title.hunter': 猎人
+'npc.title.shopkeeper': 商店店主
+'npc.title.curious': 奇寻者
+'npc.title.doctor': 医生
+'npc.title.silverFox': 银狐
+'npc.title.pious': 敬虔者
+'npc.title.nun': 修女
+'npc.title.monk': 修士
+'npc.title.loner': 不合群者
+'npc.title.criminal': 罪犯
+'npc.title.headteacher': 校长
+'npc.title.headmaster': 校长
+'npc.title.headmistress': 女校长
+'npc.title.swimmingTeacher': 游泳老师
+'npc.title.sewerDweller': 下水道居民
+'npc.title.mathsTeacher': 数学老师
+'npc.title.orphan': 孤儿
+'npc.title.cafeOwner': 咖啡店主
+'npc.title.scienceTeacher': 科学老师
+'npc.title.bully': 霸凌者
+'npc.title.historyTeacher': 历史老师
+'npc.title.alpha': 头狼
+'npc.title.photographer': 摄影师
+'npc.title.mayor': 市长
+'npc.title.farmer': 农场主
+'npc.title.highElk': 高麋鹿
+'npc.title.scarred': 疤面
+'npc.title.farmhand': 农工
+'npc.title.terror': 凶怖者
+'npc.title.smuggler': 走私者
+'npc.title.faithful': 虔信者
+'npc.title.fallen': 堕落者
+'npc.title.reflection': 映像
+'npc.title.explorer': 探险家
+'npc.title.delinquent': 违法者
+'npc.title.captain': 船长
+'npc.title.pirate': 海盗
+'npc.title.priestess': 女司祭
+'npc.title.priest': 司祭
+'npc.title.horror': 恐怖者
+
+'makeup.lipstick': 口红
+'makeup.eyeshadow': 眼影
+'makeup.mascara': 睫毛膏
+'makeup.blusher': 腮红
+
+'colour.red': 红色
+'colour.ebony': 乌木黑
+'colour.jetblack': 漆黑
+'colour.black': 黑色
+'colour.blond': 金色
+'colour.softblond': 浅金
+'colour.platinumblond': 铂金
+'colour.golden': 金黄
+'colour.ashyblond': 灰金
+'colour.strawberryblond': 草莓金
+'colour.darkbrown': 深棕
+'colour.brown': 棕色
+'colour.copperbrown': 铜棕
+'colour.softbrown': 柔棕
+'colour.lightbrown': 浅棕
+'colour.burntorange': 焦橙
+'colour.ginger': 姜黄
+'colour.bloodorange': 血橙
+'colour.blue': 蓝色
+'colour.deepblue': 深蓝
+'colour.neonblue': 霓虹蓝
+'colour.frostblue': 冰蓝
+'colour.green': 绿色
+'colour.darklime': 深黄绿
+'colour.toxicgreen': 荧光绿
+'colour.teal': 青绿
+'colour.aquamarine': 海蓝
+'colour.pink': 粉色
+'colour.brightpink': 亮粉
+'colour.hotpink': 艳粉
+'colour.softpink': 淡粉
+'colour.rosegold': 玫瑰金
+'colour.crimson': 绯红
+'colour.wine': 酒红
+'colour.purple': 紫色
+'colour.mediumpurple': 中紫
+'colour.brightpurple': 亮紫
+'colour.grey': 灰色
+'colour.white': 白色
+'colour.snowwhite': 雪白
+'colour.dark blue': 深蓝
+'colour.light blue': 浅蓝
+'colour.amber': 琥珀色
+'colour.hazel': 榛色
+'colour.lime green': 黄绿
+'colour.light green': 浅绿
+'colour.light grey': 浅灰
+'colour.orange': 橙色
+'colour.lime': 黄绿
+'colour.rosy pink': 玫瑰粉
+'colour.light pink': 浅粉
+'colour.dark red': 深红
+'colour.yellow': 黄色
+'colour.light brown': 浅棕
+'colour.dark brown': 深棕
+'colour.silver': 银色
+'colour.mousy': 灰棕
+'colour.chestnut': 栗色
+'colour.default': 默认

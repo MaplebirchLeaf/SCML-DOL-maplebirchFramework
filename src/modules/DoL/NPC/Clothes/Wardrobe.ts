@@ -1,5 +1,6 @@
 import { dataParser, isRecord } from '../../../../utils/config';
 import { load } from 'js-yaml';
+import { weightedIndex } from '../../../../utils/array';
 import Diagnostics from '../../../../infra/Diagnostics';
 import builtinWardrobe from '../../assets/npc-clothes.yaml?raw';
 import type { Condition } from '../Clothes';
@@ -9,7 +10,7 @@ import dol from '../../Host';
 import type { NPCClothesSlot, NPCSidebarClothing } from '../Sidebar/Outfit';
 
 type WardrobeClothing = Partial<NPCSidebarClothing>;
-type WardrobeItem = Partial<Record<NPCClothesSlot, WardrobeClothing>>;
+export type WardrobeItem = Partial<Record<NPCClothesSlot, WardrobeClothing>>;
 
 type WardrobeWetness = 'dry' | 'damp' | 'wet' | 'soaked';
 type WardrobeWetnessResolver = WardrobeWetness | (() => WardrobeWetness);
@@ -27,10 +28,10 @@ interface WardrobeConditionGroup {
 
 type WardrobeWeightedChoice = readonly [key: string, weight: number];
 type WardrobeChoice = string | readonly WardrobeWeightedChoice[];
-type WardrobeLayerResolver = string | (() => string);
+type OutfitSource = string | (() => string);
 
 interface WearRule {
-  choice: WardrobeChoice;
+  outfit: OutfitSource;
   cond?: Condition;
   wetness?: WardrobeWetnessResolver;
 }
@@ -56,6 +57,7 @@ interface WardrobeProfile {
 }
 
 interface WardrobeContext {
+  slot?: number;
   npcName: string;
   activity?: string;
   location: string;
@@ -144,28 +146,34 @@ class Wardrobe {
   }
 
   public wear(npcName: string, location: string | readonly string[], choice: WardrobeChoice, options?: Condition | WardrobeWearOptions): void {
+    let outfit: OutfitSource;
     if (typeof choice === 'string') {
       if (choice !== 'naked' && !this.has(choice)) {
         this.manager.log(`侧边栏服装配置 ${choice} 不存在`, 'WARN');
         return;
       }
+      outfit = choice;
     } else {
-      choice = choice.filter(([key, weight]) => {
+      const keys: string[] = [];
+      const weights: number[] = [];
+      let total = 0;
+      for (const [key, weight] of choice) {
         if (!this.has(key)) {
           this.manager.log(`侧边栏服装配置 ${key} 不存在`, 'WARN');
-          return false;
-        }
-        if (!Number.isFinite(weight) || weight <= 0) {
+        } else if (!Number.isFinite(weight) || weight <= 0) {
           this.manager.log(`侧边栏服装配置 ${key} 的随机权重无效`, 'WARN');
-          return false;
+        } else {
+          keys.push(key);
+          weights.push(weight);
+          total += weight;
         }
-        return true;
-      });
-      if (choice.length === 0) return;
+      }
+      if (!keys.length) return;
+      outfit = () => keys[weightedIndex(weights, total, Math.random())];
     }
     const profile = this.profile(npcName);
     const locations = typeof location === 'string' ? [location] : location;
-    const rule: WearRule = options != null && typeof options === 'object' && !Array.isArray(options) ? { choice, cond: options.when, wetness: options.wetness } : { choice, cond: options };
+    const rule: WearRule = options != null && typeof options === 'object' && !Array.isArray(options) ? { outfit, cond: options.when, wetness: options.wetness } : { outfit, cond: options };
     for (const item of locations) {
       const rules = item === '*' ? profile.global : this.location(profile, item);
       rules.push(rule);
@@ -176,7 +184,7 @@ class Wardrobe {
     this.profile(npcName).wetness.push({ wetness, cond });
   }
 
-  public layer(npcName: string, source: WardrobeLayerResolver, cond?: Condition): void {
+  public layer(npcName: string, source: OutfitSource, cond?: Condition): void {
     if (typeof source === 'string' && !this.has(source)) {
       this.manager.log(`侧边栏服装配置 ${source} 不存在`, 'WARN');
       return;
@@ -222,24 +230,30 @@ class Wardrobe {
     this.profile(npcName).modifiers.push(modifier);
   }
 
-  public worn(npcName: string): WardrobeItem {
-    const profile = this.profile(npcName);
-    const { location, activity } = this.manager.Schedule.get(npcName).current;
+  public worn(npcName: string, fallback?: WardrobeItem, slot?: number): WardrobeItem {
+    const profile = this.profiles.get(npcName);
+    if (!profile) return fallback ?? clone(this.templates.naked ?? {});
+    const { location, activity } = npcName.startsWith('type:') ? { location: dol.variables.location, activity: undefined } : this.manager.Schedule.get(npcName).current;
     const selected = this.match(profile.locations.get(location)) ?? this.match(profile.global);
     if (selected !== profile.active) {
       profile.active = selected;
-      if (selected) profile.current = { key: this.pickOutfit(selected.choice), wetness: selected.wetness };
+      if (selected) {
+        const { outfit, wetness } = selected;
+        profile.current = { key: typeof outfit === 'function' ? outfit() : outfit, wetness };
+      }
     }
     const rule = profile.current ?? { key: 'naked' };
     const wetness = this.resolveWet(this.match(profile.wetness)?.wetness ?? rule.wetness);
     const context: WardrobeContext = {
       npcName,
+      slot,
       location,
       activity,
       key: rule.key,
       wetness
     };
     const clothes = clone(this.templates.naked ?? {});
+    if (fallback && !profile.current && !profile.baseModifiers.length) this.merge(clothes, fallback);
     this.runModifiers(profile.baseModifiers, clothes, context, '基层服装配置');
     if (rule.key !== 'naked') this.merge(clothes, this.templates[rule.key] ?? {});
     this.runModifiers(profile.modifiers, clothes, context, '动态服装修改');
@@ -271,17 +285,6 @@ class Wardrobe {
       const rule = rules[i];
       if (this.manager.Clothes.matches(rule.cond)) return rule;
     }
-  }
-
-  private pickOutfit(choice: WardrobeChoice): string {
-    if (typeof choice === 'string') return choice;
-    const total = choice.reduce((sum, [, weight]) => sum + weight, 0);
-    let target = Math.random() * total;
-    for (const [key, weight] of choice) {
-      target -= weight;
-      if (target < 0) return key;
-    }
-    return choice[choice.length - 1][0];
   }
 
   private resolveWet(source?: WardrobeWetnessResolver): WardrobeWetness {

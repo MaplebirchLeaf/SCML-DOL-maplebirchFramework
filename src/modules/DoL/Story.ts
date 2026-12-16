@@ -100,10 +100,14 @@ declare module 'twine-sugarcube/userdata' {
 
   export interface SugarCubeStoryVariables {
     player: Player;
+    facestyle: string;
+    facevariant: string;
     maplebirch: { combat?: CombatState; [key: string]: any };
     NPCName: NPCData[];
     npcMemories: Record<string, string[]>;
     NPCList: NPCBase[];
+    npc: string[];
+    npcrow: number[];
     per_npc: Record<string, NPCBase>;
     storedNPCs?: Record<string, { npc: NPCBase }>;
     pregnancies?: PregnancyRecord[];

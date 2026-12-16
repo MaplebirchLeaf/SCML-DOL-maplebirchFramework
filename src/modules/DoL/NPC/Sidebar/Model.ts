@@ -1,6 +1,9 @@
 import maplebirch from '../../../../core';
 import dol from '../../Host';
-import type NPCManager from '../../NPC';
+import { equal } from '../../../../utils';
+import Portraits from './Portraits';
+import Appearance from './Appearance';
+import type { ResolvedArt } from '../Clothes/Art';
 import Layer from './Layers/Layer';
 import { transformationDefaults } from './Layers/Transformation';
 import Outfit from './Outfit';
@@ -27,14 +30,30 @@ export type NPCBodyData = Pick<
 
 export interface NPCSidebarState extends Partial<typeof transformationDefaults> {
   name: string;
+  slot?: number;
+  art?: ResolvedArt;
+  portrait?: string;
+  head: string;
+  brow: string;
+  mouth: string;
   show: boolean;
   model: boolean;
   position: number;
   dxfn: number;
   dyfn: number;
-  skincolour: number;
+  skin_tone: number;
   skin_type: string;
   freckles: boolean;
+  show_face: boolean;
+  mouthImage: string;
+  blush: number;
+  tears: number;
+  lipstick_colour: string;
+  eyeshadow_colour: string;
+  mascara_colour: string;
+  blusher_colour: string;
+  bodyFreckles: 'none' | 'upper' | 'full';
+  body_type: 'classic';
   facestyle: string;
   facevariant: string;
   ears_position: string;
@@ -111,71 +130,123 @@ export type NPCSidebarOptions = {
 
 const hair_length_list = ['short', 'shoulder', 'chest', 'navel', 'thighs', 'feet'] as const;
 
+type Actor = NonNullable<ReturnType<typeof Model.actor>>;
+
 export default class Model {
-  private static selected(): [string, string?] {
-    const sidebar = dol.variables.options.maplebirch.npcsidebar;
-    const nearby = dol.variables.npc;
-    const names = Array.isArray(nearby) ? nearby.filter((name: unknown): name is string => typeof name === 'string' && !!name && dol.setup.NPCNameList.includes(name)).reverse() : [];
-    const primary = names.includes(sidebar.primary_npc) ? sidebar.primary_npc : (names[0] ?? '');
-    const selected_secondary = names.includes(sidebar.secondary_npc) && sidebar.secondary_npc !== primary ? sidebar.secondary_npc : undefined;
-    const secondary = sidebar.second_model ? (selected_secondary ?? names.find(name => name !== primary)) : undefined;
-    return [primary, secondary];
+  private static plan() {
+    const vars = dol.variables;
+    const sidebar = vars.options.maplebirch.npcsidebar;
+    const actors: Actor[] = [];
+    if (!sidebar.show && !sidebar.pet.enabled) return actors;
+    const names = Array.isArray(vars.npc) ? vars.npc : [];
+    const slots = new Map<string, number>();
+    for (let i = names.length - 1; i >= 0; i--) {
+      const name = names[i];
+      if (dol.setup.NPCNameList.includes(name) && !slots.has(name)) slots.set(name, vars.npcrow?.[i]);
+    }
+    const first = slots.has(sidebar.primary_npc) ? sidebar.primary_npc : slots.keys().next().value;
+    const limit = sidebar.second_model ? 2 : 1;
+    for (const name of new Set([first, sidebar.secondary_npc, ...slots.keys()])) {
+      if (!name || !slots.has(name)) continue;
+      const actor = Model.actor(slots.get(name), name);
+      if (actor) actors.push(actor);
+      if (actors.length === limit) return actors;
+    }
+    if (!sidebar.model) return actors;
+    for (const [slot, npc] of vars.NPCList.entries()) {
+      if (!npc?.type || !(npc.description || npc.fullDescription) || vars.npcrow?.includes(slot) || npc.childId != null) continue;
+      const actor = Model.actor(slot);
+      if (actor) actors.push(actor);
+      if (actors.length === limit) break;
+    }
+    return actors;
   }
 
-  public static refresh(manager: NPCManager): void {
+  public static actor(slot: number | undefined, id?: string) {
+    const vars = dol.variables;
+    const sidebar = vars.options.maplebirch.npcsidebar;
+    const scene = slot == null ? undefined : vars.NPCList[slot];
+    const named = !!id;
+    const npc = id ? dol.characters.npc[id] : scene;
+    if (!npc?.type) return;
+    const name = id ?? (npc.per ? 'per:' + npc.per : 'slot:' + slot);
+    const type = scene?.type || npc.type;
+    const skin_type = npc.skinType === 'ghost' ? 'wraith' : (npc.skinTone ?? '') + (npc.skinShade ?? 'light');
+    const base = { name, slot, named, type, skin_type, show: sidebar.show };
+    const supported = maplebirch.npc.types.get(type)?.model ?? (type === 'human' || type === 'plant');
+    if (!sidebar.model || !supported) {
+      if (!named) return;
+      for (const key of Portraits.candidates(name, sidebar.display[name])) {
+        const art = maplebirch.npc.Clothes.art.get(name, key);
+        const portrait = art ? undefined : Portraits.resolve(name, key);
+        if (art || portrait) return { ...base, model: false as const, art, portrait };
+      }
+      return;
+    }
+
+    let seed = 2166136261;
+    const identity = named || npc.per ? name : [name, npc.name, npc.fullDescription, type].join('|');
+    for (const ch of identity) seed = Math.imul(seed ^ ch.charCodeAt(0), 16777619);
+    const random = maplebirch.tool.rand.create({ seed });
+    // 换装与发型各用独立序列，重绘不推进剧情随机数。
+    const basic = Outfit.basic(scene?.clothes ? scene : npc, maplebirch.tool.rand.create({ seed: ~seed }));
+    const bodydata: NPCBodyData = {
+      hair_side_type: npc.hair_side_type || random.pick(['classic', 'messy', 'neat', 'short', 'default']),
+      hair_fringe_type: npc.hair_fringe_type || random.pick(['classic', 'messy', 'straight', 'default']),
+      hair_position: npc.hair_position || 'back',
+      hair_sides_length: npc.hair_sides_length ?? random.pick([0, 200, 400]),
+      hair_fringe_length: npc.hair_fringe_length ?? 200,
+      eyeColour: npc.eyeColour || random.pick(['dark blue', 'green', 'grey', 'hazel']),
+      hairColour: npc.hairColour || random.pick(['brown', 'black', 'blond', 'ginger'])
+    };
+    if (named)
+      Object.assign(bodydata, {
+        penis: npc.penis,
+        vagina: npc.vagina,
+        virginity: { ...npc.virginity },
+        penissize: npc.penissize,
+        breastsize: npc.breastsize,
+        ballssize: npc.ballssize
+      });
+    const outfit = maplebirch.npc.Clothes.wardrobe.worn(named ? name : 'type:' + type, basic, slot);
+    if (!named && (!outfit.upper || !outfit.lower)) return;
+    return {
+      ...base,
+      model: true as const,
+      skin_tone: npc.skincolour ?? 0,
+      freckles: npc.faceFreckles ?? false,
+      blush: npc.blush ?? 0,
+      tears: npc.tears ?? 0,
+      lipstick_colour: npc.lipstick_colour ?? '',
+      eyeshadow_colour: npc.eyeshadow_colour ?? '',
+      mascara_colour: npc.mascara_colour ?? '',
+      blusher_colour: npc.blusher_colour ?? '',
+      bodyFreckles: npc.bodyFreckles ?? 'none',
+      facestyle: npc.facestyle ?? 'default',
+      facevariant: npc.facevariant ?? 'default',
+      ears_position: npc.ears_position ?? 'back',
+      bodydata,
+      outfit
+    };
+  }
+
+  public static refresh(): void {
     const model = dol.renderer.CanvasModelCaches?.main?.sidebar as CanvasModel | undefined;
     if (!model?.canvas) return;
-    const rendered = [model.options?.maplebirch?.nnpc, model.options?.maplebirch?.previous] as Array<Record<string, any> | undefined>;
-    const changed = Model.selected().some((name, index) => {
-      const npc = rendered[index];
-      if (!name) return !!npc?.name;
-      return npc?.name !== name || Outfit.changed(npc.clothes, manager.Clothes.wardrobe.worn(name));
-    });
-    if (changed) model.redraw();
+    const state = model.options.maplebirch;
+    const actors = Model.plan();
+    if (!actors.length && !state?.actors?.length) return;
+    if (equal(state?.actors, actors)) return;
+    if (state) state.pending = actors;
+    model.redraw();
   }
 
-  private static primary(options: NPCSidebarOptions, name: string) {
-    options.maplebirch ??= {};
-    options.maplebirch.nnpc ??= {};
-    options.filters ??= {};
-
-    const nnpc = options.maplebirch.nnpc;
-    const npcsidebar = dol.variables.options.maplebirch.npcsidebar;
-
-    nnpc.name = name;
-    nnpc.show = !!npcsidebar.show;
-    nnpc.model = !!npcsidebar.model && dol.setup.NPCNameList.includes(nnpc.name);
-
-    nnpc.position = npcsidebar.position === 'front' ? 300 : -300;
-    nnpc.dxfn = npcsidebar.dxfn ?? -48;
-    nnpc.dyfn = npcsidebar.dyfn ?? -8;
-    nnpc.freckles = !!npcsidebar.freckles;
-    const styles = Object.values(dol.setup.faceStyleOptions ?? {});
-    nnpc.facestyle = styles.includes(npcsidebar.facestyle) ? npcsidebar.facestyle : 'default';
-    const variants = Object.values(dol.setup.faceVariantOptions?.[nnpc.facestyle] ?? {});
-    nnpc.facevariant = variants.includes(npcsidebar.facevariant) ? npcsidebar.facevariant : 'default';
-    nnpc.ears_position = npcsidebar.ears ?? 'back';
-    nnpc.close_up_mask = maplebirch.char.mask(npcsidebar.mask, npcsidebar.rotation);
-
-    nnpc.hide_all = false;
-    nnpc.hide_head_acc = false;
-    nnpc.hide_leash = false;
-    nnpc.hood_down = false;
-    nnpc.show_hair = true;
-    nnpc.clothes = Outfit.empty();
-
-    return nnpc;
-  }
-
-  private static body(options: NPCSidebarOptions, nnpc: Record<string, any>) {
-    const filters = options.filters!;
+  private static body(filters: Record<string, CanvasLayerFilter>, nnpc: Record<string, any>) {
     const bodydata = nnpc.bodydata;
     const clothes = nnpc.clothes;
-    const npc = dol.characters.npc[nnpc.name];
+    const npc = nnpc.named ? dol.characters.npc[nnpc.name] : undefined;
     const combat_lust =
-      dol.variables.combat === 1 && dol.variables.NPCList.some(npc => npc.fullDescription === nnpc.name) && dol.variables.enemyarousalmax > 0
-        ? ((dol.variables.enemyarousal ?? 0) / dol.variables.enemyarousalmax) * 100
-        : 0;
+      dol.variables.combat === 1 && nnpc.named && nnpc.slot != null && dol.variables.enemyarousalmax > 0 ? ((dol.variables.enemyarousal ?? 0) / dol.variables.enemyarousalmax) * 100 : 0;
     nnpc.lust = Math.clamp(Math.max(npc?.lust ?? 0, combat_lust), 0, 100);
 
     nnpc.breasts = !clothes.upper.type?.includes('naked') || !clothes.under_upper.type?.includes('naked') ? 'cleavage' : 'default';
@@ -190,18 +261,21 @@ export default class Model {
     nnpc.penis = has_penis ? `${penis_state}${penis_virgin}${nnpc.penis_size}` : false;
     nnpc.genitals_chastity = clothes.genitals.type?.includes('chastity');
 
-    filters.nnpc_tan = dol.setup.colours.getSkinFilter(nnpc.skin_type, nnpc.skincolour);
+    filters.nnpc_tan = dol.setup.colours.getSkinFilter(nnpc.skin_type, nnpc.skin_tone);
+    for (const kind of ['lipstick', 'eyeshadow', 'mascara'] as const) {
+      const colour = nnpc[`${kind}_colour`];
+      if (colour) filters['nnpc_' + kind] = Layer.colour(dol.setup.colours[kind + '_map'], colour, kind);
+    }
     nnpc.eye_colour = bodydata.eyeColour;
     filters.nnpc_eyes = Layer.colour(dol.setup.colours.eyes_map, nnpc.eye_colour, 'eyes');
 
-    nnpc.hair_colour = bodydata.hairColour;
+    nnpc.hair_colour = Appearance.hairAliases.get(bodydata.hairColour) ?? bodydata.hairColour;
     filters.nnpc_brows = Layer.colour(dol.setup.colours.hair_map, nnpc.hair_colour, 'brows');
     filters.nnpc_hair = Layer.colour(dol.setup.colours.hair_map, nnpc.hair_colour, 'hair');
     filters.nnpc_hair_fringe = Layer.colour(dol.setup.colours.hair_map, nnpc.hair_colour, 'hair_fringe');
 
     const hairstyle = dol.setup.hairstyles.sides.find((style: any) => style.variable === bodydata.hair_side_type);
-    const head_index = Outfit.index('head', clothes.head);
-    const head_type = dol.setup.clothes.head[head_index]?.head_type;
+    const head_type = clothes.head.head_type;
 
     nnpc.hair_sides_type = hairstyle?.alt_head_type?.includes(head_type) ? hairstyle.alt : bodydata.hair_side_type;
     nnpc.hair_fringe_type = bodydata.hair_fringe_type;
@@ -270,60 +344,50 @@ export default class Model {
     }
   }
 
-  private static prepare(options: NPCSidebarOptions, nnpc: Record<string, any>) {
-    if (!nnpc.name) return;
-    const npc = dol.characters.npc[nnpc.name];
-    nnpc.skincolour = npc.skincolour ?? 0;
-    nnpc.skin_type = npc.skinType === 'ghost' ? 'wraith' : dol.variables.options.maplebirch.npcsidebar.skin_type;
-    if (!nnpc.model) return;
-    const npcData = dol.variables.maplebirch.npc[nnpc.name.toLowerCase()];
-    if (!npcData) {
-      nnpc.model = false;
-      return;
-    }
-    Object.assign(nnpc, transformationDefaults);
-    nnpc.tf_ears_layer = nnpc.ears_position ?? nnpc.tf_ears_layer;
-    maplebirch.npc.Transformation.applyBody(nnpc);
-    maplebirch.npc.Transformation.applySidebar(nnpc);
-    Outfit.dress(options, nnpc, npcData);
-    Model.body(options, nnpc);
-    maplebirch.npc.fluids.setSprites(nnpc, npcData);
+  private static prepare(actor: Actor, filters: Record<string, CanvasLayerFilter>, second: boolean) {
+    const settings = dol.variables.options.maplebirch.npcsidebar;
+    const position = (settings.position === 'front' ? 500 : -500) - (second ? 300 : 0);
+    if (!actor.model) return { ...actor, position };
+    const nnpc = {
+      ...transformationDefaults,
+      ...actor,
+      position,
+      bodydata: { ...actor.bodydata },
+      dxfn: settings.dxfn + (second ? settings.previous_dx : 0),
+      dyfn: settings.dyfn + (second ? settings.previous_dy : 0),
+      body_type: 'classic' as const,
+      show_face: true,
+      mouth: 'smile',
+      tf_ears_layer: actor.ears_position,
+      close_up_mask: maplebirch.char.mask(settings.mask, settings.rotation),
+      hide_all: false,
+      hide_head_acc: false,
+      hide_leash: false,
+      show_hair: true
+    };
+    const data = actor.named && dol.variables.maplebirch.npc[actor.name.toLowerCase()];
+    if (actor.named) maplebirch.npc.Transformation.applySidebar(nnpc);
+    const face = maplebirch.char.canvas.face;
+    face.apply(nnpc);
+    Object.assign(nnpc, face.parts(nnpc.facestyle, nnpc.facevariant));
+    Outfit.dress(filters, nnpc, data);
+    Model.body(filters, nnpc);
+    if (data) maplebirch.npc.fluids.setSprites(nnpc, data);
     Model.masks(nnpc);
+    return nnpc;
   }
 
   public static preprocess(options: NPCSidebarOptions) {
-    const sidebar = dol.variables.options.maplebirch.npcsidebar;
-    const [primary, secondary] = Model.selected();
-    const nnpc = Model.primary(options, primary);
-    options.maplebirch!.previous = undefined;
-    if (secondary) {
-      const previous: Record<string, any> = {
-        name: secondary,
-        model: nnpc.model,
-        position: sidebar.position === 'front' ? 0 : -600,
-        dxfn: nnpc.dxfn + (sidebar.previous_dx ?? -36),
-        dyfn: nnpc.dyfn + (sidebar.previous_dy ?? -8),
-        hide_all: false,
-        hide_head_acc: false,
-        hide_leash: false,
-        hood_down: false,
-        show_hair: true
-      };
-      for (const key of ['show', 'freckles', 'facestyle', 'facevariant', 'ears_position', 'close_up_mask']) previous[key] = nnpc[key];
-      options.maplebirch!.previous = previous;
-      Model.prepare(Model.previous(options) as NPCSidebarOptions, previous);
-    }
-    Model.prepare(options, nnpc);
-  }
-
-  public static previous(options: NPCSidebarOptions) {
-    const filters = new Proxy(options.filters!, {
-      get: (target, key) => target[Layer.previousFilter(key) as any],
-      set: (target, key, value) => {
-        target[Layer.previousFilter(key) as any] = value;
-        return true;
-      }
-    });
-    return { ...options, filters, maplebirch: { ...options.maplebirch, nnpc: options.maplebirch!.previous } };
+    const state = (options.maplebirch ??= {});
+    const filters = (options.filters ??= {});
+    const actors = state.pending ?? Model.plan();
+    state.actors = actors;
+    delete state.pending;
+    state.nnpc = actors[0] ? Model.prepare(actors[0], filters, false) : { show: false, model: false };
+    state.previous = undefined;
+    if (!actors[1]) return;
+    const previous = {};
+    state.previous = Model.prepare(actors[1], previous, true);
+    for (const [key, value] of Object.entries(previous)) filters[Layer.previousFilter(key) as string] = value;
   }
 }

@@ -4,26 +4,28 @@ import { bindLanguageUpdate, text, wiki, type MacroContext } from './helpers';
 export function lanSwitch(this: void, ...lanObj: unknown[]): string;
 export function lanSwitch(this: MacroContext, ...lanObj: unknown[]): HTMLElement;
 export function lanSwitch(this: MacroContext | void, ...lanObj: unknown[]): string | HTMLElement {
-  const languages = maplebirch.meta.Languages;
-  const currentLanguage = maplebirch.services.translator.language;
-  const target: Record<string, string> = {};
-  if (lanObj[0] && typeof lanObj[0] === 'object' && !Array.isArray(lanObj[0])) {
-    for (const [language, value] of Object.entries(lanObj[0])) target[language] = text(value);
-  } else {
-    const source = Array.isArray(lanObj[0]) ? lanObj[0] : lanObj;
-    for (let i = 0; i < source.length; i++) if (languages[i]) target[languages[i]] = text(source[i]);
-  }
+  const { translator } = maplebirch.services;
+  const [first] = lanObj;
+  const value = () => {
+    if (lanObj.length === 1 && typeof first === 'string' && first.includes('.') && translator.has(first)) return translator.t(first);
+    if (first && typeof first === 'object' && !Array.isArray(first)) {
+      const labels = first as Record<string, unknown>;
+      return text(labels[translator.language] ?? labels.EN ?? labels.CN);
+    }
+    const labels = Array.isArray(first) ? first : lanObj;
+    return text(labels[maplebirch.meta.Languages.indexOf(translator.language)] ?? labels[0]);
+  };
   const context = this as MacroContext | undefined;
-  if (!context?.output) return target[currentLanguage] ?? target[languages[0]] ?? text(lanObj[0]);
+  if (!context?.output) return value();
   try {
     const $container = jQuery('<span style="display: contents;"></span>');
-    const render = context.createShadowWrapper(() => wiki($container, target[maplebirch.services.translator.language] ?? target[languages[0]] ?? ''));
+    const render = context.createShadowWrapper(() => wiki($container, value()));
     render();
     jQuery(context.output).append($container);
     bindLanguageUpdate($container, 'lanSwitch', render);
     return $container[0];
   } catch (error) {
     maplebirch.log('lanSwitch error', 'ERROR', error);
-    return target[currentLanguage] ?? target[languages[0]] ?? '';
+    return value();
   }
 }

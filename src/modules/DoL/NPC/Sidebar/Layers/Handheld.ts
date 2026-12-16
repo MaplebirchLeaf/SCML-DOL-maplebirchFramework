@@ -39,7 +39,7 @@ export default {
     showfn: (options: LayerOptions) => {
       const nnpc = options.maplebirch.nnpc;
       const handheld = nnpc.clothes.handheld;
-      return handheld.index > 0 && handheld.leftImage === 1 && nnpc.arm_left !== 'none' && !nnpc.hide_all && nnpc.show && nnpc.model;
+      return handheld.index > 0 && handheld.leftImage === 1 && nnpc.arm_left !== 'none' && !nnpc.hide_all;
     },
 
     zfn: (options: LayerOptions) => {
@@ -79,7 +79,7 @@ export default {
     showfn: (options: LayerOptions) => {
       const nnpc = options.maplebirch.nnpc;
       const handheld = nnpc.clothes.handheld;
-      return handheld.index > 0 && handheld.leftImage === 1 && handheld.accessory === 1 && nnpc.arm_left !== 'none' && !nnpc.hide_all && nnpc.show && nnpc.model;
+      return handheld.index > 0 && handheld.leftImage === 1 && handheld.accessory === 1 && nnpc.arm_left !== 'none' && !nnpc.hide_all;
     },
 
     zfn: (options: LayerOptions) => {

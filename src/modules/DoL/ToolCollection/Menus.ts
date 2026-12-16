@@ -46,6 +46,21 @@ class Menus {
       ].join(', '),
       () => this.refresh()
     );
+    const { core } = this;
+    macro.after('npcSettingsMenu', function () {
+      const menu = $(this.output);
+      menu.find('#listbox--npcid option').text((_, name) => core.auto(name));
+      const skin = menu.find('#npcSkinToneSetting');
+      skin.wiki('<<maplebirchNPCSkin>>');
+      skin.parent().wiki('<<maplebirchNPCAppearance>>');
+      if (dol.variables.debug) {
+        const colours = menu.children('.settingsToggleItemWide').has('input[name$="haircolour"], input[name$="eyecolour"]');
+        const br = colours.first().prev('br');
+        br[0]?.previousSibling?.remove();
+        br.remove();
+        colours.remove();
+      }
+    });
     $(document).on('change', 'select.maplebirch-npc-model-primary, select.maplebirch-npc-model-secondary', event => {
       const select = event.currentTarget as HTMLSelectElement;
       const sidebar = dol.variables.options.maplebirch.npcsidebar;
@@ -58,15 +73,8 @@ class Menus {
       }
       this.sidebar();
     });
-    $(document).on('change', 'select[name="lanListbox-optionsmaplebirchnpcsidebarfacestyle"]', () => {
-      dol.variables.options.maplebirch.npcsidebar.facevariant = 'default';
-      this.refresh();
-      this.sidebar();
-    });
-    $(document).on('change', 'select[name="lanListbox-optionsmaplebirchnpcsidebarfacevariant"], #checkbox-optionsmaplebirchnpcsidebarfreckles', () => this.sidebar());
-    $(document).on('click', '#cycle-optionsmaplebirchnpcsidebarears', () => this.sidebar());
+    $(document).on('change', 'input[id^="checkbox-optionsmaplebirchnpcsidebar"]', () => this.sidebar());
     $(document).on('change', 'input[name*="optionsmaplebirchcharacterpet"]', () => this.pet());
-    $(document).on('change', 'input[name*="optionsmaplebirchnpcsidebarpet"]', () => this.sidebar());
     $(document).on('change', 'input[name*="optionsmaplebirchpetlocked"]', () => {
       if (!this.ready) return;
       this.pet();

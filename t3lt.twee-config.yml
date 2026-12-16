@@ -293,8 +293,20 @@ sugarcube-2:
         <<maplebirchReplace 'inventory' 'content'>>
     maplebirchOptions:
       name: maplebirchOptions
-    maplebirchNPCHairStyleOptions:
-      name: maplebirchNPCHairStyleOptions
+    maplebirchNPCSkin:
+      name: maplebirchNPCSkin
+    maplebirchNPCFace:
+      name: maplebirchNPCFace
+    maplebirchNPCColours:
+      name: maplebirchNPCColours
+    maplebirchNPCMakeup:
+      name: maplebirchNPCMakeup
+    maplebirchNPCVariant:
+      name: maplebirchNPCVariant
+    maplebirchNPCAppearance:
+      name: maplebirchNPCAppearance
+    maplebirchNPCLengths:
+      name: maplebirchNPCLengths
     maplebirchTransformationPartSelect:
       name: maplebirchTransformationPartSelect
     maplebirchTimeTravel:

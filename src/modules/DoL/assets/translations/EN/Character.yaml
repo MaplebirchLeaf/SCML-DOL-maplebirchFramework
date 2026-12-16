@@ -1,76 +1,244 @@
-'traditional': traditional
-'gentle': gentle
-'catty': catty
-'aloof': aloof
-'sweet': sweet
-'foxy': foxy
-'gloomy': gloomy
+'social.slots': 'Minimum Stat Slots per NPC'
+'social.slots.hint': 'Reserve stat slots for each NPC in Primary Relationships. More slots are added as needed.'
 
-'low ombré': low ombré
-'high ombré': high ombré
-'split': split
-'face-framing highlights': face-framing highlights
+'pet.angle': 'Pet Mask Angle'
+'pet.lock': 'Lock Pets'
+'pet.lock.hint': 'Lock all pets in place and allow clicks to pass through.'
+'pet.mask': 'Pet Mask Position'
+'pet.show': 'Show Player Pet'
+'pet.show.hint': 'Drag to move the pet. Release to save its position.'
+'pet.size': 'Pet Size'
 
-'Prioritise headwear over horns': Prioritise headwear over horns
-'Prioritise horns over headwear': Prioritise horns over headwear
-'Push tail back': Push tail back
-'Move tail forward': Move tail forward
-'Push wings behind': Push wings behind
-'Move wings forward': Move wings forward
+'model.angle': 'Model Mask Angle'
+'model.mask': 'Model Mask Position'
 
-'None': None
+'face.traditional': traditional
+'face.gentle': gentle
+'face.catty': catty
+'face.aloof': aloof
+'face.sweet': sweet
+'face.foxy': foxy
+'face.gloomy': gloomy
 
-'male': male
-'female': female
-'neutral': neutral
-'neither': neither
-'businessperson': businessperson
-'businessman': businessman
-'businesswoman': businesswoman
-'crimson hound': crimson hound
-'caretaker': caretaker
-'brothel owner': brothel owner
-'dance coach': dance coach
-'club owner': club owner
-'English teacher': English teacher
-'huntress': huntress
-'hunter': hunter
-'shopkeeper': shopkeeper
-'curious': curious
-'doctor': doctor
-'silver fox': silver fox
-'pious': pious
-'nun': nun
-'monk': monk
-'loner': loner
-'criminal': criminal
-'headteacher': headteacher
-'headmaster': headmaster
-'headmistress': headmistress
-'swimming teacher': swimming teacher
-'sewer dweller': sewer dweller
-'maths teacher': maths teacher
-'orphan': orphan
-'cafe owner': cafe owner
-'science teacher': science teacher
-'bully': bully
-'history teacher': history teacher
-'alpha': alpha
-'photographer': photographer
-'mayor': mayor
-'farmer': farmer
-'high elk': high elk
-'scarred': scarred
-'farmhand': farmhand
-'terror': terror
-'smuggler': smuggler
-'faithful': faithful
-'fallen': fallen
-'reflection': reflection
-'explorer': explorer
-'delinquent': delinquent
-'captain': captain
-'pirate': pirate
-'priestess': priestess
-'priest': priest
-'horror': horror
+'hair.ears.back': 'Tuck hair behind ears'
+'hair.ears.front': 'Position hair in front of ears'
+'hair.fringe': 'Fringe:'
+'hair.fringe.label': 'Fringe'
+'hair.fringe.length': 'Fringe length'
+'hair.gradient.closeup': 'Close-up Hair Gradient'
+'hair.gradient.end': 'Gradient End:'
+'hair.gradient.frame': face-framing highlights
+'hair.gradient.high': high ombré
+'hair.gradient.low': low ombré
+'hair.gradient.portrait': 'Portrait Hair Gradient'
+'hair.gradient.split': split
+'hair.gradient.start': 'Gradient Start:'
+'hair.length': 'Hair length'
+'hair.length.chest': 'Chest'
+'hair.length.feet': 'Feet'
+'hair.length.navel': 'Navel'
+'hair.length.short': 'Short'
+'hair.length.shoulder': 'Shoulder'
+'hair.length.thighs': 'Thighs'
+'hair.natural': Natural
+'hair.sides': 'Sides:'
+'hair.sides.back': 'Sides behind'
+'hair.sides.front': 'Sides in front'
+'hair.sides.label': 'Sides'
+
+'tf.horns.back': Prioritise headwear over horns
+'tf.horns.front': Prioritise horns over headwear
+'tf.tail.back': Push tail back
+'tf.tail.front': Move tail forward
+'tf.wings.back': Push wings behind
+'tf.wings.front': Move wings forward
+
+'npc.adult': 'Adult'
+'npc.age': 'Age'
+'npc.angle': 'Mask Angle'
+'npc.auto': 'Automatic'
+'npc.blush': 'Blush:'
+'npc.child': 'Child'
+'npc.demeanour': 'Demeanour:'
+'npc.description': 'Description'
+'npc.export.hint': 'Save the player’s face and NPC appearances. Imported face images are included in a ZIP.'
+'npc.eyes': 'Eye colour:'
+'npc.face': 'Face style:'
+'npc.female': female
+'npc.freckles.body': 'Body freckles:'
+'npc.freckles.face': 'Face freckles:'
+'npc.freckles.full': 'Full body'
+'npc.freckles.upper': 'Upper body'
+'npc.gender': 'Gender'
+'npc.group.x': 'Group Horizontal Offset'
+'npc.group.y': 'Group Vertical Offset'
+'npc.hair': 'Hair style:'
+'npc.hair.colour': 'Hair colour:'
+'npc.hair.hint': 'Choose a length for the sides and fringe separately. Use the arrows for finer adjustments.'
+'npc.human': 'Human'
+'npc.import.hint': 'Load appearance settings (JSON) or a face pack (ZIP).'
+'npc.interval': 'Fluid reduction interval (min)'
+'npc.layer': 'Portrait Layer:'
+'npc.layer.back': 'Back'
+'npc.layer.front': 'Front'
+'npc.layer.hint': 'Place NPC portraits in front of or behind the player.'
+'npc.lover': 'Partner'
+'npc.male': male
+'npc.mask': 'Mask Position:'
+'npc.model': 'Use Player Model'
+'npc.model.hint': 'Use the player model for named and other human NPCs. Missing hairstyles and outfits are filled in automatically.'
+'npc.name': 'Name'
+'npc.neither': neither
+'npc.neutral': neutral
+'npc.no': 'No'
+'npc.none': None
+'npc.offset.x': 'Horizontal Offset'
+'npc.offset.y': 'Vertical Offset'
+'npc.pet.angle': 'NPC Pet Mask Angle'
+'npc.pet.mask': 'NPC Pet Mask Position'
+'npc.pet.show': 'Show NPC Pets'
+'npc.pet.show.hint': 'Drag each NPC pet separately to adjust its position.'
+'npc.pet.size': 'NPC Pet Size'
+'npc.portrait': 'Portrait:'
+'npc.position': 'Portrait Position:'
+'npc.primary': 'First NPC:'
+'npc.random': 'Randomise'
+'npc.remove': 'Remove'
+'npc.second': 'Show a Second NPC'
+'npc.second.hint': 'Show up to two NPC portraits or pets at once.'
+'npc.secondary': 'Second NPC:'
+'npc.shade': 'Skin shade:'
+'npc.shade.dark': 'Dark'
+'npc.shade.gyaru': 'Gyaru'
+'npc.shade.hint': 'Gyaru ranges from pale to very dark as the skin tone slider increases.'
+'npc.shade.light': 'Light'
+'npc.shade.medium': 'Medium'
+'npc.show': 'Show NPC Portraits'
+'npc.show.hint': 'Show portraits of NPCs in the current scene.'
+'npc.species': 'Species'
+'npc.tears': 'Tears:'
+'npc.teen': 'Teen'
+'npc.tone': 'Skin undertone:'
+'npc.tone.cool': 'Cool'
+'npc.tone.golden': 'Golden'
+'npc.tone.neutral': 'Neutral'
+'npc.tone.olive': 'Olive'
+'npc.tone.warm': 'Warm'
+'npc.years': '{age}'
+'npc.yes': 'Yes'
+
+'npc.title.businessperson': businessperson
+'npc.title.businessman': businessman
+'npc.title.businesswoman': businesswoman
+'npc.title.crimsonHound': crimson hound
+'npc.title.caretaker': caretaker
+'npc.title.brothelOwner': brothel owner
+'npc.title.danceCoach': dance coach
+'npc.title.clubOwner': club owner
+'npc.title.englishTeacher': English teacher
+'npc.title.huntress': huntress
+'npc.title.hunter': hunter
+'npc.title.shopkeeper': shopkeeper
+'npc.title.curious': curious
+'npc.title.doctor': doctor
+'npc.title.silverFox': silver fox
+'npc.title.pious': pious
+'npc.title.nun': nun
+'npc.title.monk': monk
+'npc.title.loner': loner
+'npc.title.criminal': criminal
+'npc.title.headteacher': headteacher
+'npc.title.headmaster': headmaster
+'npc.title.headmistress': headmistress
+'npc.title.swimmingTeacher': swimming teacher
+'npc.title.sewerDweller': sewer dweller
+'npc.title.mathsTeacher': maths teacher
+'npc.title.orphan': orphan
+'npc.title.cafeOwner': cafe owner
+'npc.title.scienceTeacher': science teacher
+'npc.title.bully': bully
+'npc.title.historyTeacher': history teacher
+'npc.title.alpha': alpha
+'npc.title.photographer': photographer
+'npc.title.mayor': mayor
+'npc.title.farmer': farmer
+'npc.title.highElk': high elk
+'npc.title.scarred': scarred
+'npc.title.farmhand': farmhand
+'npc.title.terror': terror
+'npc.title.smuggler': smuggler
+'npc.title.faithful': faithful
+'npc.title.fallen': fallen
+'npc.title.reflection': reflection
+'npc.title.explorer': explorer
+'npc.title.delinquent': delinquent
+'npc.title.captain': captain
+'npc.title.pirate': pirate
+'npc.title.priestess': priestess
+'npc.title.priest': priest
+'npc.title.horror': horror
+
+'makeup.lipstick': Lipstick
+'makeup.eyeshadow': Eyeshadow
+'makeup.mascara': Mascara
+'makeup.blusher': Blusher
+
+'colour.red': Red
+'colour.ebony': Ebony
+'colour.jetblack': Jet Black
+'colour.black': Black
+'colour.blond': Blond
+'colour.softblond': Soft Blond
+'colour.platinumblond': Platinum Blond
+'colour.golden': Golden
+'colour.ashyblond': Ashy Blond
+'colour.strawberryblond': Strawberry Blond
+'colour.darkbrown': Dark Brown
+'colour.brown': Brown
+'colour.copperbrown': Copper Brown
+'colour.softbrown': Soft Brown
+'colour.lightbrown': Light Brown
+'colour.burntorange': Burnt Orange
+'colour.ginger': Ginger
+'colour.bloodorange': Blood Orange
+'colour.blue': Blue
+'colour.deepblue': Deep Blue
+'colour.neonblue': Neon Blue
+'colour.frostblue': Frost Blue
+'colour.green': Green
+'colour.darklime': Dark Lime
+'colour.toxicgreen': Toxic Green
+'colour.teal': Teal
+'colour.aquamarine': Aquamarine
+'colour.pink': Pink
+'colour.brightpink': Bright Pink
+'colour.hotpink': Hot Pink
+'colour.softpink': Soft Pink
+'colour.rosegold': Rose Gold
+'colour.crimson': Crimson
+'colour.wine': Wine
+'colour.purple': Purple
+'colour.mediumpurple': Medium Purple
+'colour.brightpurple': Bright Purple
+'colour.grey': Grey
+'colour.white': White
+'colour.snowwhite': Snow White
+'colour.dark blue': Dark Blue
+'colour.light blue': Light Blue
+'colour.amber': Amber
+'colour.hazel': Hazel
+'colour.lime green': Lime Green
+'colour.light green': Light Green
+'colour.light grey': Light Grey
+'colour.orange': Orange
+'colour.lime': Lime
+'colour.rosy pink': Rosy Pink
+'colour.light pink': Light Pink
+'colour.dark red': Dark Red
+'colour.yellow': Yellow
+'colour.light brown': Light Brown
+'colour.dark brown': Dark Brown
+'colour.silver': Silver
+'colour.mousy': Mousy
+'colour.chestnut': Chestnut
+'colour.default': Default

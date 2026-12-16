@@ -63,6 +63,12 @@
 <<lanSwitch "Hello" "你好">>
 ```
 
+如果已经在翻译表中写好 `myMod.shop.open`，传一个带点的键就能复用同一句话。切换语言时，页面上的文字也会更新。
+
+```twine
+<<lanSwitch "myMod.shop.open">>
+```
+
 对象数据可先存入变量，再传入宏：
 
 ```twine
@@ -227,10 +233,17 @@
 <</radiobuttonsfrom>>
 ```
 
-数组写法：
+方括号里填翻译键。下面的按钮显示「前置」和「后置」，选中后写入 `front` 或 `back`。切换语言只会改变显示文字。
 
 ```twine
-<<set _options = [["easy", "myMod:easy"], ["normal", "myMod:normal"]]>>
+<<radiobuttonsfrom "$myMod.layer" "front[npc.layer.front]|back[npc.layer.back]">>
+<</radiobuttonsfrom>>
+```
+
+选项来自脚本时，每项按「存档值、显示文字」排列。文字也可以用自己的翻译键。
+
+```twine
+<<set _options = [["easy", "myMod.mode.easy"], ["normal", "myMod.mode.normal"]]>>
 <<radiobuttonsfrom "$myMod.mode" _options>>
 <</radiobuttonsfrom>>
 ```

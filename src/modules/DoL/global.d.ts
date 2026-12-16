@@ -64,6 +64,7 @@ declare global {
     };
   }
 
+  function saveAs(data: Blob, name: string): void;
   const loadImage: typeof ImageLoader.load;
   const lanSwitch: typeof switchLanguage;
 

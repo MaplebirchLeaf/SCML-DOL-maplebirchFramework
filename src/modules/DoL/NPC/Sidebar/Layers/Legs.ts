@@ -11,7 +11,7 @@ export default {
 
     zfn: (options: LayerOptions) => {
       const nnpc = options.maplebirch.nnpc;
-      const normal = (nnpc.clothes.under_lower.set === nnpc.clothes.under_upper.set || nnpc.clothes.under_lower.high_img === 1) && nnpc.clothes.legs.high_img !== 1 && nnpc.show && nnpc.model;
+      const normal = (nnpc.clothes.under_lower.set === nnpc.clothes.under_upper.set || nnpc.clothes.under_lower.high_img === 1) && nnpc.clothes.legs.high_img !== 1;
       if (normal) return maplebirch.char.ZIndices.legs + nnpc.position;
       return maplebirch.char.ZIndices.legs_high + nnpc.position;
     }
@@ -24,7 +24,7 @@ export default {
 
     zfn: (options: LayerOptions) => {
       const nnpc = options.maplebirch.nnpc;
-      const normal = (nnpc.clothes.under_lower.set === nnpc.clothes.under_upper.set || nnpc.clothes.under_lower.high_img === 1) && nnpc.show && nnpc.model;
+      const normal = nnpc.clothes.under_lower.set === nnpc.clothes.under_upper.set || nnpc.clothes.under_lower.high_img === 1;
       if (normal) return maplebirch.char.ZIndices.legs + nnpc.position;
       return maplebirch.char.ZIndices.legs_high + nnpc.position;
     }

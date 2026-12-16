@@ -2,16 +2,16 @@
 
 [指南目录](../README.md) · [English](../../EN/npc/sidebar.md)
 
-社交页有这个人，侧栏却没画出来？先看 `V.npc` 的当前出场名单，再检查侧栏设置和资源路径。日程地点相同，并不能证明原版已经把这个人放进了场景。
+要让同一个人物换发型、变表情，先选画法。有整张立绘就用静态图，有拆好的头发和面部图就用画师分层。想直接在游戏里调肤色、妆容和发型，选「使用玩家模型」。
 
 > [!TIP]
 > 先固定同一名 NPC 和同一地点。逐次改变一项设置，方便区分图片路径、衣柜条件和转化等级的问题。
 
-[选择立绘和模型](#选择立绘和模型) · [让外观跟随转化进度](#让外观跟随转化进度)
+[选择立绘和模型](#选择立绘和模型) · [画师分层](#画师分层模型) · [调整外观](#每个人的外观) · [导入和导出](#导入和导出) · [转化](#让外观跟随转化进度)
 
 ## 选择立绘和模型
 
-侧边栏从当前场景的命名 NPC 名单中选择人物。注册人物、登记图片和让人物在场是三个步骤，详见 [NPC 注册](profile.md#创建并安排一个具名人物)。
+先让 NPC 在当前场景出场。只登记素材或安排日程，侧栏还看不到人。玩家模型优先显示在场的具名 NPC，有空位时也能显示普通 NPC。[让具名 NPC 出场](profile.md#创建并安排一个具名人物)。
 
 ### 先选择显示方式
 
@@ -21,17 +21,19 @@
 | 画师分层模型 | `Sidebar.config` 指向的图片配置文件     | 取消勾选“使用玩家模型”，选择该分层配置    |
 | PC 模型      | 原版人物素材、NPC 外貌与侧边栏衣柜      | 勾选“使用玩家模型”                        |
 
-三种方式都需要勾选“显示 NPC 立绘”。勾选“使用玩家模型”后，侧边栏只显示玩家模型，不再叠加画师立绘。第二 NPC 模型和 NPC 桌宠沿用对应人物的显示资源。
+「显示 NPC 立绘」控制侧栏，「显示 NPC 桌宠」可以单独开启。两者共用同一份人物外观。选用玩家模型时，无法使用人形模型的人物仍可显示已选的画师图或静态图。每人只用一种画法。
 
-侧栏沿用原版镜子里的「脸型」和「仪态」选项，只有一种可选值时隐藏对应的下拉框。「置头发于耳朵前」会让头发遮住耳朵，「置头发于耳朵后」会露出耳朵。只有提供了立绘的 NPC 才会出现在立绘选择列表里。
+「立绘选择」只列出有素材的 NPC，默认使用第一张可用立绘。原版还没确定人物代词时，可以先选编号。进入游戏后，如果所选编号没有匹配的图片，侧栏会改用第一张匹配的立绘。选「无」可关闭该人物的静态图和画师模型，导出外观时也会保留这个选择。
 
-PC 模型沿用侧栏选择的肤色基调和深浅，按每名人物自己的 `C.npc[name].skincolour`（0–100）着色。两人同屏时分别取值。要调整某个人的肤色，请在原版 NPC 设置中修改。
+在原版「NPC 设置」里调整每个人的外观。先看[外观字段和导入导出](#每个人的外观)，要绘制整套自定义立绘再看[画师分层模型](#画师分层模型)。
+
+具名人物的外观随 `V.NPCName` 保存，脚本通过 `C.npc[name]` 读取。普通人物使用当前场景槽位中的数据。两人同屏也各用自己的肤色和仪态。原版 `skincolour`（0–100）仍由游戏管理，幽灵沿用原版特殊肤色。
 
 ```mermaid
 flowchart TD
-  A["人物在当前场景 V.npc 中"] --> B{"已开启 NPC 侧边栏<br/>图像显示？"}
+  A["当前场景的具名与普通 NPC"] --> B{"开启侧栏或桌宠？"}
   B -- "否" --> X["不显示"]
-  B -- "是" --> C{"已勾选「使用玩家模型」？"}
+  B -- "是" --> C{"已启用且适合玩家模型？"}
   C -- "是" --> D["使用 NPC 外貌 + 转化 + 侧边栏衣柜绘制"]
   C -- "否" --> E{"所选图形是？"}
   E -- "Sidebar.config" --> F["按画师分层配置绘制"]
@@ -84,9 +86,11 @@ myMod/
 4. 若关闭了图像显示，或图形仍是 `none`，登记图片也不会显示。
 
 > [!IMPORTANT]
-> 人物选择与图形选择是两件事。第一／第二人物候选来自当前 `V.npc` 与原版命名人物表的交集；仅执行 `<<initnpc>>` 或给日程填写地点，**不会**把人物加入当前场景。此外，即使已登记立绘，若图形选择为 `none` 或未开启图像显示，侧边栏仍为空白。
+> 手动选择只列出本场的具名 NPC。普通人物自动补位，两个称呼相同的保安也可以同时出现。临时槽号不会写进设置。
 
-人物选择为“自动”时，第一模型使用当前名单最后一位人物，第二模型使用另一位最近加入的人物。手动选中的人物离开名单后会回到自动选择；第二模型还需单独开启。
+自动选择时，从最后入场的具名人物开始，跳过未选择图片且不能使用玩家模型的人物。「显示第二名 NPC」开启后最多显示两人。
+
+「立绘层级」控制两名 NPC 与玩家的前后顺序。选「前置」时两人都在玩家前面，选「后置」时都在玩家后面。两名 NPC 重叠时，第一名在前。
 
 ### 图片路径与查找顺序
 
@@ -98,40 +102,29 @@ img/ui/nnpc/libraryclerk/female/pale/default.png
 img/ui/nnpc/libraryclerk/male/dark/default.png
 ```
 
-后两种路径按性别和肤色分层。男性使用 `male`，其余使用 `female`。侧栏设置 `skin_type` 包含 `dark` 时使用 `dark`，其余使用 `pale`。
+`pronoun` 为 `m` 或 `f` 时分别选择 `male` 或 `female`。人物的 `skinShade` 为 `dark` 时使用 `dark`，其余使用 `pale`。
 
-优先查找匹配性别与肤色的深层同名图片，再查平面目录，最后回退到其它可用的同名路径。`black_wolf`、`black-wolf`、`black wolf` 等目录会归一化到人物名。额外目录中的同名素材也可能作为回退候选，文件名应避免无意重复。
+依次查找对应目录中肤色匹配的图片、人物目录下的通用图片和同一性别目录下的其他肤色。代词不明确时只用通用图。缺图时跳过，避免错用其他性别的立绘。
 
 ### 画师分层模型
 
-`Sidebar.config` 接收 JSON/YAML 文件路径数组，每个文件可为单个配置对象或配置数组。以下为 `data/npc/libraryclerk.yaml`：
+**一套立绘最多同时显示 9 张图**。`body` 放一张底图，另外 8 个部位各显示 0 或 1 张图。`head` 和 `face` 是两个独立部位。即使各写了 20 张候选图，同一时刻也只会出现一张头部和一张面部。框架没有给候选数组设置固定条数上限。
 
-```yaml
-- name: 'LibraryClerk'
-  body: 'img/npc/libraryclerk/body.png'
-  head:
-    - img: 'img/npc/libraryclerk/hair_rain.png'
-      zIndex: auto
-      cond: "Weather.precipitation === 'rain'"
-    - img: 'img/npc/libraryclerk/hair.png'
-      zIndex: auto
-  face:
-    - img: 'img/npc/libraryclerk/face_happy.png'
-      zIndex: auto
-      cond: 'V.myMod?.libraryclerkHappy === true'
-    - img: 'img/npc/libraryclerk/face_default.png'
-      zIndex: auto
-  upper:
-    - img: 'img/npc/libraryclerk/library_top.png'
-      zIndex: auto
-      cond: "maplebirch.npc.Schedule.get('LibraryClerk').location === 'library'"
-    - img: 'img/npc/libraryclerk/casual_top.png'
-      zIndex: auto
-```
+| 字段                    | 可填内容       | 画师常用来画什么           |
+| ----------------------- | -------------- | -------------------------- |
+| `body`                  | 一条路径       | 不随条件变化的身体底图     |
+| `head`                  | 候选数组       | 发型、帽子或整套头饰       |
+| `face`                  | 候选数组       | 眼睛、嘴和神情组成的面部图 |
+| `neck`                  | 候选数组       | 围巾、项链                 |
+| `upper`、`lower`        | 各一个候选数组 | 上衣和下装                 |
+| `legs`、`feet`、`hands` | 各一个候选数组 | 袜子、鞋和手套             |
 
-各图片均需由模组提供，`libraryclerkHappy` 是模组自己的剧情状态。`library` 对应该人物日程中的标签。所有图层应按同一画布尺寸与坐标对齐；框架不会替作者生成或补齐素材。
+> [!TIP]
+> 想要“不同发型 × 不同神情”，把发型放进 `head`、神情放进 `face`。三种发型加四种神情只需七张候选图，就能组合出十二种效果。帽子和头发若都放在 `head` 中只能二选一。要同时显示，可以预先合成一张，也可以用 [主画布图层](../char/model.md) 单独绘制帽子。
 
-在同一个框架配置项的 `params.npc.Sidebar` 中增加：
+#### 让图书馆值班员擦掉眼泪
+
+在模组的 `boot.json` 中找到框架的 `addonPlugin` 条目，把配置文件路径写进它的 `params`。这里沿用已添加的 `LibraryClerk`。
 
 ```json
 {
@@ -143,50 +136,103 @@ img/ui/nnpc/libraryclerk/male/dark/default.png
 }
 ```
 
-这里展示的是 `params` 内容，完整外层同前面的静态图片配置。
-
-| 字段                                                              | 含义                                                       |
-| :---------------------------------------------------------------- | :--------------------------------------------------------- |
-| `name`                                                            | 对应命名 NPC 的名称，示例为 `LibraryClerk`                 |
-| `body`                                                            | 基础图片路径字符串，不是候选数组                           |
-| `head`、`face`、`neck`、`upper`、`lower`、`legs`、`feet`、`hands` | 部位候选数组；即使只有一张也写数组                         |
-| 候选的 `img`                                                      | 必填图片路径，相对 ZIP 根目录                              |
-| 候选的 `cond`                                                     | 省略表示成立；可写布尔值、表达式字符串或条件数组           |
-| 候选的 `zIndex`                                                   | 默认 `'auto'`；数值表示画布绝对层级，不是相对该 NPC 的偏移 |
-
-> [!WARNING]
-> **同一部位只选第一条满足条件的候选，不会叠加全部候选。** 默认图必须放在有条件图片之后。需要头发和耳朵同时显示时，应在同一图片中合成，或通过专门的角色图层扩展；不能把它们依次放进 `head` 数组就当作两层。
-
-#### 把“同时满足”和“任选其一”写清楚
-
-例如，希望下雨**或**下雪时使用湿发图片，值班员高兴**且**感情达到 `30` 时使用笑脸。可以把前面的 `libraryclerk.yaml` 改成：
+`data/npc/libraryclerk.yaml` 可以写单个对象，也可以写多套配置的数组。JSON 同样可用。图片路径以模组 ZIP 根目录为起点，所有透明图层按同一尺寸和坐标绘制。
 
 ```yaml
-- name: 'LibraryClerk'
-  body: 'img/npc/libraryclerk/body.png'
-  head:
-    - img: 'img/npc/libraryclerk/hair_rain.png'
-      zIndex: auto
-      # “下雨或下雪”写在同一个表达式中。
-      cond: "Weather.precipitation === 'rain' || Weather.precipitation === 'snow'"
-    - img: 'img/npc/libraryclerk/hair.png'
-      zIndex: auto # 无条件候选放最后，作为默认头发。
-  face:
-    - img: 'img/npc/libraryclerk/face_happy.png'
-      zIndex: auto
-      cond:
-        # 数组中的两项都成立，才会选中笑脸。
-        - 'V.myMod?.libraryclerkHappy === true'
-        - '(C.npc.LibraryClerk?.love ?? 0) >= 30'
-    - img: 'img/npc/libraryclerk/face_default.png'
-      zIndex: auto # 不满足上面的条件时，使用普通表情。
+name: LibraryClerk
+key: library
+body: img/npc/libraryclerk/body.png
+head:
+  # 两个条件满足任意一个，就画戴帽子的头部。
+  - img: img/npc/libraryclerk/hat.png
+    cond: 'V.myMod?.onDuty === true || V.myMod?.outside === true'
+  - img: img/npc/libraryclerk/hair.png
+face:
+  # 先判断是否流泪，避免笑脸抢先命中。
+  - img: img/npc/libraryclerk/tears.png
+    cond: 'C.npc.LibraryClerk.tears > 0'
+  - img: img/npc/libraryclerk/smile.png
+    cond:
+      - "C.npc.LibraryClerk.facevariant === 'sweet'"
+      - 'C.npc.LibraryClerk.love >= 30'
+  - img: img/npc/libraryclerk/calm.png
 ```
 
-`libraryclerkHappy` 仍由实际剧情设置。配置只读取它，打开侧边栏不会增加感情或改变心情。
+在框架设置开启「显示 NPC 立绘」，关闭「使用玩家模型」，给值班员选择 `library`。让值班员出现在场景中后再测试。`onDuty` 和 `outside` 是示例模组自己的开关。
 
-这里用数组表示“同时满足”，用表达式里的 `||` 表示“任选其一”，不需要 `$or` 对象。JSON/YAML 的字符串应当直接写判断表达式；需要 `() => ...` 函数时，改用脚本对象。
+```javascript
+// 在安慰成功的剧情分支里清除泪水。下一次绘制会继续判断笑脸的两个条件。
+C.npc.LibraryClerk.tears = 0;
+$.wiki('<<updatesidebarimg>>');
 
-配置会生成供“图形选择”使用的内部键，例如单条 `myMod` 模组的 `libraryclerk.yaml` 为 `myMod_libraryclerk`。可用 `maplebirch.npc.Clothes.art.keys('LibraryClerk')` 查询，以实际返回值为准；无需硬编码存档中的图形选择。
+// 查看实际命中的图片，排查为什么一直显示同一张脸。
+const art = maplebirch.npc.Clothes.art;
+console.log(art.parts); // 八个可选部位
+console.log(art.keys('LibraryClerk'));
+console.log(art.get('LibraryClerk', 'library')?.parts.face?.img);
+```
+
+> [!IMPORTANT]
+> 每个部位从上往下选择第一条成立的 `cond`。省略条件等于始终成立，所以默认图放最后。全部不成立时该部位留空。条件数组要求每一项成立，任选其一用同一表达式里的 `||`。重绘时条件可能重复求值，剧情变量请在剧情中修改。
+
+- `img` 必填。只有一张图的部位也要写数组，`body` 除外。
+- `key` 建议固定。同一人物的同名配置以后加载的为准。省略时用模组名和文件名组合，多条时再加从 0 开始的下标。保留 `none` 给「无」选项。
+- `zIndex` 省略或填 `auto` 时跟随部位和人物前后顺序。数字是整个画布的绝对层级，写成字符串的数字不会生效。改层级不会让同一部位多显示一张图片。
+- 画师模型可以在 `cond` 里读取仪态、脸红或泪水。只有玩家模型才会自动叠加原版妆容和泪水图层。
+
+### 每个人的外观
+
+在「NPC 设置」选中要修改的人物。想试试同一张脸在不同场景里的效果，可以这样操作。
+
+1. 左边调整肤色，右边选面部和身体雀斑，再拖动脸红和泪水滑块。
+2. 点脸型名称，当前脸型会用金色下划线标出。在右边选仪态。换脸型后，记得在新列表里重选仪态。
+3. 点彩色名称选择瞳色。调好侧发和刘海后，在发型下方选发色。点「随机」会立刻选一个新颜色，切换人物后仍会保留。
+4. 在口红、眼影、睫毛膏和腮红中点色块。金框标记当前颜色，点「卸下」只清除这一项，不会消耗玩家的化妆品。
+
+> [!TIP]
+> 想制作新的脸型或仪态？模组可以[直接放入 `img/face/` 目录](../char/model.md#随模组提供脸型)。想在自己的游戏里试用图片，也可以用「导入」加载 ZIP。
+
+#### 在剧情中修改外观
+
+| 用途       | 存档字段                                                                  | 可用值                                                                                                                             |
+| ---------- | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| 肤色       | `skincolour`、`skinTone`、`skinShade`                                     | 原版滑块 0–100。中性、暖、金、橄榄、冷依次为 `''`、`r`、`g`、`y`、`b`。深浅用 `light`、`medium`、`dark`、`gyaru`                   |
+| 脸型与仪态 | `facestyle`、`facevariant`                                                | 从 `setup.faceStyleOptions` 和 `setup.faceVariantOptions[facestyle]` 取值，切换脸型会重选仪态                                      |
+| 发色与瞳色 | `hairColour`、`eyeColour`                                                 | 用原版 `setup.colours.hair_map`、`setup.colours.eyes_map` 的色号，例如 `copperbrown`、`light blue`。发色也可填 `mousy`、`chestnut` |
+| 雀斑       | `faceFreckles`、`bodyFreckles`                                            | 面部用布尔值。身体用 `none`、`upper`、`full`                                                                                       |
+| 妆容       | `lipstick_colour`、`eyeshadow_colour`、`mascara_colour`、`blusher_colour` | 前三项取对应原版色表的键，腮红用 `rosy pink`。空字符串表示卸下                                                                     |
+| 脸红与泪水 | `blush`、`tears`                                                          | 分别是 0–5、0–4 的整数，0 隐藏。由人物配置或剧情设置，互相独立                                                                     |
+| 头发位置   | `ears_position`、`hair_position`                                          | 按原版用 `front` 或 `back` 表示耳朵、侧发的位置                                                                                    |
+
+```javascript
+// 只改变艾利克斯的外观，保留原来的服装和发型。
+Object.assign(C.npc.Alex, {
+  facestyle: 'default',
+  facevariant: 'sweet',
+  eyeColour: 'light blue',
+  hairColour: 'copperbrown',
+  faceFreckles: true,
+  bodyFreckles: 'upper',
+  lipstick_colour: 'pink',
+  blush: 2,
+  tears: 0
+});
+$.wiki('<<updatesidebarimg>>');
+```
+
+#### 导入和导出
+
+在框架设置的「立绘层级」上方点「导出」。导出会记录 PC 的脸型和仪态、共用立绘设置、具名 NPC 的外观及所选立绘。配置中有使用手动导入的脸部图片时，会生成附带这些 PNG 的 ZIP，其余情况生成 JSON。两种文件都能用「导入」打开。
+
+> [!NOTE]
+> ZIP 里的 `appearance.json` 可以省略。只带图片时会添加可选脸型，人物当前的选择保持不变。[查看图片目录和仅修改 PC 的例子](../char/model.md#加入脸型资源)。普通场景 NPC、服装、剧情、体液减少间隔和其他模组的图片不会打包。使用画师模型前仍须安装原来的素材包。
+
+```javascript
+const appearance = maplebirch.npc.Sidebar.appearance;
+const text = appearance.export(); // 只取配置文本，适合脚本暂存。
+appearance.import(text); // 校验通过后应用。需要载入 ZIP 时用 await appearance.load(file)。
+$.wiki('<<updatesidebarimg>>');
+```
 
 ### PC 模型与衣柜
 
@@ -198,7 +244,7 @@ PC 模型读取 NPC 当前外貌、框架转化与侧边栏衣柜，不使用画
 | `config`       | 画师图片候选文件    |
 | `clothes`      | PC 模型衣柜模板文件 |
 
-衣柜文件是“模板键 → 衣物槽位对象”，不是上面的 `name/body/head` 格式。模板、日程与穿着规则需要一起接入，详见[NPC 服装与衣柜](clothes.md)。框架内置裸体占位模板，不需要在每个模组重复定义它。
+衣物搭配见 [NPC 服装与衣柜](clothes.md)。没给普通 NPC 配专属穿搭时，会优先画出原版同名衣物，再用基础款补齐缺少的部位。只想指定发色或瞳色，可以单独填这两项，其余留空。
 
 #### 发型长度
 
@@ -213,7 +259,7 @@ PC 模型读取 NPC 当前外貌、框架转化与侧边栏衣柜，不使用画
 | `800`    | `thighs`   |
 | `1000`   | `feet`     |
 
-渲染按 `Math.trunc(长度 / 200)` 选阶段，落不到阶段表时回退 `short`。这不是自动把任意长度钳制到最大阶段。额外背发只使用主体长度。
+长度每增加 200 换一张图。要让头发垂到胸前，填 `400` 即可，`400` 到 `599` 的效果相同。背发跟随主体长度。
 
 ```javascript
 maplebirch.npc.add({
@@ -225,7 +271,12 @@ maplebirch.npc.add({
 });
 ```
 
-以上为注册时补充初始外貌；剧情中改发型则修改当前 `C.npc.LibraryClerk`。发型字段使用原版资源标识。两个长度独立保存，缺失、非数字、非有限值各自恢复默认值，有效的 `0` 保留，不转换旧字段。
+上例给新人物设置及大腿的长发和齐肩刘海。要在剧情里只剪短刘海，改当前人物的 `hair_fringe_length`，再刷新侧栏。
+
+```javascript
+C.npc.LibraryClerk.hair_fringe_length = 0;
+$.wiki('<<updatesidebarimg>>');
+```
 
 #### 体液与滴落
 
@@ -273,7 +324,7 @@ maplebirch.npc.fluids.clear('LibraryClerk'); // 清除此 NPC 所有部位的两
 | :------------------- | :-------------------------------------------------------------- |
 | 完全没有人物         | 人物已注册 → 当前场景执行 `npc` → 图像显示开启 → 模式正确       |
 | 静态立绘不显示       | 文件在 ZIP 中 → 目录名与人物对应 → 图形不为 `none`              |
-| 画师表情不切换       | 条件是否成立，默认候选是否提前拦截，部位是否写成数组            |
+| 画师图层不切换       | 条件是否成立，默认候选是否提前拦截，部位是否写成数组            |
 | 画师层被遮住         | 图片坐标一致，优先用自动层级；数值层级按整个画布比较            |
 | PC 模型没有衣服      | 模板导入成功、衣物 `name/variable` 有效、日程地点与穿着规则一致 |
 | 日程正确但人物未出现 | 日程不生成遭遇，需要内容模组提供在场场景                        |

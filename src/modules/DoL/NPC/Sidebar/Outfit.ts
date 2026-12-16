@@ -1,7 +1,8 @@
 import maplebirch from '../../../../core';
 import dol from '../../Host';
 import Layer from './Layers/Layer';
-import type { NPCSidebarOptions } from './Model';
+import type { NPCBase } from '../../NPC';
+import type { WardrobeItem } from '../Clothes/Wardrobe';
 
 // prettier-ignore
 const clothes_slots = [
@@ -69,31 +70,31 @@ const upper_combat_slots: NPCClothesSlot[] = ['over_upper', 'upper', 'under_uppe
 const lower_combat_slots: NPCClothesSlot[] = ['over_lower', 'lower', 'under_lower', 'legs', 'feet'];
 
 export default class Outfit {
-  public static changed(rendered: Record<string, any> | undefined, current: Record<string, any>): boolean {
-    if (!rendered) return true;
-    const keys = ['name', 'variable', 'state', 'state_top', 'colour', 'colourCustom', 'accessory_colour', 'accessory_colourCustom', 'altposition', 'pattern', 'accessory', 'altsleeve', 'alpha'];
-    return clothes_slots.some(slot => {
-      const item = current[slot] ?? {};
-      if (rendered[slot]?.index !== Outfit.index(slot, item)) return true;
-      if (Object.hasOwn(item, 'integrity') && rendered[slot]?.integrity !== Outfit.integrity(item, slot)) return true;
-      return keys.some(key => Object.hasOwn(item, key) && rendered[slot]?.[key] !== item[key]);
-    });
-  }
-
-  public static index(slot: NPCClothesSlot, clothes: any) {
-    const fallback = Number.isFinite(clothes?.index) && clothes.index >= 0 ? clothes.index : 0;
-    if (typeof window.clothesIndex !== 'function' || !clothes?.name || !clothes.variable) return fallback;
-
-    try {
-      const index = window.clothesIndex(slot, clothes);
-      return Number.isFinite(index) && index >= 0 ? index : fallback;
-    } catch (error) {
-      maplebirch.npc.log('NPC 服装索引计算失败', 'WARN', error);
-      return fallback;
+  public static basic(npc: NPCBase, random: InstanceType<typeof maplebirch.tool.rand>): WardrobeItem {
+    const clothes: WardrobeItem = {};
+    for (const slot of ['upper', 'lower', 'feet'] as const) {
+      const items = dol.setup.clothes[slot];
+      const worn = npc.clothes?.[slot];
+      let index = worn?.name ? items.findIndex((item: NPCSidebarClothing) => item.name === worn.name) : -1;
+      const match = items[index];
+      if (!match || index <= 0 || match.outfitPrimary || match.outfitSecondary || match.exposed || match.one_piece || match.mainImage === 0) {
+        const name = slot === 'feet' ? 'trainers' : random.pick(slot === 'upper' ? ['t-shirt', 'hoodie'] : ['jeans', 'trousers']);
+        index = items.findIndex((item: NPCSidebarClothing) => item.name === name);
+      }
+      const item = items[index];
+      if (!item) continue;
+      const colours = item.colour_options?.filter((key: string) => key !== 'custom');
+      clothes[slot] = { index, name: item.name, colour: colours?.includes(worn?.colour) ? worn.colour : random.pick(colours ?? []) };
     }
+    return clothes;
   }
 
-  private static combine(setupData: NPCSidebarClothing, data: NPCSidebarClothing, index: number): NPCSidebarClothing {
+  private static index(slot: NPCClothesSlot, item: Partial<NPCSidebarClothing>) {
+    if (item.name && item.variable) return window.clothesIndex(slot, item);
+    return item.index ?? 0;
+  }
+
+  private static combine(setupData: NPCSidebarClothing, data: Partial<NPCSidebarClothing>, index: number): NPCSidebarClothing {
     const alt = data.altposition ?? data.alt ?? setupData.altposition ?? setupData.alt ?? 'none';
     return {
       ...setupData,
@@ -107,36 +108,7 @@ export default class Outfit {
     };
   }
 
-  private static integrity(clothes: any, slot: NPCClothesSlot) {
-    const fn = window.integrityKeyword;
-    if (typeof fn === 'function') {
-      try {
-        return fn(clothes, slot);
-      } catch (error) {
-        maplebirch.npc.log('NPC 服装完整度计算失败', 'WARN', error);
-        return clothes.integrity ?? 'full';
-      }
-    }
-    return clothes.integrity ?? 'full';
-  }
-
-  public static empty() {
-    return clothes_slots.reduce(
-      (result, slot) => {
-        result[slot] = { index: 0, name: '', type: [] };
-        return result;
-      },
-      {} as Record<NPCClothesSlot, any>
-    );
-  }
-
-  private static worn(name: string, options: NPCSidebarOptions) {
-    const filters = options.filters!;
-    const clothes_data = {
-      ...Outfit.empty(),
-      ...maplebirch.npc.Clothes.wardrobe.worn(name)
-    };
-
+  private static worn(clothes_data: WardrobeItem, filters: Record<string, CanvasLayerFilter>) {
     const clothes = {} as Record<NPCClothesSlot, any>;
 
     for (const slot of clothes_slots) {
@@ -145,7 +117,7 @@ export default class Outfit {
       const setup_data = dol.setup.clothes[slot][index] ?? dol.setup.clothes[slot][0] ?? { type: [] };
 
       clothes[slot] = Outfit.combine(setup_data, data, index);
-      clothes[slot].integrity = Outfit.integrity(clothes[slot], slot);
+      clothes[slot].integrity = window.integrityKeyword(clothes[slot], slot);
 
       const prefilter = setup_data.prefilter;
       const colour = clothes[slot].colour ?? clothes[slot].colour_sidebar ?? 'white';
@@ -165,7 +137,7 @@ export default class Outfit {
       index: 0,
       setup: data,
       type: data.type ?? ['naked'],
-      integrity: Outfit.integrity(data, slot)
+      integrity: window.integrityKeyword(data, slot)
     };
   }
 
@@ -175,15 +147,15 @@ export default class Outfit {
 
   private static combat(nnpc: Record<string, any>) {
     if (dol.variables.combat !== 1) return;
-    const npc = dol.variables.NPCList.find(npc => npc.fullDescription === nnpc.name);
+    const npc = dol.variables.NPCList[nnpc.slot];
     if (!npc) return;
     if (Outfit.exposed(npc.chest)) upper_combat_slots.forEach(slot => (nnpc.clothes[slot] = Outfit.naked(slot)));
     if (Outfit.exposed(npc.penis) || Outfit.exposed(npc.vagina)) lower_combat_slots.forEach(slot => (nnpc.clothes[slot] = Outfit.naked(slot)));
   }
 
-  public static dress(options: NPCSidebarOptions, nnpc: Record<string, any>, npcData: any) {
-    nnpc.clothes = Outfit.worn(nnpc.name, options);
-    Outfit.combat(nnpc);
+  public static dress(filters: Record<string, CanvasLayerFilter>, nnpc: Record<string, any>, npcData: any) {
+    nnpc.clothes = Outfit.worn(nnpc.outfit, filters);
+    if (nnpc.named) Outfit.combat(nnpc);
 
     const clothes = nnpc.clothes;
     const all_slots = Array.isArray(dol.setup.clothes_all_slots) ? dol.setup.clothes_all_slots : clothes_slots;
@@ -216,8 +188,6 @@ export default class Outfit {
         ? 'hold'
         : 'idle';
 
-    nnpc.handheld_position = nnpc.arm_right === 'hold' ? 'hold' : handheld_position === 'right_cover' ? 'right_cover' : null;
-
     if (clothes.over_upper.index) {
       nnpc.zarms = maplebirch.char.ZIndices.over_upper_arms - 0.1;
     } else if (clothes.upper.index) {
@@ -245,7 +215,7 @@ export default class Outfit {
     if (nnpc.arm_right === 'cover' || nnpc.arm_right === 'hold') nnpc.zupperright = maplebirch.char.ZIndices.right_cover_arm + 1 + nnpc.position;
     if (nnpc.arm_left === 'cover') nnpc.zupperleft = maplebirch.char.ZIndices.left_cover_arm + 1 + nnpc.position;
 
-    nnpc.handheld_position = nnpc.arm_right === 'hold' ? 'hold' : clothes.handheld.holdPosition === 'right_cover' ? 'right_cover' : null;
+    nnpc.handheld_position = nnpc.arm_right === 'hold' ? 'hold' : handheld_position === 'right_cover' ? 'right_cover' : null;
 
     if (clothes.upper.name === 'cocoon') {
       nnpc.hide_all = true;

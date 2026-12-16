@@ -2,6 +2,7 @@ import type { ModZipReader } from '@scml/types/sugarcube-2-ModLoader/ModZipReade
 import maplebirch from '../../../core';
 import type NPCManager from '../NPC';
 import dol from '../Host';
+import Appearance from './Sidebar/Appearance';
 import Portraits from './Sidebar/Portraits';
 import Model from './Sidebar/Model';
 import Layers from './Sidebar/Layers';
@@ -14,34 +15,32 @@ export interface NPCSidebarBootConfig {
 }
 
 export default class NPCSidebar {
+  public static readonly appearance = Appearance;
   public static readonly pet = new NPCPet();
+  public static readonly choices = Portraits.choices;
   public static readonly display = Portraits.display;
   public static readonly loadFromMod = Portraits.load;
 
   private static async addToSelector(manager: NPCManager, modName: string, modZip: ModZipReader, paths: string[]): Promise<void> {
-    const files: string[] = [];
-    for (const path of paths) {
-      if (!modZip.zip.file(path)) {
-        manager.log(`图片未找到: ${path} (模组: ${modName})`, 'WARN');
-        continue;
-      }
-      files.push(path);
-    }
-    if (!files.length) return;
-    const modInfo = modZip.modInfo;
+    const { modInfo } = modZip;
     if (!modInfo) return;
-    const plugins = modInfo.bootJson?.addonPlugin;
-    if (!plugins) return;
-    let plugin = plugins.find(item => item.modName === 'BeautySelectorAddon' && item.addonName === 'BeautySelectorAddon');
-    if (!plugin) {
-      plugin = { modName: 'BeautySelectorAddon', addonName: 'BeautySelectorAddon', modVersion: '^2.0.0', params: {} };
-      plugins.push(plugin);
-    }
-    const params = plugin.params && typeof plugin.params === 'object' && !Array.isArray(plugin.params) ? (plugin.params as Record<string, unknown>) : {};
-    params.type = `npc-sidebar:${modName}`;
-    params.imgFileList = files;
-    plugin.params = params;
-    await window.addonBeautySelectorAddon.registerMod('BeautySelectorAddon', modInfo, modZip);
+    const files = [...new Set(paths)].filter(path => {
+      if (modZip.zip.file(path)) return true;
+      manager.log(`图片未找到: ${path} (模组: ${modName})`, 'WARN');
+      return false;
+    });
+    if (!files.length) return;
+    // 只向选择器提供这一组立绘，保留模组自己声明的其他图片组。
+    const addonPlugin = [
+      {
+        modName: 'BeautySelectorAddon',
+        addonName: 'BeautySelectorAddon',
+        modVersion: '^2.0.0',
+        params: { type: `npc-sidebar:${modName}`, imgFileList: files }
+      }
+    ];
+    const bootJson = { ...modInfo.bootJson, addonPlugin };
+    await window.addonBeautySelectorAddon.registerMod('BeautySelectorAddon', { ...modInfo, bootJson }, modZip);
   }
 
   public static async loadAssets(manager: NPCManager, modName: string, modZip: ModZipReader, assets: NPCSidebarBootConfig): Promise<void> {
@@ -67,9 +66,6 @@ export default class NPCSidebar {
     manager.core.once(':storyready', () => {
       Layers.installMask();
       Portraits.scan(manager);
-      for (const npc_name of dol.setup.NPCNameList) {
-        dol.variables.options.maplebirch.npcsidebar.display[npc_name] ??= 'none';
-      }
     });
     manager.core.char.use('pre', Model.preprocess, 'main');
     manager.core.char.use(Layers.main, 'main');
@@ -79,7 +75,7 @@ export default class NPCSidebar {
     manager.core.on(
       ':passageend',
       () => {
-        Model.refresh(manager);
+        Model.refresh();
         NPCSidebar.pet.sync();
       },
       'NPC sidebar state sync'

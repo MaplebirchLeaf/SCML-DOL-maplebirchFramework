@@ -172,28 +172,6 @@ maplebirch.char.use('post', options => {
 
 ---
 
-### 面部样式图片
-
-框架会扫描所有已装模组 zip 中的 `img/face/` 目录，把发现的风格和变体加入 `setup.faceStyleOptions` / `setup.faceVariantOptions`，供原版镜子与 NPC 侧边栏的 Face Style / Face Demeanour 选项使用。
-
-推荐目录：
-
-```text
-img/face/
-  cat/
-    default/
-      eyes.png
-      mouth-happy.png
-    sweet/
-      eyes.png
-```
-
-NPC 侧边栏的脸部图层按 `img/face/<facestyle>/<facevariant>/<图层名>.png`（或 `img/face/<facestyle>/<图层名>.png`）渲染。
-
-面部风格资源和 `base-head.png` 头部底图规则见 [FaceStyle](#加入脸型资源)。
-
----
-
 ### 遮罩辅助
 
 `maplebirch.char.mask()` 用于生成头发渐变遮罩（返回缓存的 PNG Data URL），支持位置和旋转：
@@ -234,64 +212,119 @@ maplebirch.char.use({
 
 ## 加入脸型资源
 
-`faceStyle` 用于扩展面部图片系统。框架会扫描所有已装模组 zip 中的 `img/face/...` 路径，把发现的风格（facestyle）与变体（facevariant）加入 `setup.faceStyleOptions` / `setup.faceVariantOptions`，供原版镜子和 NPC 侧边栏的 Face Style / Face Demeanour 选项使用。
+PC 和使用玩家模型的 NPC 共用 `img/face/`。脸型 `facestyle` 决定头部底图、嘴型、耳朵等共用图片，仪态 `facevariant` 决定眼睛、眉毛和眼妆。画师立绘的 `head`、`face` 另有[分层配置](../npc/sidebar.md#画师分层模型)。
 
----
+| 想做的事               | 准备什么                                         | 从哪里加载                                |
+| ---------------------- | ------------------------------------------------ | ----------------------------------------- |
+| 随模组发布             | 把 PNG 加入模组的图片清单，保留 `img/face/` 目录 | 启用模组后在游戏里选择                    |
+| 给自己的游戏加选项     | ZIP，根目录放 `img/`                             | 框架设置 → 导入。在同一浏览器重启后仍可选 |
+| 只切换 PC 的脸型和仪态 | 仅含 `player` 的 JSON                            | 框架设置 → 导入。先安装对应图片           |
 
-### 目录结构
+### 随模组提供脸型
 
-普通面部图层推荐按风格和变体放置：
-
-```text
-img/face/
-  my-style/
-    default/
-      eyes.png
-      mouth-smile.png
-    sweet/
-      eyes.png
-```
-
-- `<style>`: 风格（如 `my-style`、`default`）
-- `<variant>`: 变体 / 仪态（如 `default`、`sweet`）
-
-模组加载后，框架会遍历所有已装模组，扫描 `img/face/<style>/<variant>/<图>.png` 与 `img/face/<style>/<图>.png` 路径，并在 `:storyready` 和语言切换时建立风格与变体选项。扫描跳过 `img/face/masks/` 和各风格下的 `blush/`、`blush-freckles/` 图层目录。`default` 风格下的内置变体（`aloof` / `catty` / `default` / `foxy` / `gloomy` / `sweet`）不会重复加入变体选项。
-
-NPC 侧边栏的脸部图层按 `img/face/<facestyle>/<facevariant>/<图>.png`（或 `img/face/<facestyle>/<图>.png`）渲染。
-
-> [!NOTE]
-> 构建选项标签时，框架会通过 `maplebirch.auto(key)` 查找翻译（`default` 风格与变体分别映射到 `traditional` 与 `gentle`）。如果自定义风格或变体缺少翻译条目，则会直接回退显示目录名。
-
----
-
-### 头部底图
-
-如果某个面部风格需要替换头部底图，提供：
+模组作者可以直接沿用 `img/face/` 目录。假设你画了一套名叫 `Birch` 的脸型，有默认眼睛和 `Soft` 两种仪态。把这三张图放进模组，路径与游戏一致。
 
 ```text
-img/face/<facestyle>/base-head.png
+img/face/birch/base-head.png
+img/face/birch/default/eyes.png
+img/face/birch/soft/eyes.png
 ```
 
-当当前 `facestyle` 下存在 `base-head.png` 时优先使用，否则回退到原版：
+已有图片加载配置时，把这三条路径加入同一份清单。下面是用 BeautySelectorAddon 发布时可以合入 `boot.json` 的字段。保留模组已有的文件和插件条目。
 
-```text
-img/body/base-head.png
+```json
+{
+  "additionBinaryFile": [
+    "img/face/birch/base-head.png",
+    "img/face/birch/default/eyes.png",
+    "img/face/birch/soft/eyes.png"
+  ],
+  "addonPlugin": [
+    {
+      "modName": "BeautySelectorAddon",
+      "addonName": "BeautySelectorAddon",
+      "modVersion": "^2.0.0",
+      "params": {
+        "type": "MyModFaces",
+        "imgFileList": [
+          "img/face/birch/base-head.png",
+          "img/face/birch/default/eyes.png",
+          "img/face/birch/soft/eyes.png"
+        ]
+      }
+    }
+  ]
+}
 ```
 
-`options.mannequin` 保持原版逻辑，不会走 faceStyle 头部底图：
-
-```text
-img/body/mannequin/base-head.png
-```
+启用图片加载器、框架和你的模组后，在开局外观或「NPC 设置」中选 `Birch` → `Soft`。玩家无需再次导入 ZIP。眼白、睫毛等没单独画的部位，会先沿用这套脸型的默认图，再借用原版图片。
 
 > [!TIP]
-> 渲染前如果当前 `facestyle` 或 `facevariant` 不在已注册选项中，框架会自动回退到 `'default'`，避免因卸载模组导致空脸或报错。
+> 能选到名字却看不到图时，先检查模组包里有没有 PNG，再核对图片加载器的路径清单和大小写。
 
----
+### 用一张图片添加仪态
 
-### 原版界面兼容
+把自己绘制的眼睛命名为 `eyes.png`。压缩时直接选中 `img` 文件夹，保持 ZIP 根目录如下。
 
-框架给 `setup.faceStyleOptions` 增加了不可枚举的 `length` 属性。原版镜子、作弊菜单、服装测试和开局设置可以直接读取风格数量，选项列表只列出实际风格。仅有一个风格或变体时，原版界面会隐藏相应选择器。
+```text
+img/face/default/quiet/eyes.png
+```
+
+导入后，在原版开局外观或镜子里选择传统脸型的 `Quiet`，也可在「NPC 设置」里给单个人选择。这个例子保留原版头部，其他眼部图层沿用默认仪态。只导入 PNG 包不会自动改动当前人物。
+
+### 让新脸型也带上仪态
+
+```text
+img/face/willow/base-head.png
+img/face/willow/ears.png
+img/face/willow/mouth-smile.png
+img/face/willow/default/eyes.png
+img/face/willow/quiet/eyes.png
+img/face/willow/quiet/iris.png
+img/face/willow/quiet/brow-top.png
+img/face/willow/quiet/makeup/eyeshadow.png
+appearance.json
+```
+
+文件夹名 `willow` 和 `quiet` 就是写入配置的值。请使用自己的标识，避免与已安装素材包重名。若要导入后让 PC 立即选中这套组合，在 ZIP 根目录放这个 `appearance.json`。图片已经安装时也能单独导入这个 JSON。
+
+```json
+{
+  "player": {
+    "facestyle": "willow",
+    "facevariant": "quiet"
+  }
+}
+```
+
+> [!IMPORTANT]
+> 外观 ZIP 只读取根目录的 `appearance.json` 和 `img/face/` 下的 PNG。原版 `default` 脸型的六种内置仪态保留给原版。新增仪态用自己的目录名，替换已导入的自定义图片可沿用原路径。不要打包服装、脚本或其他模组的资源。单次导入读取的文件解压后合计上限 32 MiB，单张图片最多 16,777,216 像素。
+
+| 图片位置                    | 例子                                                                              | 作用                               |
+| --------------------------- | --------------------------------------------------------------------------------- | ---------------------------------- |
+| 脸型根目录                  | `base-head.png`、`ears.png`、`freckles.png`                                       | 头部底图、耳朵、雀斑               |
+| 同一目录                    | `mouth-smile.png`、`lipstick-smile.png`、`tears-1.png`                            | 嘴型、相应的口红和泪水             |
+| `blush/`、`blush-freckles/` | `blush-2.png`、`freckles-blush-2.png`                                             | 脸红以及有雀斑时的组合图           |
+| 仪态目录                    | `eyes.png`、`sclera.png`、`iris.png`、`eyelids.png`、`lashes.png`、`brow-top.png` | 眼睛、眼白、虹膜、眼皮、睫毛和眉毛 |
+| 仪态的 `makeup/`            | `mascara.png`、`eyeshadow.png`                                                    | 睫毛膏和眼影                       |
+
+上表是常用文件名。模板请对照同版本原版的 `img/face/default/`，保留尺寸、透明背景和动画帧排列。`blush`、`blush-freckles` 是共用图层目录，`img/face/masks/` 是遮罩目录，均不会作为新仪态列出。
+
+### 排查选项和图片
+
+| 遇到的问题                             | 怎么检查                                                                                                                |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| 导入后找不到 `Quiet`                   | 先选「传统」脸型，再打开仪态列表。检查 ZIP 第一层是否直接就是 `img/`，不要多套一层压缩包同名目录。                      |
+| 想给传统脸型加仪态，导入后却没多出选项 | 避开原版占用的名字 `default`、`catty`、`aloof`、`sweet`、`foxy`、`gloomy`。例如把新眼睛放进 `img/face/default/quiet/`。 |
+| 眼睛变了，头部没变                     | 只加仪态会保留原来的头部。要改变头部轮廓，给新脸型加上 `base-head.png`。                                                |
+| 换了浏览器，存档里的脸型不见了         | 去原浏览器选好要带走的外观并点「导出」。在新浏览器导入下载的 ZIP。模组自带的图片需要重新安装对应模组。                  |
+
+写 JSON 时需要填目录名。可在控制台查已安装的脸型和当前脸型可用的仪态。
+
+```javascript
+console.table(setup.faceStyleOptions);
+console.table(setup.faceVariantOptions[V.facestyle]);
+```
 
 ## 添加衣物与装备部位
 

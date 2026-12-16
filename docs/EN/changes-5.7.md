@@ -84,9 +84,26 @@ Here `dynamic` means `maplebirch.dynamic` and `patch` means `maplebirch.tool.pat
 | Installation phases such as `'storyinit'`                                | Short names still work. The final argument also accepts `:variable`, `:passageend` or custom events, following [once timing](tool/macros.md#installing-macros-on-events). |
 | Assuming `V.maplebirch.player.clothing` exists                           | New games skip this empty object. Existing data survives. Read worn items from `V.worn` and initialize extensions on [`:variable`](core/events.md#extending-vplayer).     |
 | `combat.CombatAction`                                                    | [`combat.actions`](combat.md#put-an-action-in-the-list). Keep the existing `reg`, `modify` and `remove` calls                                                             |
-| `npc.vanillaNPCConfig`, `npc.applyStatDefaults`                          | UI internals moved to `npc.social.config` and `npc.social.defaults`. Mods still use `npc.add` and `npc.addStats`.                                                         |
-| `char.patchCanvasModel`, `char.faceStyleImagePaths`, `char.faceStyleMap` | Internals moved to `char.canvas.install`, `char.canvas.face.scan` and `char.canvas.face.styles`. Mods still use `char.use` and `char.mask`.                               |
+| `npc.vanillaNPCConfig`, `npc.applyStatDefaults`                          | Create a character with `npc.add` and add social stats with `npc.addStats`.                                                                                               |
+| `char.patchCanvasModel`, `char.faceStyleImagePaths`, `char.faceStyleMap` | Add layers with `char.use` and masks with `char.mask`. Package [face images](char/model.md#add-face-assets) by folder.                                                    |
 | Checking `npcPregnancyEnabled` for named NPCs                            | 0.5.14.1 checks `nnpcPregnancyEnabled`. See [NPC pregnancy](npc/profile.md#pregnancy-and-cycles) for eligibility and lists.                                               |
+
+## Translation keys
+
+Update direct calls to `maplebirch.t()` and language macros that use the old keys. The common keys `import`, `export` and `reset` stay the same.
+
+| Old key                                                               | 5.7.x                                                |
+| --------------------------------------------------------------------- | ---------------------------------------------------- |
+| `reset defaults` / `save current settings` / `restore saved settings` | `settings.reset` / `settings.save` / `settings.load` |
+| `traditional` / `gentle`                                              | `face.traditional` / `face.gentle`                   |
+| `low ombré` / `high ombré`                                            | `hair.gradient.low` / `hair.gradient.high`           |
+| `Push tail back`                                                      | `tf.tail.back`                                       |
+| `male` / `female` / `neutral`                                         | `npc.male` / `npc.female` / `npc.neutral`            |
+| `farmer` / `English teacher`                                          | `npc.title.farmer` / `npc.title.englishTeacher`      |
+| `General Traits`                                                      | `trait.general`                                      |
+
+> [!TIP]
+> Use `maplebirch.auto(npc.title)` for titles supplied by the game. For ambiguous text, choose the key for the context. Both `npc.tone.golden` and `colour.golden` display “Golden” in English, but the Chinese labels differ.
 
 ## DoL 0.5.14.1 changes
 
@@ -110,7 +127,7 @@ Here `dynamic` means `maplebirch.dynamic` and `patch` means `maplebirch.tool.pat
 | Writing love interest slots                                                            | Check eligibility with `isPossibleLoveInterest`, membership with `isLoveInterest` and use `<<loveInterestAdd>>` or `<<loveInterestRemove>>`                                   |
 | `bodydata`, `outfits`, `Seen`, `FirstSeen` on `V.maplebirch.npc.libraryclerk`          | Use `C.npc.LibraryClerk` for body and outfits, `Memories.LibraryClerk` for memories and the corresponding `V` fields for story variables                                      |
 | `clothes`, `location` on that object                                                   | `maplebirch.npc.Clothes.wardrobe.worn("LibraryClerk")` and `maplebirch.npc.Schedule.get("LibraryClerk").location`                                                             |
-| Iterating `Object.keys(C.npc)`                                                         | Native aliases are non-enumerable. Iterate `setup.NPCNameList` for game order and `V.NPCName` for current records                                                             |
+| Iterating `Object.keys(C.npc)`                                                         | Use `setup.NPCNameList` for names in game order and `V.NPCName` for the current save’s records.                                                                               |
 | `$options.maplebirch.npcsidebar.tan`, `nnpc.tan`                                       | Use `C.npc[name].skincolour` (0–100). In [transformations](npc/sidebar.md#reflect-transformation-progress), use `nnpc.skincolour` for the current render.                     |
 | `$maplebirch.npc_fluid_seconds`, `npc.fluids.advance()`                                | The game clock replaces the saved remainder. Set `$options.maplebirch.npcsidebar.fluid_minutes` in game minutes, default 60.                                                  |
 | `npc.Sidebar.hair_type(type)`                                                          | `npc.Sidebar.hairStyles(type)` returns the side or fringe choices. Saved `hair_side_type` and `hair_fringe_type` are unchanged.                                               |

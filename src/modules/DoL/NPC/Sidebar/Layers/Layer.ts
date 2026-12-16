@@ -1,11 +1,11 @@
 import maplebirch from '../../../../../core';
 import { clone } from '../../../../../utils';
 
-import type { LayerOptions, NPCSidebarState } from '../Model';
+import type { ArtPart } from '../../Clothes/Art';
+import type { LayerOptions } from '../Model';
 import type { NPCSidebarClothing, NPCClothesSlot } from '../Outfit';
 import dol from '../../../Host';
 
-type Part = 'face' | 'neck' | 'upper' | 'lower' | 'legs' | 'feet' | 'hands';
 type ClothesType = 'main' | 'acc' | 'detail';
 type Side = 'left' | 'right';
 export default class Layer {
@@ -17,6 +17,24 @@ export default class Layer {
   public static zIndex(zIndices: Record<string, number>, clothes: NPCSidebarClothing, fallback: number): number {
     const configured = clothes.zIndex;
     return typeof configured === 'string' && Number.isFinite(zIndices[configured]) ? zIndices[configured] : fallback;
+  }
+
+  public static native(key: string, filter = 'tan', blink = false) {
+    const layer = () => dol.renderer.CanvasModels.main.layers[key];
+    return {
+      showfn: ({ maplebirch: { nnpc } }: LayerOptions) => layer().showfn?.(nnpc) ?? true,
+      srcfn: ({ maplebirch: { nnpc } }: LayerOptions) => {
+        const pose = key === 'freckles_left_arm' && nnpc.arm_left === 'hold' ? { arm_left: 'idle', body_type: nnpc.body_type } : nnpc;
+        return layer().srcfn(pose);
+      },
+      zfn: ({ maplebirch: { nnpc } }: LayerOptions) => (layer().zfn?.(nnpc) ?? layer().z) + nnpc.position,
+      brightnessfn: (options: LayerOptions) => layer().brightnessfn?.(options.maplebirch.nnpc) ?? 0,
+      masksrcfn: (options: LayerOptions) => options.maplebirch.nnpc.close_up_mask,
+      dxfn: (options: LayerOptions) => options.maplebirch.nnpc.dxfn,
+      dyfn: (options: LayerOptions) => options.maplebirch.nnpc.dyfn,
+      filters: filter ? ['nnpc_' + filter] : [],
+      animationfn: (options: LayerOptions) => (blink && options.blink ? 'blink' : layer().animation)
+    };
   }
 
   public static previousFilter(name: PropertyKey): PropertyKey {
@@ -67,28 +85,22 @@ export default class Layer {
     return masks.length ? [{ path: clip, convert: true }, ...masks] : clip;
   }
 
-  public static art(nnpc: NPCSidebarState) {
-    const selected = dol.variables.options.maplebirch.npcsidebar.display?.[nnpc.name];
-    if (!selected || selected === 'none') return;
-    return maplebirch.npc.Clothes.art.get(nnpc.name, selected);
-  }
-
-  public static portrait(part: Part) {
+  public static portrait(part: Exclude<ArtPart, 'head'>) {
     return {
       srcfn: (options: LayerOptions) => {
         const nnpc = options.maplebirch.nnpc;
-        return Layer.art(nnpc)?.parts[part]?.img;
+        return nnpc.art?.parts[part]?.img;
       },
 
       showfn: (options: LayerOptions) => {
         const nnpc = options.maplebirch.nnpc;
         if (!nnpc.show || nnpc.model) return false;
-        return Layer.art(nnpc)?.parts[part] != null;
+        return nnpc.art?.parts[part] != null;
       },
 
       zfn: (options: LayerOptions) => {
         const nnpc = options.maplebirch.nnpc;
-        const zIndex = Layer.art(nnpc)?.parts[part]?.zIndex;
+        const zIndex = nnpc.art?.parts[part]?.zIndex;
         if (typeof zIndex === 'number' && Number.isFinite(zIndex)) return zIndex;
         return maplebirch.char.ZIndices[part] + nnpc.position;
       }
@@ -165,7 +177,7 @@ export default class Layer {
       showfn: (options: LayerOptions) => {
         const nnpc = options.maplebirch.nnpc;
         const clothes = nnpc.clothes[slot];
-        if (!nnpc.show || !nnpc.model || nnpc.hide_all || clothes.index <= 0) return false;
+        if (nnpc.hide_all || clothes.index <= 0) return false;
         if (type === 'detail') return clothes.mainImage !== 0 && !!clothes.pattern && clothes.pattern_layer === 'tertiary';
         if (type === 'acc') return clothes.accImage !== 0 && clothes.accessory === 1;
         if (type === 'main') return clothes.mainImage !== 0;
@@ -225,7 +237,7 @@ export default class Layer {
       showfn: (options: LayerOptions) => {
         const nnpc = options.maplebirch.nnpc;
         const clothes = nnpc.clothes[slot];
-        if (!nnpc.show || !nnpc.model || nnpc.hide_all || clothes.index <= 0) return false;
+        if (nnpc.hide_all || clothes.index <= 0) return false;
         if (type === 'detail') return typeof clothes.breast_acc_img === 'object' && clothes.breast_acc_img[nnpc.breast_size] != null && !!clothes.pattern && !!clothes.breast_pattern;
         if (type === 'acc') {
           return (
@@ -290,7 +302,7 @@ export default class Layer {
       showfn: (options: LayerOptions) => {
         const nnpc = options.maplebirch.nnpc;
         const clothes = nnpc.clothes[slot];
-        return clothes.index > 0 && clothes.sleeve_img === 1 && nnpc[`arm_${side}`] !== 'none' && nnpc.show && nnpc.model && !nnpc.hide_all;
+        return clothes.index > 0 && clothes.sleeve_img === 1 && nnpc[`arm_${side}`] !== 'none' && !nnpc.hide_all;
       },
 
       zfn: (options: LayerOptions) => {
@@ -322,7 +334,7 @@ export default class Layer {
       showfn: (options: LayerOptions) => {
         const nnpc = options.maplebirch.nnpc;
         const clothes = nnpc.clothes[slot];
-        return clothes.index > 0 && clothes.sleeve_acc_img === 1 && nnpc[`arm_${side}`] !== 'none' && nnpc.show && nnpc.model && !nnpc.hide_all;
+        return clothes.index > 0 && clothes.sleeve_acc_img === 1 && nnpc[`arm_${side}`] !== 'none' && !nnpc.hide_all;
       },
 
       zfn: (options: LayerOptions) => {
@@ -369,7 +381,7 @@ export default class Layer {
       showfn: (options: LayerOptions) => {
         const nnpc = options.maplebirch.nnpc;
         const clothes = nnpc.clothes[slot];
-        if (!nnpc.show || !nnpc.model || nnpc.hide_all || clothes.index <= 0) return false;
+        if (nnpc.hide_all || clothes.index <= 0) return false;
         if (slot === 'handheld' && ['none', 'cover'].includes(nnpc.arm_right) && nnpc.clothes.handheld.coverBackImage === 0) return false;
         const down = (nnpc.hood_down || nnpc.clothes.upper.hoodposition === 'down') && clothes.hood && clothes.outfitSecondary != null;
         return clothes.back_img === 1 && !down;
@@ -404,7 +416,7 @@ export default class Layer {
       showfn: (options: LayerOptions) => {
         const nnpc = options.maplebirch.nnpc;
         const clothes = nnpc.clothes[slot];
-        if (!nnpc.show || !nnpc.model || nnpc.hide_all || clothes.index <= 0) return false;
+        if (nnpc.hide_all || clothes.index <= 0) return false;
         if (slot === 'handheld' && nnpc.arm_right !== 'hold') return false;
         const down = (nnpc.hood_down || nnpc.clothes.upper.hoodposition === 'down') && clothes.hood && clothes.outfitSecondary != null;
         return clothes.back_img_acc === 1 && !down;
@@ -457,7 +469,7 @@ export default class Layer {
         const hands = nnpc.clothes.hands;
         const arm = nnpc[`arm_${side}`];
         const image = `${side}Image` as const;
-        if (arm === 'none' || !nnpc.show || !nnpc.model || nnpc.hide_all || hands.index <= 0) return false;
+        if (arm === 'none' || nnpc.hide_all || hands.index <= 0) return false;
         if (type === 'detail') return hands[image] === 1 && hands.pattern_layer === 'tertiary' && !!hands.pattern;
         if (type === 'acc') return hands[image] === 1 && hands.accessory === 1;
         if (type === 'main') return hands[image] === 1;
@@ -515,7 +527,7 @@ export default class Layer {
       showfn: (options: LayerOptions) => {
         const nnpc = options.maplebirch.nnpc;
         const handheld = nnpc.clothes.handheld;
-        if (!nnpc.show || !nnpc.model || nnpc.hide_all || handheld.index <= 0) return false;
+        if (nnpc.hide_all || handheld.index <= 0) return false;
         const arm = nnpc.arm_right !== 'none';
         const cover = nnpc.arm_right === 'cover' && !['right_cover', 'cover_both'].includes(handheld.holdPosition ?? '') ? handheld.coverImage !== 0 : true;
         if (type === 'detail') return arm && cover && handheld.pattern_layer === 'tertiary' && !!handheld.pattern;

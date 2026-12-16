@@ -29,7 +29,7 @@ export default {
     showfn: (options: LayerOptions) => {
       const nnpc = options.maplebirch.nnpc;
       const neck = nnpc.clothes.neck;
-      return neck.index > 0 && neck.mainImage !== 0 && !nnpc.hide_all && nnpc.show && nnpc.model;
+      return neck.index > 0 && neck.mainImage !== 0 && !nnpc.hide_all;
     },
 
     zfn: (options: LayerOptions) => {
@@ -52,7 +52,7 @@ export default {
     showfn: (options: LayerOptions) => {
       const nnpc = options.maplebirch.nnpc;
       const neck = nnpc.clothes.neck;
-      return neck.index > 0 && neck.accImage !== 0 && neck.accessory === 1 && !nnpc.hide_leash && !nnpc.hide_all && nnpc.show && nnpc.model;
+      return neck.index > 0 && neck.accImage !== 0 && neck.accessory === 1 && !nnpc.hide_leash && !nnpc.hide_all;
     },
 
     zfn: (options: LayerOptions) => {

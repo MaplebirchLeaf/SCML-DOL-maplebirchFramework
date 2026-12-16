@@ -38,7 +38,7 @@ class Form {
       },
       showfn: (options: LayerOptions) => {
         const data = options.maplebirch.nnpc;
-        return !!data.show && !!data.show_tf && !!data.model && !data.hide_all && Form.enabled(data[`${type}_${name}_type`]);
+        return !!data.show_tf && !data.hide_all && Form.enabled(data[`${type}_${name}_type`]);
       },
       zfn: (options: LayerOptions) => Form.z('lower') + options.maplebirch.nnpc.position,
       ...overrides
@@ -55,7 +55,7 @@ class Form {
       },
       showfn: (options: LayerOptions) => {
         const data = options.maplebirch.nnpc;
-        return !!data.show && !!data.show_tf && !!data.model && !data.hide_all && Form.enabled(data[`${type}_wings_type`]);
+        return !!data.show_tf && !data.hide_all && Form.enabled(data[`${type}_wings_type`]);
       },
       zfn: (options: LayerOptions) => {
         const data = options.maplebirch.nnpc;
@@ -80,7 +80,7 @@ class Form {
       },
       showfn: (options: LayerOptions) => {
         const data = options.maplebirch.nnpc;
-        return !!data.show && !!data.show_tf && !!data.model && !data.hide_all && Form.enabled(data[`${type}_halo_type`]);
+        return !!data.show_tf && !data.hide_all && Form.enabled(data[`${type}_halo_type`]);
       },
       dyfn: (options: LayerOptions) => {
         const data = options.maplebirch.nnpc;
@@ -256,7 +256,7 @@ export default {
     srcfn: (options: LayerOptions) => `img/transformations/demon/wings-${options.maplebirch.nnpc.demon_wings_state}/${options.maplebirch.nnpc.demon_wings_type}.png`,
     showfn: (options: LayerOptions) => {
       const data = options.maplebirch.nnpc;
-      return !!data.show && !!data.show_tf && !!data.model && !data.hide_all && Form.enabled(data.demon_wings_type) && !Form.enabled(data.bird_wings_type);
+      return !!data.show_tf && !data.hide_all && Form.enabled(data.demon_wings_type) && !Form.enabled(data.bird_wings_type);
     },
     zfn: (options: LayerOptions) => {
       const data = options.maplebirch.nnpc;

@@ -167,7 +167,7 @@ const outfit = maplebirch.npc.Clothes.wardrobe.worn('LibraryClerk');
 console.log(outfit.upper?.name);
 ```
 
-When no rule matches, the last selected outfit is retained for this runtime. `naked` is used before any selection. `worn()` returns the newly composed copy, so changing its result does not save an outfit. Rules and selections are runtime data rebuilt on loading; persistent story outfit state belongs in your mod's saved variables.
+When no rule matches, the last selected outfit is retained for this runtime. Before the first selection, a direct call to `worn(name)` starts with `naked` placeholders. The sidebar fills in vanilla separates and basics when no outfit or base rule is set. `worn()` returns the newly composed copy, so changing its result does not save an outfit. Rules and selections are runtime data rebuilt on loading; persistent story outfit state belongs in your mod's saved variables.
 
 ## Whose Location Does a Condition Use?
 
@@ -181,6 +181,15 @@ When no rule matches, the last selected outfit is retained for this runtime. `na
 | `location` in a `when()` group   | Player `V.location`                                             |
 | `passage` in a `when()` group    | Current passage title                                           |
 | `hours` in a `when()` group      | Current `V.time.hour`; inclusive and may cross midnight         |
+
+Ordinary NPCs share rules by `type:species` and use the current `V.location`. Use the actual slot to check the role. A content mod can also apply its own uniform template with `wardrobe.put`. This leaves the vanilla interaction outfit unchanged.
+
+```javascript
+const { wardrobe } = maplebirch.npc.Clothes;
+wardrobe.modify('type:human', (clothes, { slot }) => {
+  if (V.NPCList[slot].role === 'guard' && clothes.upper) clothes.upper.colour = 'blue';
+});
+```
 
 ### Define a reusable rainy-night condition
 

@@ -1,9 +1,8 @@
 import maplebirch from '../../../../core';
 import dol from '../../Host';
-import Model, { type NPCSidebarOptions } from './Model';
-import Portraits from './Portraits';
+import type { NPCSidebarOptions } from './Model';
 import Layer from './Layers/Layer';
-import base from './Layers/Base';
+import base, { portraits } from './Layers/Base';
 import fluids from './Layers/Fluids';
 import head from './Layers/Head';
 import face from './Layers/Face';
@@ -16,7 +15,7 @@ import legs from './Layers/Legs';
 import feet from './Layers/Feet';
 import transformation from './Layers/Transformation';
 
-const npcLayers = {
+const modelLayers = {
   ...base,
   ...fluids,
   ...head,
@@ -39,8 +38,6 @@ const npcLayers = {
     showfn: (options: NPCSidebarOptions) => {
       const nnpc = options.maplebirch!.nnpc!;
       const clothes = nnpc.clothes;
-      if (!nnpc.show || !nnpc.model) return false;
-      if (!clothes?.genitals) return false;
       if (clothes.genitals.index <= 0) return false;
       if (clothes.genitals.mainImage === 0) return false;
       if (Array.isArray(clothes.genitals.hideUnderLower) && clothes.genitals.hideUnderLower.includes(clothes.under_lower?.name)) return false;
@@ -51,19 +48,16 @@ const npcLayers = {
       const nnpc = options.maplebirch!.nnpc!;
       return (nnpc.crotch_exposed ? maplebirch.char.ZIndices.penis_chastity + 0.1 : maplebirch.char.ZIndices.penisunderclothes + 0.1) + nnpc.position;
     }
-  }),
+  })
+};
 
+const npcLayers = {
+  ...portraits,
   nnpc_sidebar: {
-    srcfn: (options: NPCSidebarOptions) => {
-      const nnpc = options.maplebirch!.nnpc!;
-      const selected = dol.variables.options.maplebirch.npcsidebar.display[nnpc.name];
-      if (!selected || selected === 'none' || maplebirch.npc.Clothes.art.has(nnpc.name, selected)) return '';
-      return Portraits.resolve(nnpc, selected);
-    },
-
+    srcfn: (options: NPCSidebarOptions) => options.maplebirch!.nnpc!.portrait,
     showfn: (options: NPCSidebarOptions) => {
       const nnpc = options.maplebirch!.nnpc!;
-      return !!nnpc.show && !nnpc.model && !!nnpc.name && dol.setup.NPCNameList.includes(nnpc.name);
+      return nnpc.show && !!nnpc.portrait;
     },
 
     zfn: (options: NPCSidebarOptions) => {
@@ -75,9 +69,25 @@ const npcLayers = {
 };
 
 export default class Layers {
-  public static readonly main = { ...npcLayers, ...Layers.previous(npcLayers) };
+  public static readonly main = Layers.build();
+
+  private static build(): CanvasLayerMap {
+    const layers: CanvasLayerMap = { ...npcLayers };
+    for (const [name, layer] of Object.entries<LayerConfig>(modelLayers)) {
+      const show = layer.showfn;
+      layers[name] = {
+        ...layer,
+        showfn(options: NPCSidebarOptions) {
+          const npc = options.maplebirch!.nnpc!;
+          return npc.show && npc.model && (!show || show.call(this, options));
+        }
+      };
+    }
+    return { ...layers, ...Layers.previous(layers) };
+  }
 
   private static previous(layers: Record<string, any>) {
+    const sidebar = new WeakMap<object, NPCSidebarOptions>();
     const remap_filters = (value: unknown) => (Array.isArray(value) ? value.map(Layer.previousFilter) : value);
     const result: Record<string, any> = {};
     for (const [name, layer] of Object.entries(layers)) {
@@ -86,8 +96,14 @@ export default class Layers {
       for (const [key, fn] of Object.entries(copy)) {
         if (typeof fn !== 'function' || !key.endsWith('fn')) continue;
         copy[key] = function (options: NPCSidebarOptions, ...args: any[]) {
-          if (!options.maplebirch?.previous) return key === 'showfn' ? false : undefined;
-          const value = fn.call(this, Model.previous(options), ...args);
+          const previous = options.maplebirch?.previous;
+          if (!previous) return key === 'showfn' ? false : undefined;
+          let option = sidebar.get(previous);
+          if (!option) {
+            option = { maplebirch: { nnpc: previous }, blink: options.blink };
+            sidebar.set(previous, option);
+          }
+          const value = fn.call(this, option, ...args);
           return key === 'filtersfn' ? remap_filters(value) : value;
         };
       }

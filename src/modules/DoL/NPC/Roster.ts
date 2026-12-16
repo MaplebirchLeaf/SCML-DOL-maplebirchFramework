@@ -96,14 +96,14 @@ export default class NPCRoster {
         function () {
           const slot = Number(this.args[0]) - 1;
           const npc = dol.variables.NPCList[slot];
-          if (!npc) return;
+          if (!npc || (npc.type !== 'human' && manager.setType(npc))) return;
           for (const [type, config] of manager.types) {
             if (config.match?.(npc, slot)) {
               manager.setType(npc, type);
               return;
             }
           }
-          manager.setType(npc);
+          if (npc.type === 'human') manager.setType(npc);
         },
         ':storyinit'
       );
@@ -118,8 +118,26 @@ export default class NPCRoster {
     }
   };
 
-  public extend({ NPCNameList, namedNpcDefaults, NPCNameList_cn_name, pregnancy }: DoLSetup): void {
+  public extend({ baseNNPC, NPCNameList, namedNpcDefaults, NPCNameList_cn_name, pregnancy }: DoLSetup): void {
     const { vanilla, data, core } = this.manager;
+    Object.assign(baseNNPC, {
+      skinTone: '',
+      skinShade: 'light',
+      faceFreckles: false,
+      bodyFreckles: 'none',
+      facestyle: 'default',
+      facevariant: 'default',
+      blush: 0,
+      tears: 0,
+      lipstick_colour: '',
+      eyeshadow_colour: '',
+      mascara_colour: '',
+      blusher_colour: '',
+      ears_position: 'back',
+      hair_position: 'back',
+      hair_sides_length: 200,
+      hair_fringe_length: 200
+    });
     const cycles = new Map<string, NPCPregnancyCycleConfig>();
     const size = NPCNameList.length;
     for (const name of NPCNameList) vanilla.add(name);

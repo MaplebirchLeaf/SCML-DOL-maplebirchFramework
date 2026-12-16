@@ -84,9 +84,26 @@
 | 宏安装阶段 `'storyinit'` 等                                              | 旧短名仍有效。最后一个参数可直接传 `:variable`、`:passageend` 或自定义事件名，遵循 [once 的时机](tool/macros.md#按事件安装宏)。 |
 | 依赖自动创建的 `V.maplebirch.player.clothing`                            | 新档省去空对象，已有数据保留。当前穿着读 `V.worn`，人物扩展在 [`:variable`](core/events.md#扩展-vplayer) 中按需初始化。         |
 | `combat.CombatAction`                                                    | [`combat.actions`](combat.md#让动作出现在列表里)，原有 `reg`、`modify`、`remove` 用法不变                                       |
-| `npc.vanillaNPCConfig`、`npc.applyStatDefaults`                          | 社交界面内部调用移至 `npc.social.config` 和 `npc.social.defaults`。模组仍用 `npc.add`、`npc.addStats`。                         |
-| `char.patchCanvasModel`、`char.faceStyleImagePaths`、`char.faceStyleMap` | 内部分别移至 `char.canvas.install`、`char.canvas.face.scan`、`char.canvas.face.styles`。模组仍用 `char.use` 和 `char.mask`。    |
+| `npc.vanillaNPCConfig`、`npc.applyStatDefaults`                          | 用 `npc.add` 创建人物，用 `npc.addStats` 添加社交属性。                                                                         |
+| `char.patchCanvasModel`、`char.faceStyleImagePaths`、`char.faceStyleMap` | 用 `char.use` 加图层，`char.mask` 设遮罩。脸型和仪态按 [图片目录](char/model.md#加入脸型资源) 打包。                            |
 | 用 `npcPregnancyEnabled` 判断命名人物                                    | 0.5.14.1 读取 `nnpcPregnancyEnabled`。人物条件与名单见 [NPC 怀孕](npc/profile.md#怀孕与周期)。                                  |
+
+## 翻译键
+
+调用 `maplebirch.t()` 或把旧键传给语言宏时，请换成对应的新键。常用的 `import`、`export`、`reset` 保持不变。
+
+| 原键                                                                  | 5.7.x                                                |
+| --------------------------------------------------------------------- | ---------------------------------------------------- |
+| `reset defaults` / `save current settings` / `restore saved settings` | `settings.reset` / `settings.save` / `settings.load` |
+| `traditional` / `gentle`                                              | `face.traditional` / `face.gentle`                   |
+| `low ombré` / `high ombré`                                            | `hair.gradient.low` / `hair.gradient.high`           |
+| `Push tail back`                                                      | `tf.tail.back`                                       |
+| `male` / `female` / `neutral`                                         | `npc.male` / `npc.female` / `npc.neutral`            |
+| `farmer` / `English teacher`                                          | `npc.title.farmer` / `npc.title.englishTeacher`      |
+| `General Traits`                                                      | `trait.general`                                      |
+
+> [!TIP]
+> 显示原版传来的称号时，继续用 `maplebirch.auto(npc.title)`。同一个英文词有不同译法时，直接指定翻译键。例如 `npc.tone.golden` 显示「金色调」，`colour.golden` 显示「金黄」。
 
 ## DoL 0.5.14.1 接入变化
 
@@ -110,7 +127,7 @@
 | 手动改恋爱槽                                                                           | 用 `isPossibleLoveInterest` 检查资格、`isLoveInterest` 检查占槽，再用 `<<loveInterestAdd>>` 或 `<<loveInterestRemove>>`                    |
 | `V.maplebirch.npc.libraryclerk` 的 `bodydata`、`outfits`、`Seen`、`FirstSeen`          | 身体与套装查 `C.npc.LibraryClerk`。记忆查 `Memories.LibraryClerk`，其余剧情变量直接查对应的 `V` 字段                                       |
 | 同一对象的 `clothes`、`location`                                                       | `maplebirch.npc.Clothes.wardrobe.worn("LibraryClerk")` 与 `maplebirch.npc.Schedule.get("LibraryClerk").location`                           |
-| 遍历 `Object.keys(C.npc)`                                                              | 原版别名不可枚举。按游戏顺序遍历 `setup.NPCNameList`，当前存档的人物数据在 `V.NPCName`                                                     |
+| 遍历 `Object.keys(C.npc)`                                                              | 按游戏顺序列出姓名用 `setup.NPCNameList`，读取当前存档的人物数据用 `V.NPCName`。                                                           |
 | `$options.maplebirch.npcsidebar.tan`、`nnpc.tan`                                       | 角色肤色用 `C.npc[name].skincolour`（0–100）。[转化](npc/sidebar.md#让外观跟随转化进度)中用 `nnpc.skincolour` 临时调整本次绘制。           |
 | `$maplebirch.npc_fluid_seconds`、`npc.fluids.advance()`                                | 游戏时钟负责计时。用 `$options.maplebirch.npcsidebar.fluid_minutes` 设置间隔，默认 60 分钟。旧档累计的余秒不再使用。                       |
 | `npc.Sidebar.hair_type(type)`                                                          | `npc.Sidebar.hairStyles(type)` 返回侧发或刘海的选项。存档里的 `hair_side_type`、`hair_fringe_type` 保持不变。                              |

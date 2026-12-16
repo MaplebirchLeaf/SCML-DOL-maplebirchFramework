@@ -20,7 +20,7 @@ export default {
 
     showfn: (options: LayerOptions) => {
       const nnpc = options.maplebirch.nnpc;
-      return nnpc.clothes.head.index > 0 && nnpc.clothes.head.mainImage !== 0 && !nnpc.hide_all && nnpc.show && nnpc.model;
+      return nnpc.clothes.head.index > 0 && nnpc.clothes.head.mainImage !== 0 && !nnpc.hide_all;
     },
 
     masksrcfn: (options: LayerOptions) => Layer.headMask(options)
@@ -38,7 +38,7 @@ export default {
     showfn: (options: LayerOptions) => {
       const nnpc = options.maplebirch.nnpc;
       const head = nnpc.clothes.head;
-      return head.index > 0 && head.accImage !== 0 && head.accessory === 1 && !nnpc.hide_head_acc && !nnpc.hide_all && nnpc.show && nnpc.model;
+      return head.index > 0 && head.accImage !== 0 && head.accessory === 1 && !nnpc.hide_head_acc && !nnpc.hide_all;
     },
 
     masksrcfn: (options: LayerOptions) => Layer.headMask(options)
@@ -55,7 +55,7 @@ export default {
     showfn: (options: LayerOptions) => {
       const nnpc = options.maplebirch.nnpc;
       const head = nnpc.clothes.head;
-      return head.index > 0 && head.mainImage !== 0 && head.pattern_layer === 'tertiary' && !!head.pattern && !nnpc.hide_all && nnpc.show && nnpc.model;
+      return head.index > 0 && head.mainImage !== 0 && head.pattern_layer === 'tertiary' && !!head.pattern && !nnpc.hide_all;
     },
 
     masksrcfn: (options: LayerOptions) => Layer.headMask(options)

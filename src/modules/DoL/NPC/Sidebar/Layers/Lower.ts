@@ -91,7 +91,7 @@ export default {
     showfn: (options: LayerOptions) => {
       const nnpc = options.maplebirch.nnpc;
       const lower = nnpc.clothes.lower;
-      return lower.penis_img === 1 && nnpc.calculate_penis_bulge(nnpc) - 6 > 0 && nnpc.show && nnpc.model;
+      return lower.penis_img === 1 && nnpc.calculate_penis_bulge(nnpc) - 6 > 0;
     },
 
     zfn: (options: LayerOptions) => {
@@ -124,7 +124,7 @@ export default {
     showfn: (options: LayerOptions) => {
       const nnpc = options.maplebirch.nnpc;
       const lower = nnpc.clothes.lower;
-      return lower.penis_acc_img === 1 && lower.accessory === 1 && nnpc.calculate_penis_bulge(nnpc) - 6 > 0 && nnpc.show && nnpc.model;
+      return lower.penis_acc_img === 1 && lower.accessory === 1 && nnpc.calculate_penis_bulge(nnpc) - 6 > 0;
     },
 
     zfn: (options: LayerOptions) => {
@@ -180,7 +180,7 @@ export default {
     showfn: (options: LayerOptions) => {
       const nnpc = options.maplebirch.nnpc;
       const underLower = nnpc.clothes.under_lower;
-      return underLower.penis_img === 1 && nnpc.calculate_penis_bulge(nnpc) > 0 && nnpc.show && nnpc.model;
+      return underLower.penis_img === 1 && nnpc.calculate_penis_bulge(nnpc) > 0;
     },
 
     zfn: (options: LayerOptions) => {
@@ -213,7 +213,7 @@ export default {
     showfn: (options: LayerOptions) => {
       const nnpc = options.maplebirch.nnpc;
       const underLower = nnpc.clothes.under_lower;
-      return underLower.penis_acc_img === 1 && underLower.accessory === 1 && nnpc.calculate_penis_bulge(nnpc) > 0 && nnpc.show && nnpc.model;
+      return underLower.penis_acc_img === 1 && underLower.accessory === 1 && nnpc.calculate_penis_bulge(nnpc) > 0;
     },
 
     zfn: (options: LayerOptions) => {

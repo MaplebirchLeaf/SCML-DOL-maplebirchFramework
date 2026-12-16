@@ -2,7 +2,8 @@ import { dataParser, isRecord } from '../../../../utils/config';
 import Diagnostics from '../../../../infra/Diagnostics';
 import type { ModZipReader } from '@scml/types/sugarcube-2-ModLoader/ModZipReader';
 import type { Condition } from '../Clothes';
-import NPCManager from '../../NPC';
+import type NPCManager from '../../NPC';
+import Portraits from '../Sidebar/Portraits';
 
 interface ArtLayer {
   cond?: Condition;
@@ -15,11 +16,11 @@ interface ResolvedArtLayer {
   img: string;
 }
 
-type ArtPart = 'head' | 'face' | 'neck' | 'upper' | 'lower' | 'legs' | 'feet' | 'hands';
+const artParts = Object.freeze(['head', 'face', 'neck', 'upper', 'lower', 'legs', 'feet', 'hands'] as const);
+export type ArtPart = (typeof artParts)[number];
 
 interface ArtConfig {
   key: string;
-  name: string;
   body: string;
   parts: Partial<Record<ArtPart, ArtLayer[]>>;
 }
@@ -30,9 +31,9 @@ export interface ResolvedArt {
   parts: Partial<Record<ArtPart, ResolvedArtLayer>>;
 }
 
-const artParts: ArtPart[] = ['head', 'face', 'neck', 'upper', 'lower', 'legs', 'feet', 'hands'];
-
 class Art {
+  public readonly parts = artParts;
+
   private static isCondition(value: unknown): value is Condition {
     return typeof value === 'boolean' || typeof value === 'string' || typeof value === 'function' || (Array.isArray(value) && value.every(Art.isCondition));
   }
@@ -90,11 +91,10 @@ class Art {
           this.manager.log(`侧边栏人模配置条目无效: ${filePath}#${index}`, 'WARN');
           return;
         }
-        const npcName = item.name.convert('title');
-        const key = items.length > 1 ? `${modName}_${fileName}_${index}` : `${modName}_${fileName}`;
+        const npcName = item.name;
+        const key = typeof item.key === 'string' && item.key ? item.key : `${modName}_${fileName}${items.length > 1 ? '_' + index : ''}`;
         const config: ArtConfig = {
           key,
-          name: npcName,
           body: typeof item.body === 'string' ? item.body : '',
           parts: {}
         };
@@ -110,12 +110,10 @@ class Art {
           for (const layer of layers) imagePaths.add(layer.img);
         }
 
-        this.setConfig(npcName, key, config);
-        const display = this.manager.Sidebar.display;
-        if (!display) return;
-        const displaySet = display.get(npcName) ?? new Set<string>();
-        displaySet.add(key);
-        display.set(npcName, displaySet);
+        let configs = this.configs.get(npcName);
+        if (!configs) this.configs.set(npcName, (configs = new Map()));
+        configs.set(key, config);
+        Portraits.options(npcName).add(key);
       });
     }
 
@@ -143,15 +141,6 @@ class Art {
       result.set(npcName, arts);
     }
     return result;
-  }
-
-  private setConfig(npcName: string, key: string, config: ArtConfig): void {
-    let configs = this.configs.get(npcName);
-    if (!configs) {
-      configs = new Map();
-      this.configs.set(npcName, configs);
-    }
-    configs.set(key, config);
   }
 
   private resolve(config: ArtConfig): ResolvedArt {

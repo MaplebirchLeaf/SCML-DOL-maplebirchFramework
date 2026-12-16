@@ -172,28 +172,6 @@ The second handler argument is the active `CanvasModel` instance. Ignore it when
 
 ---
 
-### Face Style Images
-
-The framework scans `img/face/` inside every installed mod zip and adds discovered styles and variants to `setup.faceStyleOptions` / `setup.faceVariantOptions`, used by the vanilla mirror and the NPC sidebar Face Style / Face Demeanour options.
-
-Recommended structure:
-
-```text
-img/face/
-  cat/
-    default/
-      eyes.png
-      mouth-happy.png
-    sweet/
-      eyes.png
-```
-
-NPC sidebar face layers render via `img/face/<facestyle>/<facevariant>/<layer>.png` (or `img/face/<facestyle>/<layer>.png`).
-
-See [FaceStyle](#add-face-assets) for face image layout and `base-head.png` rules.
-
----
-
 ### Mask Helper
 
 `maplebirch.char.mask()` generates a hair-gradient mask (returning a cached PNG data URL) with position and rotation controls:
@@ -234,64 +212,119 @@ maplebirch.char.use({
 
 ## Add face assets
 
-`faceStyle` extends the face image system. The framework scans `img/face/...` inside every installed mod zip and adds the discovered styles (`facestyle`) and variants (`facevariant`) to `setup.faceStyleOptions` / `setup.faceVariantOptions`, used by the vanilla mirror and the NPC sidebar Face Style / Face Demeanour options.
+The PC and NPCs using the player model share `img/face/`. The style (`facestyle`) supplies the head, mouth and ears. The demeanour (`facevariant`) supplies eyes, brows and eye makeup. Illustrated portraits use their own [artist slots](../npc/sidebar.md#artist-layer-models).
 
----
+| Goal                                    | File                                                     | Where to load it                                             |
+| --------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------ |
+| Distribute a mod                        | Include the PNGs in the mod image list under `img/face/` | Enable the mod and select the new style in game              |
+| Add your own artwork                    | A ZIP with `img/` at its root                            | Framework settings → Import. Choices persist in this browser |
+| Change only the PC’s face and demeanour | JSON containing only `player`                            | Install the images first, then use Import                    |
 
-### Layout
+### Ship faces with a mod
 
-Regular face layers should usually be grouped by style and variant:
-
-```text
-img/face/
-  my-style/
-    default/
-      eyes.png
-      mouth-smile.png
-    sweet/
-      eyes.png
-```
-
-- `<style>`: a style such as `my-style` or `default`
-- `<variant>`: a variant / demeanour such as `default` or `sweet`
-
-After mod loading, the framework iterates every installed mod, scanning `img/face/<style>/<variant>/<image>.png` and `img/face/<style>/<image>.png` paths, and builds the style and variant options on `:storyready` and language changes. The scan skips `img/face/masks/` and the `blush/` and `blush-freckles/` overlay folders in each style. Built-in variants of the `default` style (`aloof`, `catty`, `default`, `foxy`, `gloomy`, `sweet`) are not re-added as variant options.
-
-NPC sidebar face layers render via `img/face/<facestyle>/<facevariant>/<image>.png` (or `img/face/<facestyle>/<image>.png`).
-
-> [!NOTE]
-> Option labels are resolved via `maplebirch.auto(key)` (`default` maps to `traditional` for styles and `gentle` for variants). If a custom style or variant has no translation entry, the directory name is used as the fallback label.
-
----
-
-### Base Head
-
-To replace the base head for a face style, provide:
+Keep the `img/face/` folder in your mod. For a style called Birch with a default pair of eyes and a Soft demeanour, include these three files at their game paths.
 
 ```text
-img/face/<facestyle>/base-head.png
+img/face/birch/base-head.png
+img/face/birch/default/eyes.png
+img/face/birch/soft/eyes.png
 ```
 
-When the current `facestyle` has `base-head.png`, the framework uses it first. Otherwise it falls back to vanilla:
+If the mod already loads images, add the three paths to its list. For BeautySelectorAddon, merge the following fields into `boot.json`, keeping existing files and plugin entries.
 
-```text
-img/body/base-head.png
+```json
+{
+  "additionBinaryFile": [
+    "img/face/birch/base-head.png",
+    "img/face/birch/default/eyes.png",
+    "img/face/birch/soft/eyes.png"
+  ],
+  "addonPlugin": [
+    {
+      "modName": "BeautySelectorAddon",
+      "addonName": "BeautySelectorAddon",
+      "modVersion": "^2.0.0",
+      "params": {
+        "type": "MyModFaces",
+        "imgFileList": [
+          "img/face/birch/base-head.png",
+          "img/face/birch/default/eyes.png",
+          "img/face/birch/soft/eyes.png"
+        ]
+      }
+    }
+  ]
+}
 ```
 
-`options.mannequin` keeps the vanilla path and does not use the faceStyle base head:
-
-```text
-img/body/mannequin/base-head.png
-```
+Enable the image loader, the framework and your mod. Pick Birch → Soft in character creation or NPC settings. Players need no separate ZIP import. Missing artwork such as lashes uses the style’s default images first, then the game’s originals.
 
 > [!TIP]
-> Before rendering, if the active `facestyle` or `facevariant` is not present in the registered options (for example, after uninstalling a mod), the framework falls back to `'default'`.
+> If the name appears but the picture is missing, check that the PNGs are in the mod archive and that the image loader lists each path with matching capitalisation.
 
----
+### Add a demeanour with one image
 
-### Vanilla UI Compatibility
+Name your own drawing `eyes.png`. Zip the `img` directory directly so the archive contains this path.
 
-The framework gives `setup.faceStyleOptions` a non-enumerable `length` property. The mirror, cheats, clothing test and initial settings can read the style count while the menu lists only actual styles. Vanilla controls hide the selector when there is only one style or variant.
+```text
+img/face/default/quiet/eyes.png
+```
+
+Choose `Quiet` under the traditional face in character creation or at the mirror. You can also select it for one NPC. This example keeps the original head and uses default images for the other eye layers. An image-only pack leaves current selections intact.
+
+### Give a new face its own demeanour
+
+```text
+img/face/willow/base-head.png
+img/face/willow/ears.png
+img/face/willow/mouth-smile.png
+img/face/willow/default/eyes.png
+img/face/willow/quiet/eyes.png
+img/face/willow/quiet/iris.png
+img/face/willow/quiet/brow-top.png
+img/face/willow/quiet/makeup/eyeshadow.png
+appearance.json
+```
+
+Use folder names such as `willow` and `quiet` as the saved values. Pick distinct names to avoid clashes with installed packs. To select this combination immediately for the PC, add the following `appearance.json` at the root. You can also import the JSON alone once the images are installed.
+
+```json
+{
+  "player": {
+    "facestyle": "willow",
+    "facevariant": "quiet"
+  }
+}
+```
+
+> [!IMPORTANT]
+> Import reads only the root `appearance.json` and PNGs under `img/face/`. The six built-in demeanours under the `default` face are reserved. Give new ones their own folder. Reuse a custom path to update an imported image. Leave out clothing, scripts and other mods' assets. Each import accepts up to 32 MiB of selected uncompressed files and 16,777,216 pixels per image.
+
+| Location                       | Examples                                                                          | Purpose                            |
+| ------------------------------ | --------------------------------------------------------------------------------- | ---------------------------------- |
+| Face root                      | `base-head.png`, `ears.png`, `freckles.png`                                       | Head, ears and freckles            |
+| Same folder                    | `mouth-smile.png`, `lipstick-smile.png`, `tears-1.png`                            | Mouth, matching lipstick and tears |
+| `blush/` and `blush-freckles/` | `blush-2.png`, `freckles-blush-2.png`                                             | Blush with or without freckles     |
+| Demeanour folder               | `eyes.png`, `sclera.png`, `iris.png`, `eyelids.png`, `lashes.png`, `brow-top.png` | Eye layers and eyebrows            |
+| Demeanour's `makeup/`          | `mascara.png`, `eyeshadow.png`                                                    | Mascara and eyeshadow              |
+
+These are common filenames. Match the dimensions, transparency and animation frames of the game's `img/face/default/` for your version. The shared `blush` and `blush-freckles` folders and `img/face/masks/` do not create demeanours.
+
+### Troubleshooting
+
+| Problem                                         | What to try                                                                                                                                                      |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Quiet is missing                                | Select Traditional first, then open the demeanour list. Open the ZIP and check that `img/` is at its root, without an extra enclosing folder.                    |
+| A new demeanour for Traditional does not appear | Pick a folder name other than the six built-ins `default`, `catty`, `aloof`, `sweet`, `foxy` and `gloomy`. Try placing the eyes under `img/face/default/quiet/`. |
+| Only the eyes changed                           | Demeanours keep the existing head. To change the outline, add `base-head.png` to a new face style.                                                               |
+| A saved look is missing in another browser      | Select the look in the original browser and use **Export**. Import the ZIP in the new browser. Reinstall any mods that supply their own images.                  |
+
+Use folder names in JSON. To look them up, list the installed styles and the current style’s demeanours in the console.
+
+```javascript
+console.table(setup.faceStyleOptions);
+console.table(setup.faceVariantOptions[V.facestyle]);
+```
 
 ## Add clothing and equipment slots
 

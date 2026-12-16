@@ -63,6 +63,12 @@ Output text for the current language.
 <<lanSwitch "Hello" "你好">>
 ```
 
+If your translation table already defines `myMod.shop.open`, pass that dotted key on its own. The label updates when the language changes.
+
+```twine
+<<lanSwitch "myMod.shop.open">>
+```
+
 Store object data in a variable before passing it to the macro:
 
 ```twine
@@ -227,10 +233,17 @@ Generate radio buttons from a string or array.
 <</radiobuttonsfrom>>
 ```
 
-Array form:
+Put the translation key in brackets. The player sees “Front” and “Back”. Switching languages leaves the saved value (`front` or `back`) unchanged.
 
 ```twine
-<<set _options = [["easy", "myMod:easy"], ["normal", "myMod:normal"]]>>
+<<radiobuttonsfrom "$myMod.layer" "front[npc.layer.front]|back[npc.layer.back]">>
+<</radiobuttonsfrom>>
+```
+
+For an array, put the saved value first and the label second. You can use your own translation keys for the labels.
+
+```twine
+<<set _options = [["easy", "myMod.mode.easy"], ["normal", "myMod.mode.normal"]]>>
 <<radiobuttonsfrom "$myMod.mode" _options>>
 <</radiobuttonsfrom>>
 ```

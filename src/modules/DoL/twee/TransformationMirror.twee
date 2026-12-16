@@ -12,7 +12,7 @@
     <div class='settingsToggleItem'>
       <<if $_config.icon>><<= $_config.icon>><</if>>
       <span class='gold bold'><<lanSwitch 'Mods: ' '模组：'>><<= maplebirch.t($_mod_transformation).convert('title')>></span>
-      <<for $_part range $_parts>><<maplebirchTransformationPartSelect $_mod_transformation $_part.name>><</for>>
+      <<for $_part range $_parts>><<maplebirchTransformationPartSelect $_mod_transformation $_part>><</for>>
     </div>
   <</for>>
   <<maplebirchChimeraMirror>>
@@ -41,20 +41,18 @@
 
 <<widget 'maplebirchTransformationPartSelect'>>
   <<set $_mod_transformation to _args[0]>>
-  <<set $_part_name to _args[1]>>
-  <<set $_config to maplebirch.char.transformation.config.get($_mod_transformation)>>
-  <<set $_part_config to $_config.parts.find(part => part.name === $_part_name)>>
-  <<set $_default_value to $_part_config?.default || 'default'>>
+  <<set $_part_config to _args[1]>>
+  <<set $_part_name to $_part_config.name>>
   <<set $_var_path to '$transformationParts.' + $_mod_transformation + '.' + $_part_name>>
   <div class='tf-part-item'>
-    <<if $_part_config?.label>>
+    <<if $_part_config.label>>
       <<= typeof $_part_config.label === 'function' ? $_part_config.label() : $_part_config.label>>：
     <<else>>
       <<= maplebirch.t(String($_part_name)).convert('title')>>：
     <</if>>
     <<lanListbox $_var_path autoselect class:macro-listbox>>
       <<option 'hidden' 'hidden'>>
-      <<option 'default' $_default_value>>
+      <<option 'default' `$_part_config.default || 'default'`>>
     <</lanListbox>>
   </div>
 <</widget>>

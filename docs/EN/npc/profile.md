@@ -11,18 +11,19 @@ Compare `C.npc.Sydney` with `V.NPCList[0]` in the console. One points to Sydney 
 
 ## Read a profile and its type
 
-The four rows are centered as a group. Colors follow the fields and stay consistent across languages.
-
 ### Click a description
 
 Click a description rendered by `<<person>>`, `<<persons>>`, `<<combatperson>>`, `<<combatpersons>>`, `<<combatPerson>>` or `<<combatPersons>>` to view a profile. Descriptions keep the surrounding text style. Existing links and buttons keep their actions. Each label refers to the person present when it was rendered, even if the passage later changes `$index`.
 
-The [shared overlay](../tool/macros.md#maplebirchreplace) keeps the native bar and close control with no title. The card is `18rem` wide with automatic height. It shows name, gender, age and species.
+The [shared overlay](../tool/macros.md#maplebirchreplace) keeps the native bar and close control with no title. The card is `18rem` wide with automatic height. The two columns are centered together. Only the known name or visible description appears in gold. **Child** and **Partner** always appear below **Species**, each with a **Yes** or **No** value.
 
-- Gender uses the individual’s `pronoun`. Only `m` and `f` map to Male and Female. Other values show a dash. The global `$pronoun` can refer to a group.
+- Gender uses the individual’s `pronoun`. Only `m` and `f` map to Male and Female. Other pronouns hide this row. The global `$pronoun` can refer to a group.
 - The card displays a positive `age` when available, then falls back to the vanilla `adult` or `teen` group. An unidentified character keeps the description used in the scene.
-- Each call to `npc.profile(target)` creates a snapshot with `name`, `pronoun`, `age` and `type`. An empty slot returns `undefined`. Query again after a change or load.
+- Each call to `npc.profile(target)` creates a snapshot with `name`, `pronoun`, `age`, `type`, `known` and two booleans, `child` and `lover`. An empty slot returns `undefined`. Query again after a change or load.
 - Registration scripts run again on page reload. Character fields come from the save. The passage recreates the card and its click handlers. Keep `Profile` instances and callbacks out of `V`.
+
+> [!NOTE]
+> **Child** means the NPC is the player's child. A mod must link the NPC to a vanilla child record via `childId`, and the player must know about the birth and parentage. **Partner** requires a known identity and a positive result from the game's `isLoveInterest`. Unconfirmed ties show **No** to avoid spoilers.
 
 ```javascript
 const { npc } = maplebirch;
@@ -82,9 +83,12 @@ npc.add({ nam: 'LibraryClerk', type: 'plant', leafColour: 'gold' });
 // Check the condition when generating a character in the grove.
 maplebirch.npc.addType('myMod:dryad', {
   name: 'Dryad',
+  model: true,
   match: person => person.type === 'human' && V.location === 'myModGrove'
 });
 ```
+
+Custom species use the same string in `C.npc[name].type`, `V.per_npc[key].type` or `V.NPCList[slot].type`. Set `model: true` for a humanoid species. Rendering leaves the stored type unchanged.
 
 `generateNPC` and `generateBEAST` use the first matching rule. Call `npc.setType(person, 'myMod:dryad')` to change an existing character. The new value affects vanilla checks such as `type === 'human'`. Keep `human` and add properties to the character if they still need those branches.
 

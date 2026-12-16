@@ -26,9 +26,24 @@ export { NamedNPC, type NPCData, type NPCStatConfig };
 export type PronounCode = 'm' | 'f' | 'i' | 'n' | 't';
 
 export interface NPCBase {
+  per?: string;
+  childId?: number;
   type?: string;
   gender?: 'm' | 'f' | 'h' | 'n' | 'none';
   pronoun?: PronounCode | 'none';
+  skinTone?: '' | 'r' | 'g' | 'y' | 'b';
+  skinShade?: 'light' | 'medium' | 'dark' | 'gyaru';
+  faceFreckles?: boolean;
+  bodyFreckles?: 'none' | 'upper' | 'full';
+  facestyle?: string;
+  facevariant?: string;
+  blush?: number;
+  tears?: number;
+  lipstick_colour?: string;
+  eyeshadow_colour?: string;
+  mascara_colour?: string;
+  blusher_colour?: string;
+  ears_position?: 'front' | 'back';
   name?: string;
   name_known?: number | boolean;
   description?: string;
@@ -40,6 +55,7 @@ export interface NPCBase {
 }
 
 export interface NPCTypeConfig {
+  model?: boolean;
   name?: string;
   data?: Record<string, unknown>;
   match?: (npc: Readonly<NPCBase>, slot: number) => boolean;
@@ -138,9 +154,8 @@ class NPCManager {
   }
 
   public profile(target: string | number | NPCBase = dol.variables.index): Profile | undefined {
-    const named = typeof target === 'string';
-    const npc = named ? dol.characters.npc[target] : typeof target === 'number' ? dol.variables.NPCList[target] : target;
-    if (npc?.type) return new Profile(this, npc, named ? target : undefined);
+    const npc = typeof target === 'string' ? dol.characters.npc[target] : typeof target === 'number' ? dol.variables.NPCList[target] : target;
+    if (npc?.type) return new Profile(this, npc, typeof target === 'string' ? target : undefined);
   }
 
   public memory(name: string): Memory {

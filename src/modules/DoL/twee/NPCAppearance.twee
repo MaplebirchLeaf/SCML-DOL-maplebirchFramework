@@ -1,0 +1,138 @@
+:: Widget [widget]
+
+<<widget 'maplebirchNPCSkin'>>
+  <<if $NPCName[_npcId].skinType isnot 'ghost'>>
+    <br><span class='gold'><<lanSwitch 'npc.tone'>></span><br>
+    <<radiobuttonsfrom '$NPCName[_npcId].skinTone' '[npc.tone.neutral]|r[npc.tone.warm]|g[npc.tone.golden]|y[npc.tone.olive]|b[npc.tone.cool]' ' '>><</radiobuttonsfrom>><br>
+    <span class='tooltip-anchor gold' tooltip-style='teal' tooltip="<<= maplebirch.t('npc.shade.hint')>>"><<lanSwitch 'npc.shade'>></span><br>
+    <<radiobuttonsfrom '$NPCName[_npcId].skinShade' 'light[npc.shade.light]|medium[npc.shade.medium]|dark[npc.shade.dark]|gyaru[npc.shade.gyaru]' ' '>><</radiobuttonsfrom>>
+  <</if>>
+<</widget>>
+
+<<widget 'maplebirchNPCFace'>>
+  <span class='gold'><<lanSwitch 'npc.face'>></span><br>
+  <<for _i, _style range Object.entries(setup.faceStyleOptions)>>
+    <<if _i>> | <</if>>
+    <<if $NPCName[_npcId].facestyle is _style[1]>>
+      <u class='gold'><<= _style[0]>></u>
+    <<else>>
+      <<capture _style>>
+        <<lanLink _style[0]>>
+          <<set $NPCName[_npcId].facestyle to _style[1]>>
+          <<set $NPCName[_npcId].facevariant to 'default'>>
+          <<replace #maplebirch-npc-face>><<maplebirchNPCFace>><</replace>>
+          <<replace #maplebirch-npc-variant>><<maplebirchNPCVariant>><</replace>>
+        <</lanLink>>
+      <</capture>>
+    <</if>>
+  <</for>>
+<</widget>>
+
+<<widget 'maplebirchNPCVariant'>>
+  <span class='gold'><<lanSwitch 'npc.demeanour'>></span><br>
+  <<for _i, _variant range Object.entries(setup.faceVariantOptions[$NPCName[_npcId].facestyle] ?? {})>>
+    <<if _i>> | <</if>>
+    <label class='d-inline-flex'><<= _variant[0]>> <<radiobutton '$NPCName[_npcId].facevariant' _variant[1] autocheck>></label>
+  <</for>>
+<</widget>>
+
+<<widget 'maplebirchNPCColours'>>
+  <<set _kind to _args[0], _field to _args[1]>>
+  <<set _colours to maplebirch.npc.Sidebar.appearance.colours(_kind, $NPCName[_npcId][_field])>>
+  <<set _path to '$NPCName[_npcId].' + _field>>
+  <<for _colour range _colours>>
+    <label class='d-inline-flex'><span @class='_colour.css'><<= _colour.name>></span> <<radiobutton _path _colour.key autocheck>></label> |
+  <</for>>
+  <<capture _kind, _field, _colours>>
+    <<lanLink 'npc.random' 'class:d-inline-flex'>>
+      <<set $NPCName[_npcId][_field] to _colours.filter(c => c.key && c.key !== V.NPCName[T.npcId][_field]).random().key>>
+      <<replace `'#maplebirch-npc-' + _kind`>><<maplebirchNPCColours _kind _field>><</replace>>
+    <</lanLink>>
+  <</capture>>
+<</widget>>
+
+<<widget 'maplebirchNPCMakeup'>>
+  <<set _kind to _args[0], _field to _kind + '_colour'>>
+  <<set _current to $NPCName[_npcId][_field]>>
+  <<cosmeticsicon _kind>> <span class='gold bold'><<= maplebirch.t('makeup.' + _kind)>></span>
+  <<capture _kind, _field>>
+    <<if _current>>
+      <<lanLink 'npc.remove'>>
+        <<set $NPCName[_npcId][_field] to ''>>
+        <<replace `'#maplebirch-npc-' + _kind`>><<maplebirchNPCMakeup _kind>><</replace>>
+      <</lanLink>>
+    <</if>>
+    <div class='makeupList no-numberify'>
+      <<for _colour range maplebirch.npc.Sidebar.appearance.colours(_kind, _current)>>
+        <<capture _colour>>
+          <span @class="_current is _colour.key ? 'makeupWorn' : 'makeupItem'">
+            <<button '_colour.name <span @class="_colour.css"><span class="colour-sample"></span></span>'>>
+              <<set $NPCName[_npcId][_field] to _colour.key>>
+              <<replace `'#maplebirch-npc-' + _kind`>><<maplebirchNPCMakeup _kind>><</replace>>
+            <</button>>
+          </span>
+        <</capture>>
+      <</for>>
+    </div>
+  <</capture>>
+<</widget>>
+
+<<widget 'maplebirchNPCAppearance'>>
+  <div class='settingsToggleItem'>
+    <span class='gold'><<lanSwitch 'npc.freckles.face'>></span><br>
+    <label class='d-inline-flex'><<lanSwitch 'npc.yes'>> <<radiobutton '$NPCName[_npcId].faceFreckles' true autocheck>></label> |
+    <label class='d-inline-flex'><<lanSwitch 'npc.no'>> <<radiobutton '$NPCName[_npcId].faceFreckles' false autocheck>></label><br>
+    <span class='gold'><<lanSwitch 'npc.freckles.body'>></span><br>
+    <label class='d-inline-flex'><<lanSwitch 'npc.none'>> <<radiobutton '$NPCName[_npcId].bodyFreckles' 'none' autocheck>></label> |
+    <label class='d-inline-flex'><<lanSwitch 'npc.freckles.upper'>> <<radiobutton '$NPCName[_npcId].bodyFreckles' 'upper' autocheck>></label> |
+    <label class='d-inline-flex'><<lanSwitch 'npc.freckles.full'>> <<radiobutton '$NPCName[_npcId].bodyFreckles' 'full' autocheck>></label>
+    <br><span class='gold'><<lanSwitch 'npc.blush'>></span>
+    <<numberslider '$NPCName[_npcId].blush' $NPCName[_npcId].blush 0 5 1 {value: v => v}>>
+    <span class='gold'><<lanSwitch 'npc.tears'>></span>
+    <<numberslider '$NPCName[_npcId].tears' $NPCName[_npcId].tears 0 4 1 {value: v => v}>>
+  </div>
+  <div class='settingsToggleItem' id='maplebirch-npc-face'><<maplebirchNPCFace>></div>
+  <div class='settingsToggleItem' id='maplebirch-npc-variant'><<maplebirchNPCVariant>></div>
+  <div class='settingsToggleItemWide'>
+    <span class='gold'><<lanSwitch 'npc.eyes'>></span><br>
+    <span id='maplebirch-npc-eyes'><<maplebirchNPCColours 'eyes' 'eyeColour'>></span>
+  </div>
+  <div class='settingsToggleItemWide'>
+    <span class='tooltip-anchor gold' tooltip-style='teal' tooltip="<<= maplebirch.t('npc.hair.hint')>>"><<lanSwitch 'npc.hair'>></span>
+    <<cycle '$NPCName[_npcId].ears_position' autoselect>>
+      <<option `lanSwitch('hair.ears.back')` 'back'>>
+      <<option `lanSwitch('hair.ears.front')` 'front'>>
+    <</cycle>><br>
+    <<lanSwitch 'hair.sides'>> <<lanListbox '$NPCName[_npcId].hair_side_type' autoselect>><<optionsfrom maplebirch.npc.Sidebar.hairStyles('sides')>><</lanListbox>><br>
+    <<lanSwitch 'hair.fringe'>> <<lanListbox '$NPCName[_npcId].hair_fringe_type' autoselect>><<optionsfrom maplebirch.npc.Sidebar.hairStyles('fringe')>><</lanListbox>><br>
+    <<radiobuttonsfrom '$NPCName[_npcId].hair_position' 'front[hair.sides.front]|back[hair.sides.back]'>><</radiobuttonsfrom>>
+    <div id='maplebirch-npc-lengths'><<maplebirchNPCLengths>></div>
+  </div>
+  <div class='settingsToggleItemWide'>
+    <span class='gold'><<lanSwitch 'npc.hair.colour'>></span><br>
+    <span id='maplebirch-npc-hair'><<maplebirchNPCColours 'hair' 'hairColour'>></span>
+  </div>
+  <<for _part range ['lipstick', 'eyeshadow', 'mascara', 'blusher']>>
+    <div class='settingsToggleItem' @id="'maplebirch-npc-' + _part"><<maplebirchNPCMakeup _part>></div>
+  <</for>>
+<</widget>>
+
+<<widget 'maplebirchNPCLengths'>>
+  <<set _stages to {}>>
+  <<for _part range ['hair_sides_length', 'hair_fringe_length']>>
+    <<capture _part>>
+      <<set _label to _part is 'hair_sides_length' ? '<<lanSwitch "hair.length">>' : '<<lanSwitch "hair.fringe.length">>'>>
+      <<set _length to $NPCName[_npcId][_part]>>
+      <<numberStepper _label _length {max: 1000, callback: ((part) => value => {
+        V.NPCName[T.npcId][part] = value;
+        $.wiki('<<replace #maplebirch-npc-lengths>><<maplebirchNPCLengths>><</replace>>');
+      })(_part)}>>
+      <<set _stages[_part] to String(Math.trunc(_length / 200))>>
+      <<set _lengthPath to '_stages.' + _part>>
+      <<radiobuttonsfrom _lengthPath '0[hair.length.short]|1[hair.length.shoulder]|2[hair.length.chest]|3[hair.length.navel]|4[hair.length.thighs]|5[hair.length.feet]'>>
+        <<set $NPCName[_npcId][_part] to Number(_stages[_part]) * 200>>
+        <<replace #maplebirch-npc-lengths>><<maplebirchNPCLengths>><</replace>>
+      <</radiobuttonsfrom>>
+    <</capture>>
+  <</for>>
+<</widget>>

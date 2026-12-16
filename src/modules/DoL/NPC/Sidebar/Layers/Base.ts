@@ -1,11 +1,9 @@
 import maplebirch from '../../../../../core';
-import ImageLoader from '../../../ImageLoader';
 import Layer from './Layer';
 
 import type { LayerOptions } from '../Model';
-import dol from '../../../Host';
 
-export default {
+export const portraits = {
   nnpc_body: {
     masksrcfn: (options: LayerOptions) => {
       if (options.maplebirch.nnpc.model) return options.maplebirch.nnpc.close_up_mask;
@@ -14,14 +12,11 @@ export default {
     srcfn: (options: LayerOptions) => {
       const nnpc = options.maplebirch.nnpc;
       if (nnpc.model) return 'img/body/base-classic.png';
-      const selected = dol.variables.options.maplebirch.npcsidebar.display[nnpc.name];
-      if (!selected || selected === 'none') return;
-      const art = maplebirch.npc.Clothes.art.get(nnpc.name, selected);
-      if (!art) return;
-      return art.body;
+      return nnpc.art?.body;
     },
     showfn: (options: LayerOptions) => {
-      return options.maplebirch.nnpc.show;
+      const nnpc = options.maplebirch.nnpc;
+      return nnpc.show && (nnpc.model || !!nnpc.art?.body);
     },
     zfn: (options: LayerOptions) => {
       return maplebirch.char.ZIndices.base + options.maplebirch.nnpc.position;
@@ -45,19 +40,16 @@ export default {
     },
     srcfn: (options: LayerOptions) => {
       const nnpc = options.maplebirch.nnpc;
-      if (nnpc.model) {
-        const path = `img/face/${nnpc.facestyle}/base-head.png`;
-        return ImageLoader.load(path) === false ? 'img/body/base-head.png' : path;
-      }
-      return Layer.art(nnpc)?.parts.head?.img;
+      return nnpc.model ? nnpc.head : nnpc.art?.parts.head?.img;
     },
     showfn: (options: LayerOptions) => {
-      return options.maplebirch.nnpc.show;
+      const nnpc = options.maplebirch.nnpc;
+      return nnpc.show && (nnpc.model || !!nnpc.art?.parts.head);
     },
     zfn: (options: LayerOptions) => {
       const nnpc = options.maplebirch.nnpc;
       if (!nnpc.model) {
-        const zIndex = Layer.art(nnpc)?.parts.head?.zIndex;
+        const zIndex = nnpc.art?.parts.head?.zIndex;
         if (typeof zIndex === 'number') return zIndex;
       }
       return (nnpc.model ? maplebirch.char.ZIndices.basehead : maplebirch.char.ZIndices.head) + nnpc.position;
@@ -80,8 +72,10 @@ export default {
   nnpc_lower: Layer.portrait('lower'),
   nnpc_legs: Layer.portrait('legs'),
   nnpc_feet: Layer.portrait('feet'),
-  nnpc_hands: Layer.portrait('hands'),
+  nnpc_hands: Layer.portrait('hands')
+};
 
+export default {
   nnpc_breasts: {
     masksrcfn: (options: LayerOptions) => {
       return options.maplebirch.nnpc.close_up_mask;
@@ -91,10 +85,6 @@ export default {
       if (!nnpc.breasts) return '';
       const breastType = nnpc.breasts === 'cleavage' && (nnpc.breast_size ?? 0) >= 3 ? 'clothed' : 'breasts';
       return `img/body/breasts/${breastType}-${nnpc.breast_size ?? 0}.png`;
-    },
-    showfn: (options: LayerOptions) => {
-      const nnpc = options.maplebirch.nnpc;
-      return nnpc.show && nnpc.model;
     },
     zfn: (options: LayerOptions) => {
       return maplebirch.char.ZIndices.breasts + options.maplebirch.nnpc.position;
@@ -120,7 +110,7 @@ export default {
     },
     showfn: (options: LayerOptions) => {
       const nnpc = options.maplebirch.nnpc;
-      return nnpc.show && nnpc.model && nnpc.arm_left !== 'none';
+      return nnpc.arm_left !== 'none';
     },
     zfn: (options: LayerOptions) => {
       const nnpc = options.maplebirch.nnpc;
@@ -148,7 +138,7 @@ export default {
     },
     showfn: (options: LayerOptions) => {
       const nnpc = options.maplebirch.nnpc;
-      return nnpc.show && nnpc.model && nnpc.arm_right !== 'none';
+      return nnpc.arm_right !== 'none';
     },
     zfn: (options: LayerOptions) => {
       const nnpc = options.maplebirch.nnpc;
@@ -183,7 +173,7 @@ export default {
       const nnpc = options.maplebirch.nnpc;
       const underLower = nnpc.clothes.under_lower;
       const strapon = underLower.type?.includes('strap-on') && underLower.state === 'waist';
-      return nnpc.crotch_visible && !!nnpc.penis && !strapon && nnpc.show && nnpc.model;
+      return nnpc.crotch_visible && !!nnpc.penis && !strapon;
     },
 
     zfn: (options: LayerOptions) => {
@@ -204,100 +194,15 @@ export default {
     animation: 'idle'
   },
 
-  nnpc_freckles: {
-    masksrcfn: (options: LayerOptions) => {
-      return options.maplebirch.nnpc.close_up_mask;
-    },
-    srcfn: (options: LayerOptions) => {
-      const nnpc = options.maplebirch.nnpc;
-      return `img/face/${nnpc.facestyle}/freckles.png`;
-    },
-    showfn: (options: LayerOptions) => {
-      const nnpc = options.maplebirch.nnpc;
-      return !!nnpc.freckles && nnpc.show && nnpc.model;
-    },
-    zfn: (options: LayerOptions) => {
-      return maplebirch.char.ZIndices.faceFreckles + options.maplebirch.nnpc.position;
-    },
-    dxfn: (options: LayerOptions) => {
-      return options.maplebirch.nnpc.dxfn;
-    },
-    dyfn: (options: LayerOptions) => {
-      return options.maplebirch.nnpc.dyfn;
-    },
-    filters: ['nnpc_tan']
-  },
-
-  nnpc_ears: {
-    masksrcfn: (options: LayerOptions) => {
-      return options.maplebirch.nnpc.close_up_mask;
-    },
-    srcfn: (options: LayerOptions) => {
-      const nnpc = options.maplebirch.nnpc;
-      return `img/face/${nnpc.facestyle}/ears.png`;
-    },
-    showfn: (options: LayerOptions) => {
-      const nnpc = options.maplebirch.nnpc;
-      return nnpc.ears_position === 'front' && nnpc.show && nnpc.model;
-    },
-    zfn: (options: LayerOptions) => {
-      return maplebirch.char.ZIndices.ears + options.maplebirch.nnpc.position;
-    },
-    dxfn: (options: LayerOptions) => {
-      return options.maplebirch.nnpc.dxfn;
-    },
-    dyfn: (options: LayerOptions) => {
-      return options.maplebirch.nnpc.dyfn;
-    },
-    filters: ['nnpc_tan']
-  },
-
-  nnpc_eyes: {
-    masksrcfn: (options: LayerOptions) => {
-      return options.maplebirch.nnpc.close_up_mask;
-    },
-    srcfn: (options: LayerOptions) => {
-      const nnpc = options.maplebirch.nnpc;
-      return `img/face/${nnpc.facestyle}/${nnpc.facevariant}/eyes.png`;
-    },
-    showfn: (options: LayerOptions) => {
-      const nnpc = options.maplebirch.nnpc;
-      return nnpc.show && nnpc.model;
-    },
-    zfn: (options: LayerOptions) => {
-      return maplebirch.char.ZIndices.eyes + options.maplebirch.nnpc.position;
-    },
-    dxfn: (options: LayerOptions) => {
-      return options.maplebirch.nnpc.dxfn;
-    },
-    dyfn: (options: LayerOptions) => {
-      return options.maplebirch.nnpc.dyfn;
-    },
-    filters: ['nnpc_tan']
-  },
-
-  nnpc_sclera: {
-    masksrcfn: (options: LayerOptions) => {
-      return options.maplebirch.nnpc.close_up_mask;
-    },
-    srcfn: (options: LayerOptions) => {
-      const nnpc = options.maplebirch.nnpc;
-      return `img/face/${nnpc.facestyle}/${nnpc.facevariant}/sclera.png`;
-    },
-    showfn: (options: LayerOptions) => {
-      const nnpc = options.maplebirch.nnpc;
-      return nnpc.show && nnpc.model;
-    },
-    zfn: (options: LayerOptions) => {
-      return maplebirch.char.ZIndices.sclera + options.maplebirch.nnpc.position;
-    },
-    dxfn: (options: LayerOptions) => {
-      return options.maplebirch.nnpc.dxfn;
-    },
-    dyfn: (options: LayerOptions) => {
-      return options.maplebirch.nnpc.dyfn;
-    }
-  },
+  nnpc_freckles_base: Layer.native('freckles_base'),
+  nnpc_freckles_left_arm: Layer.native('freckles_left_arm'),
+  nnpc_freckles_right_arm: Layer.native('freckles_right_arm'),
+  nnpc_freckles: Layer.native('freckles'),
+  nnpc_freckles_blush: Layer.native('freckles_blush'),
+  nnpc_freckles_blusher: Layer.native('freckles_blusher'),
+  nnpc_ears: Layer.native('ears'),
+  nnpc_eyes: Layer.native('eyes'),
+  nnpc_sclera: Layer.native('sclera', ''),
 
   nnpc_iris: {
     masksrcfn: (options: LayerOptions) => {
@@ -306,10 +211,6 @@ export default {
     srcfn: (options: LayerOptions) => {
       const nnpc = options.maplebirch.nnpc;
       return `img/face/${nnpc.facestyle}/${nnpc.facevariant}/iris.png`;
-    },
-    showfn: (options: LayerOptions) => {
-      const nnpc = options.maplebirch.nnpc;
-      return nnpc.show && nnpc.model;
     },
     zfn: (options: LayerOptions) => {
       return maplebirch.char.ZIndices.iris + options.maplebirch.nnpc.position;
@@ -324,59 +225,11 @@ export default {
     animation: 'idle'
   },
 
-  nnpc_eyelids: {
-    masksrcfn: (options: LayerOptions) => {
-      return options.maplebirch.nnpc.close_up_mask;
-    },
-    srcfn: (options: LayerOptions) => {
-      const nnpc = options.maplebirch.nnpc;
-      return `img/face/${nnpc.facestyle}/${nnpc.facevariant}/eyelids.png`;
-    },
-    showfn: (options: LayerOptions) => {
-      const nnpc = options.maplebirch.nnpc;
-      return nnpc.show && nnpc.model;
-    },
-    zfn: (options: LayerOptions) => {
-      return maplebirch.char.ZIndices.eyelids + options.maplebirch.nnpc.position;
-    },
-    dxfn: (options: LayerOptions) => {
-      return options.maplebirch.nnpc.dxfn;
-    },
-    dyfn: (options: LayerOptions) => {
-      return options.maplebirch.nnpc.dyfn;
-    },
-    filters: ['nnpc_tan'],
-    animationfn: (options: LayerOptions) => {
-      return options.blink ? 'blink' : '';
-    }
-  },
-
-  nnpc_lashes: {
-    masksrcfn: (options: LayerOptions) => {
-      return options.maplebirch.nnpc.close_up_mask;
-    },
-    srcfn: (options: LayerOptions) => {
-      const nnpc = options.maplebirch.nnpc;
-      return `img/face/${nnpc.facestyle}/${nnpc.facevariant}/lashes.png`;
-    },
-    showfn: (options: LayerOptions) => {
-      const nnpc = options.maplebirch.nnpc;
-      return nnpc.show && nnpc.model;
-    },
-    zfn: (options: LayerOptions) => {
-      return maplebirch.char.ZIndices.lashes + options.maplebirch.nnpc.position;
-    },
-    dxfn: (options: LayerOptions) => {
-      return options.maplebirch.nnpc.dxfn;
-    },
-    dyfn: (options: LayerOptions) => {
-      return options.maplebirch.nnpc.dyfn;
-    },
-    filters: ['nnpc_tan'],
-    animationfn: (options: LayerOptions) => {
-      return options.blink ? 'blink' : '';
-    }
-  },
+  nnpc_eyelids: Layer.native('eyelids', 'tan', true),
+  nnpc_lashes: Layer.native('lashes', 'tan', true),
+  nnpc_makeup_eyeshadow: Layer.native('makeup_eyeshadow', 'eyeshadow', true),
+  nnpc_makeup_mascara: Layer.native('makeup_mascara', 'mascara', true),
+  nnpc_makeup_blusher: Layer.native('makeup_blusher'),
 
   nnpc_brows: {
     masksrcfn: (options: LayerOptions) => {
@@ -384,11 +237,7 @@ export default {
     },
     srcfn: (options: LayerOptions) => {
       const nnpc = options.maplebirch.nnpc;
-      return `img/face/${nnpc.facestyle}/${nnpc.facevariant}/brow-top.png`;
-    },
-    showfn: (options: LayerOptions) => {
-      const nnpc = options.maplebirch.nnpc;
-      return nnpc.show && nnpc.model;
+      return nnpc.brow;
     },
     zfn: (options: LayerOptions) => {
       return maplebirch.char.ZIndices.brow + options.maplebirch.nnpc.position;
@@ -408,11 +257,7 @@ export default {
     },
     srcfn: (options: LayerOptions) => {
       const nnpc = options.maplebirch.nnpc;
-      return `img/face/${nnpc.facestyle}/mouth-smile.png`;
-    },
-    showfn: (options: LayerOptions) => {
-      const nnpc = options.maplebirch.nnpc;
-      return nnpc.show && nnpc.model;
+      return nnpc.mouthImage;
     },
     zfn: (options: LayerOptions) => {
       return maplebirch.char.ZIndices.mouth + options.maplebirch.nnpc.position;
@@ -426,6 +271,10 @@ export default {
     filters: ['nnpc_tan']
   },
 
+  nnpc_makeup_lipstick: Layer.native('makeup_lipstick', 'lipstick'),
+  nnpc_blush: Layer.native('blush'),
+  nnpc_tears: Layer.native('tears', ''),
+
   nnpc_hair_sides: {
     masksrcfn: (options: LayerOptions) => {
       const nnpc = options.maplebirch.nnpc;
@@ -437,7 +286,7 @@ export default {
     },
     showfn: (options: LayerOptions) => {
       const nnpc = options.maplebirch.nnpc;
-      return !!nnpc.show_hair && !!nnpc.hair_sides_type && nnpc.show && nnpc.model;
+      return !!nnpc.show_hair && !!nnpc.hair_sides_type;
     },
     zfn: (options: LayerOptions) => {
       const nnpc = options.maplebirch.nnpc;
@@ -465,7 +314,7 @@ export default {
     },
     showfn: (options: LayerOptions) => {
       const nnpc = options.maplebirch.nnpc;
-      return !!nnpc.show_hair && !!nnpc.hair_fringe_type && nnpc.show && nnpc.model;
+      return !!nnpc.show_hair && !!nnpc.hair_fringe_type;
     },
     zfn: (options: LayerOptions) => {
       return maplebirch.char.ZIndices.front_hair + options.maplebirch.nnpc.position;
@@ -520,7 +369,7 @@ export default {
     },
     showfn: (options: LayerOptions) => {
       const nnpc = options.maplebirch.nnpc;
-      return !!nnpc.show_hair && !!nnpc.hair_sides_type && nnpc.show && nnpc.model;
+      return !!nnpc.show_hair && !!nnpc.hair_sides_type;
     },
     zfn: (options: LayerOptions) => {
       return maplebirch.char.ZIndices.backhair + options.maplebirch.nnpc.position;

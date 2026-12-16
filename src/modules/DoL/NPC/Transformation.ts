@@ -154,31 +154,11 @@ class NPCTransformation {
     return this.active(npcName)?.config.type ?? '';
   }
 
-  public applyBody(nnpc: Partial<NPCSidebarState>): void {
-    if (!nnpc.name) return;
-    const npc = dol.characters.npc[nnpc.name];
-    nnpc.bodydata = {
-      penis: npc.penis,
-      vagina: npc.vagina,
-      virginity: { ...npc.virginity },
-      hair_side_type: npc.hair_side_type ?? 'default',
-      hair_fringe_type: npc.hair_fringe_type ?? 'default',
-      hair_position: npc.hair_position ?? 'back',
-      hair_sides_length: Number.isFinite(npc.hair_sides_length) ? npc.hair_sides_length : 200,
-      hair_fringe_length: Number.isFinite(npc.hair_fringe_length) ? npc.hair_fringe_length : 200,
-      eyeColour: npc.eyeColour,
-      hairColour: npc.hairColour,
-      penissize: npc.penissize,
-      breastsize: npc.breastsize,
-      ballssize: npc.ballssize
-    };
-    for (const { config, state } of this.entries(nnpc.name)) config.body?.(nnpc.bodydata, state, nnpc.name);
-  }
-
   public applySidebar(nnpc: Partial<NPCSidebarState>): void {
     nnpc.tf_filters = {};
     if (!nnpc.name) return;
     for (const { config, state } of this.entries(nnpc.name)) {
+      config.body?.(nnpc.bodydata!, state, nnpc.name);
       nnpc.show_tf = true;
       for (const [part, options] of Object.entries(config.parts)) {
         if (state.level < options.level) continue;

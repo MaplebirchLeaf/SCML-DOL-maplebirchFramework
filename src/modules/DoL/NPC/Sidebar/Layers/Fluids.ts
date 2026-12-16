@@ -27,7 +27,7 @@ class Fluid {
       },
       showfn: (options: LayerOptions) => {
         const nnpc = options.maplebirch.nnpc;
-        return nnpc.show && nnpc.model && !!nnpc[prop] && (show ? show(nnpc) : true);
+        return !!nnpc[prop] && (show ? show(nnpc) : true);
       },
       zfn: (options: LayerOptions) => {
         return z(options.maplebirch.nnpc);
@@ -61,7 +61,7 @@ export default {
     ...Fluid.drip('mouth', 'drip_mouth', 'MouthCumDrip', nnpc => maplebirch.char.ZIndices.semen_cough + nnpc.position),
     showfn: (options: LayerOptions) => {
       const nnpc = options.maplebirch.nnpc;
-      return nnpc.show && nnpc.model && !!nnpc.drip_mouth && Fluid.faceVisible(nnpc);
+      return !!nnpc.drip_mouth && Fluid.faceVisible(nnpc);
     }
   },
 

@@ -108,11 +108,10 @@ export default class NPCPet {
       return;
     }
     const source = ((dol.renderer.CanvasModelCaches?.main?.sidebar as CanvasModel | undefined)?.options ?? dol.renderer.CanvasModels.main.defaultOptions()) as CanvasModelOptionsData;
-    const pet_source = { ...source, filters: { ...source.filters }, maplebirch: { ...source.maplebirch, nnpc: {} } };
-    Model.preprocess(pet_source);
+    if (!source.maplebirch?.actors) Model.preprocess(source);
     const options: PetOptions = { ...settings, locked: !!stored?.maplebirch?.petLocked, animated: !!stored?.sidebarAnimations, floating: true };
-    this.pets[0].render(pet_source, options);
-    if (sidebar.second_model) this.pets[1].render(pet_source, options);
+    this.pets[0].render(source, options);
+    if (sidebar.second_model) this.pets[1].render(source, options);
     else this.pets[1].unmount();
   }
 

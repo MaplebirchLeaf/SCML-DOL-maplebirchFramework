@@ -167,7 +167,7 @@ const outfit = maplebirch.npc.Clothes.wardrobe.worn('LibraryClerk');
 console.log(outfit.upper?.name);
 ```
 
-无任何规则命中时，沿用本次运行中上一次选中的套装；从未选中过才使用 `naked`。`worn()` 返回本次组合的副本，不要通过修改它来保存换装。规则与当前选择保存在运行时，重新加载会重新登记；需要持久化的剧情服装状态由模组自己的存档变量管理。
+没有规则命中时，沿用本次运行上一次选中的套装。直接调用 `worn(name)` 且从未选过套装时，衣柜以 `naked` 作为占位。侧栏绘制时若没有指定套装或基础穿搭，还会按原版衣名和基础款补齐。`worn()` 返回本次组合的副本，不要通过修改它来保存换装。规则与当前选择保存在运行时，重新加载会重新登记；需要持久化的剧情服装状态由模组自己的存档变量管理。
 
 ## 条件使用的是谁的位置
 
@@ -181,6 +181,15 @@ console.log(outfit.upper?.name);
 | `when()` 分组中的 `location`     | 玩家的 `V.location`                           |
 | `when()` 分组中的 `passage`      | 当前 passage 标题                             |
 | `when()` 分组中的 `hours`        | 当前 `V.time.hour`，两端包含，可跨午夜        |
+
+普通 NPC 用 `type:种族键` 共用穿搭规则，地点取当前的 `V.location`。这里按实际槽位判断职业，后续模组还可以用 `wardrobe.put` 替换为自己的制服模板。不会修改原版互动用的衣物。
+
+```javascript
+const { wardrobe } = maplebirch.npc.Clothes;
+wardrobe.modify('type:human', (clothes, { slot }) => {
+  if (V.NPCList[slot].role === 'guard' && clothes.upper) clothes.upper.colour = 'blue';
+});
+```
 
 ### 写一个可复用的雨夜条件
 
