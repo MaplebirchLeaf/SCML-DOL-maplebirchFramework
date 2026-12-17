@@ -2,46 +2,11 @@
 
 [Guide index](../README.md) · [中文](../../CN/npc/memory.md)
 
-Ask Sydney for a book recommendation in `School Library`. On the next shift Sydney remembers the conversation. Check [the schedule](schedule.md) for the location `library` first. This example can share the [bedroom mod](../bedroom.md).
+`maplebirch.npc.memory(id)` reads and writes memories for one character. Use existing keys for game flags and `modName:eventName` for mod records. Records can include data and an ID to prevent duplicates.
 
-## Add a choice that Sydney remembers
+[Game flags and mod records](#game-flags-and-mod-records) · [Queries and storage](#queries-and-storage) · [Saved ordinary NPCs](#saved-ordinary-npcs) · [Memory macros](#memory-macros) · [TypeScript declarations](#typescript-declarations)
 
-Suppose the player asks Sydney for a recommendation. Use a script to place the widget in the relevant passage.
-
-```javascript
-// The widget itself checks whether Sydney is on duty.
-maplebirch.tool.zone.addTo('Footer', {
-  passage: 'School Library',
-  widget: 'libraryReading'
-});
-```
-
-```twine
-:: Library Reading [widget]
-<<widget "libraryReading">>
-  <<if maplebirch.npc.Schedule.get("Sydney").location is "library" and !$combat>>
-    <<if !maplebirch.npc.memory("Sydney").has("library:asked")>>
-      <<linkreplace "Ask Sydney to recommend a book">>
-        <<npcRemember "Sydney" "library:asked">>
-        Sydney picks a book from the returns basket and hands it to you.
-      <</linkreplace>>
-    <</if>>
-    <<npcRecall "Sydney" "library:asked">>
-      Sydney glances at the basket. “Did you finish that book?”
-    <</npcRecall>>
-  <</if>>
-<</widget>>
-```
-
-> [!TIP]
-> Sydney is normally at the temple on the opening Sunday. Check `T.sydney_location` again at 3 pm on a Monday in term. Special events can change the schedule. The choice requires `library` and no active combat.
-
-The first click shows the reply. Visit again when Sydney is on duty to see the follow-up. The example leaves the game’s inventory and borrowing records unchanged.
-
-> [!IMPORTANT]
-> `<<npcRemember>>` writes once. `<<npcRecall>>` displays the body when any supplied key matches. SugarCube has a separate `<<remember>>` macro. A prefix such as `library:` lets your mod use its own keys.
-
-## Choose a native flag or a mod record
+## Game flags and mod records
 
 ```javascript
 // Use an existing key after the game initializes native memories.
@@ -57,7 +22,7 @@ if (added) console.log('Recorded the receipt once');
 
 For a [new named NPC](profile.md), declare `memories: ['onDuty']` to share `V.npcMemories.LibraryClerk` between `Memories.LibraryClerk` and `npc.memory('LibraryClerk')`. Skip this step for prefixed mod events.
 
-### Storage and queries
+## Queries and storage
 
 Use a stable `mod:event` key without prior registration. Pass a message ID separately. Each key keeps the last **8 entries per character**. Each entry stores the game timestamp `at`, the first occurrence `first`, the cumulative `count` at that point, and optional `data` and `id`. Keep payloads small and safe to serialize.
 
@@ -80,7 +45,38 @@ maplebirch.on(':npcMemory', (name, key, entry) => {
 });
 ```
 
-### Type a memory in TypeScript
+## Saved ordinary NPCs
+
+After [saving the clerk](profile.md), record the order when the player confirms it. Use `recall` before the next order to get their previous choice.
+
+```javascript
+const clerk = maplebirch.npc.memory('per:cafe:clerk');
+clerk.record('cafe:order', { drink: 'tea' });
+const last = clerk.recall('cafe:order')?.data;
+```
+
+Use `mod:event` keys for ordinary NPCs. Save the ID and query the character again after loading.
+
+## Memory macros
+
+Record an event when the player confirms a choice. At render time, `<<npcRecall>>` displays its contents if any listed key matches.
+
+```twee
+<<if !maplebirch.npc.memory("Sydney").has("library:asked")>>
+  <<linkreplace "Ask for a recommendation">>
+    <<npcRemember "Sydney" "library:asked">>
+    Conversation recorded.
+  <</linkreplace>>
+<</if>>
+<<npcRecall "Sydney" "library:asked">>
+  You have already asked for a recommendation.
+<</npcRecall>>
+```
+
+> [!NOTE]
+> SugarCube uses `<<remember>>` to persist variables. The [worked example](../library.md) includes the schedule check and one-time reminder.
+
+## TypeScript declarations
 
 In a TypeScript mod, describe your own payload in a declaration file. The editor can then flag a wrong `shelf` type at the `record` call.
 

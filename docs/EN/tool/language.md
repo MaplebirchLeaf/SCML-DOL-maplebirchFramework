@@ -1,19 +1,12 @@
-# Translation
+# Translations and language switching
 
 [Guide index](../README.md) · [中文](../../CN/tool/language.md)
 
-The passage identifier is `School Library` in every locale. Keep it in `passage` when translating the label on your button.
+Read a translation by key with `maplebirch.t(key)`. Use `maplebirch.auto(text)` to match existing text. Keep passage names, character IDs and asset paths unchanged.
 
-> [!TIP]
-> Compare `maplebirch.auto("Sydney")` with `C.npc.Sydney.nam`. Use the first for display and the second to look up the same person in a save or schedule.
+[Translation API](#translation-api) · [Importing through boot.json](#importing-through-bootjson) · [Translation files](#translation-files) · [Lookup by key with t](#lookup-by-key-with-t) · [Matching text with auto](#matching-text-with-auto) · [Language switching](#language-switching) · [Defining and checking keys in scripts](#defining-and-checking-keys-in-scripts) · [Translations in Twee](#translations-in-twee)
 
-[Purpose](#purpose) · [Entry Points](#entry-points) · [Import Through boot.json](#import-through-bootjson) · [Translation File](#translation-file) · [t()](#t) · [auto()](#auto) · [Switch Language](#switch-language) · [Setting Text in Scripts](#setting-text-in-scripts) · [SugarCube Content](#sugarcube-content)
-
-## Purpose
-
-`Translator` imports mod translation files and reads current-language text from scripts or SugarCube content. It supports `CN` and `EN`. File paths are relative to the mod ZIP root.
-
-## Entry Points
+## Translation API
 
 ```javascript
 maplebirch.t(key);
@@ -31,7 +24,7 @@ flowchart LR
   T -->|missing| F["Return '[key]' fallback"]
 ```
 
-## Import Through boot.json
+## Importing through boot.json
 
 For the default layout, the framework looks for `translations/CN.json`, `.yml`, and `.yaml`, plus the corresponding `EN` files. When more than one format exists, files merge in **JSON → YML → YAML** order:
 
@@ -79,7 +72,9 @@ On the next import:
 > [!TIP]
 > Keep one language's files together in a single ordered array (shared text first, UI text later) rather than splitting them across separate `language` entries.
 
-## Translation File
+## Translation files
+
+The supported languages are `CN` and `EN`. Paths are relative to the ZIP root. Use keys such as `modName:category.name`.
 
 ```json
 {
@@ -105,7 +100,7 @@ Read the complete key, such as `maplebirch.t('myMod:ui.title')`. JSON, YML and Y
 
 Later files in the same language override duplicate keys. Between mods, later imports take priority, so a `myMod:` prefix helps prevent accidental collisions.
 
-## t()
+## Lookup by key with t
 
 ```javascript
 maplebirch.t('myMod:title');
@@ -119,7 +114,13 @@ The optional second argument appends a space after English text:
 maplebirch.t('myMod:prefix', true);
 ```
 
-## auto()
+A missing key appears in square brackets.
+
+```javascript
+maplebirch.t('missing.key'); // [missing.key]
+```
+
+## Matching text with auto
 
 ```javascript
 maplebirch.auto('Robin');
@@ -127,7 +128,10 @@ maplebirch.auto('Robin');
 
 `auto()` attempts to match already imported text and returns the current-language version. If no match exists, it returns the original text.
 
-## Switch Language
+> [!NOTE]
+> The same word can mean different things. In Chinese, **Golden** is 金色调 for a skin undertone and 金黄色 for a hair colour. `auto()` cannot infer the intended meaning from the word alone. Use `maplebirch.t('npc.tone.golden')` and `maplebirch.t('colour.golden')` for these labels.
+
+## Language switching
 
 ```javascript
 maplebirch.Language = 'EN';
@@ -144,7 +148,7 @@ maplebirch.on(':language', () => {
 > [!IMPORTANT]
 > Custom DOM nodes written by scripts do not update automatically when the language changes—refresh them in a `:language` listener, or use `lanLink` / `lanButton` macros in SugarCube.
 
-## Setting Text in Scripts
+## Defining and checking keys in scripts
 
 Use this for a few runtime-generated labels; file imports are preferable for larger sets:
 
@@ -158,11 +162,11 @@ if (maplebirch.services.translator.has('myMod:button.save')) {
 }
 ```
 
-## SugarCube Content
+## Translations in Twee
 
 Use `maplebirch.t()` directly for translation keys. No `language` wrapper is needed:
 
-```twine
+```twee
 <h3><<= maplebirch.t('myMod:title')>></h3>
 <<link `maplebirch.t('myMod:enable')`>>
   <<set $myMod.enabled to true>>
@@ -172,7 +176,3 @@ Use `maplebirch.t()` directly for translation keys. No `language` wrapper is nee
 The example assumes your mod has initialized `$myMod`. `<<= ...>>` and `<<link>>` are native SugarCube syntax: one outputs the translation, the other reads the label when creating the link.
 
 Use `lanLink`, `lanButton` or related macros when existing labels need to refresh after a language change. For short bilingual prose without translation keys, see the [language macro](macros.md#language). Write ordinary single-language prose directly.
-
----
-
-[Guide index](../README.md) · [中文](../../CN/tool/language.md)

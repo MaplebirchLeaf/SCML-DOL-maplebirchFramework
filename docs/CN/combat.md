@@ -1,19 +1,12 @@
-# 战斗
+# 战斗动作与同伴
 
 [指南目录](README.md) · [English](../EN/combat.md)
 
-在战斗设置中切换按钮和列表两种操作方式。两边都要保留原版动作的警告颜色。提交一个回合后，再检查同伴是否只行动了一次。
+`maplebirch.combat.actions` 扩展战斗按钮与列表。`maplebirch.combat.companions` 管理同伴的行动、受击和退场。
 
-> [!WARNING]
-> 展示按钮时只计算条件与文案。效果只在选定动作后结算，再测试一次回合中途读档。
+[战斗动作](#战斗动作) · [动作配置](#动作配置) · [完整动作示例](#完整动作示例) · [同伴行动](#同伴行动) · [同伴脚本接口](#同伴脚本接口)
 
-[让动作出现在列表里](#让动作出现在列表里) · [让同伴参与回合](#让同伴参与回合)
-
-## 让动作出现在列表里
-
-### 用途
-
-`maplebirch.combat.actions` 用于向原版战斗动作列表添加模组按钮，并为按钮补充对应的战斗反应文本。
+## 战斗动作
 
 按钮通过原版的 `generateCombatAction` 显示。普通人类遭遇的 `effect` 在 `effectsman` 的对应动作区域执行。设置 `combatType` 后，挣扎、虫群、吞食、机械和触手遭遇的 `effect` 会在各自的效果 widget 中执行。
 
@@ -27,7 +20,7 @@ flowchart LR
     D --> E["重置 $action 为 0，更新 $actiondefault，执行 effect"]
 ```
 
-### 入口
+### 注册接口
 
 ```javascript
 maplebirch.combat.actions.reg(config);
@@ -39,7 +32,7 @@ maplebirch.combat.actions.reg(config);
 maplebirch.combat.actions.reg(configA, configB, configC);
 ```
 
-### 最小示例
+### 动作示例
 
 ```javascript
 maplebirch.combat.actions.reg({
@@ -56,7 +49,7 @@ maplebirch.combat.actions.reg({
 
 再写一个普通 Twine widget 处理实际文本和效果：
 
-```twine
+```twee
 :: My Mod Combat Effects [widget]
 <<widget "myModQuickStrikeEffect">>
   你挥出左拳。
@@ -66,14 +59,14 @@ maplebirch.combat.actions.reg({
 
 当玩家选中这个按钮后，`$leftaction` 会变成 `myModQuickStrike`。进入 `effectsman` 时，框架会在手部动作区生成并执行类似这样的片段：
 
-```twine
+```twee
 <<if $leftaction is "myModQuickStrike">>
   <<set $leftaction to 0>><<set $leftactiondefault to "myModQuickStrike">>
   <<myModQuickStrikeEffect>>
 <</if>>
 ```
 
-### 配置字段
+## 动作配置
 
 | 字段           | 必填 | 说明                                                  |
 | :------------- | :--- | :---------------------------------------------------- |
@@ -94,13 +87,13 @@ maplebirch.combat.actions.reg({
 > [!TIP]
 > `order` 会把模组动作插入原版动作列表：非负数从列表开头按 `0` 计数，负数从列表末尾反向定位。默认 `-4` 会将动作放在原版倒数四项之前。可通过 `ctx.originalCount` 把动作放到原版动作之后。
 
-### 保留原版警告
+### 原版警告颜色
 
 使用原版动作值时，原版难度宏会照常判断。自定义动作值需要显式声明对应动作，例如口部动作使用 `base: 'kisslips'`。原版会检查初吻状态和盲目数值开关。不要在 `difficulty` 中再写同一条警告。
 
 `base` 只复用提示，按钮值和结算仍由模组控制。框架无法从按钮标题推断动作效果。原版对应动作本来没有的提示，也不会自动生成。
 
-### actionType
+### 动作类型 actionType
 
 | 值             | 说明     |
 | :------------- | :------- |
@@ -147,7 +140,7 @@ maplebirch.combat.actions.modify({
 
 `cond(ctx)` 返回 `false` 会隐藏该选项。`order` 是在原有选项中从 `0` 开始的目标位置。`ctx.label` 是原有显示文本。若要调整 `Ask` 下拉框中的某个请求，使用 `actionType: 'ask'` 和对应的 `$askAction` 值。这不会改写请求的结算逻辑。
 
-### effect
+### 动作效果 effect
 
 `effect` 用于填写动作被选中后要执行的 Twine 内容。推荐写成一个 widget：
 
@@ -164,14 +157,14 @@ effect: ctx =>
 
 框架会自动为 `effect` 外层包上动作判断，并把对应动作变量设回 `0`，同时更新默认动作：
 
-```twine
+```twee
 <<set $leftaction to 0>>
 <<set $leftactiondefault to "动作 value">>
 ```
 
 如果需要更复杂的默认动作、目标处理、技能消耗或文本分支，请放进你自己的 effect widget 中。
 
-### 注入位置
+### 效果执行位置
 
 普通人类遭遇的战斗反应集中写在 `effectsman` 中，但不同部位的动作大致分区。框架会把模组动作注入到对应大区：
 
@@ -189,7 +182,7 @@ effect: ctx =>
 > [!NOTE]
 > 非人类遭遇在对应效果 widget 开始时执行模组动作一次，随后继续原版结算。不会替换原版动作或额外推进回合。触手遭遇使用外层 `effectstentacles`，不会因单回合有多根触手而重复执行。
 
-### 完整示例
+## 完整动作示例
 
 ```javascript
 maplebirch.combat.actions.reg({
@@ -209,7 +202,7 @@ maplebirch.combat.actions.reg({
 });
 ```
 
-```twine
+```twee
 :: My Mod Combat Effects [widget]
 <<widget "myModMoonlightHealEffect">>
   <<if $myMod?.moonBlessing and (Time.hour gte 18 or Time.hour lte 6)>>
@@ -219,7 +212,7 @@ maplebirch.combat.actions.reg({
 <</widget>>
 ```
 
-### 具名 NPC 的战斗 widget
+### 已命名 NPC 的战斗 widget
 
 原版已有的分支会直接调用对应 widget。缺少角色或事件分支时，框架按 NPC 的注册名查找 widget。用小写拼写 NPC 名，名称中的空格用 `-` 连接，事件名保留原来的大小写。NPC 须已登记在 `setup.NPCNameList` 中。
 
@@ -231,7 +224,7 @@ maplebirch.combat.actions.reg({
 
 在 `[widget]` 段落中直接定义即可。
 
-```twine
+```twee
 <<widget "reaction-ellis-kissDeep">>
   Ellis 顿了一下。
 <</widget>>
@@ -239,7 +232,7 @@ maplebirch.combat.actions.reg({
 
 缺少对应 widget 时走原版回退。对白遵守 `_silent`，widget 可以设置 `_noNameComment` 继续走通用对白。象牙怨灵使用 `speechWraith`，罗宾的原版 `expose` 反应接收战斗槽位。
 
-### 注意事项
+### 动作检查
 
 > [!IMPORTANT]
 > `cond` 仅用于显示判断，不要在里面修改游戏状态；效果 widget 中须重新核对执行条件（例如体力和剧情标记在结算前可能已变化）。
@@ -248,23 +241,23 @@ maplebirch.combat.actions.reg({
 - `effect` 中可以写文本，也可以调用宏、修改变量、消耗体力、改变 NPC 状态。
 - 如果动作只适用于特殊战斗，请设置 `combatType`。
 
-## 让同伴参与回合
+## 同伴行动
 
 为原版人类与野兽战斗加入自动掩护和牵制。同伴使用当前 `$NPCName` 或 `$per_npc` 中的人物，不加入敌人表。框架负责回合结算、生命、眩晕与结束清理；内容模组负责同行条件、援助效果和台词。
 
-场景里的普通人物从 [`V.NPCList`](npc/profile.md#查询人物资料与种族) 查询。场景槽位会复用，同伴队伍只存命名人物或常驻 NPC 的引用。每轮按当前存档取人，重绘不会多结算一轮。
+场景里的普通 NPC 从 [`V.NPCList`](npc/profile.md#人物查询) 查询。场景槽位会复用，同伴队伍只存已命名 NPC 或常驻 NPC 的引用。每轮按当前存档取人，重绘不会多结算一轮。
 
-### 基本用法
+### 同伴配置
 
 场景先确认人物已认识、状态合适且确实同行，在原版战斗初始化后调用一次：
 
-```twine
+```twee
 <<companions-add `C.npc.Robin` 'myMod-robin-support'>>
 ```
 
 把响应 widget 文件加入模组的 `tweeFileList`。下面的示例提供10%增伤和10%疼痛增长减免，并在实际协助时输出台词：
 
-```twine
+```twee
 :: My Mod Combat Support [widget]
 <<widget 'myMod-robin-support'>>
   <<switch _args[0].event>>
@@ -282,13 +275,13 @@ maplebirch.combat.actions.reg({
 <</widget>>
 ```
 
-自动协助随原版动作结算，内容无需在每次段落运行时重新加入人物或调用内部回合方法。需要主动专属行动时，使用既有的[战斗动作](#让动作出现在列表里)接口。
+自动协助随原版动作结算，内容无需在每次段落运行时重新加入人物或调用内部回合方法。需要主动专属行动时，使用既有的[战斗动作](#战斗动作)接口。
 
 ### 人物与响应
 
-命名 NPC 须已认识 (`init === 1`)。只接收当前容器中的实际人物对象；姓名字符串、复制对象与读档前保留的旧引用均不接受。`C.npc.Robin` 作为 Twee 宏参数时须用反引号包裹。也可直接使用原版容器：
+已命名 NPC 须已认识 (`init === 1`)。只接收当前容器中的实际人物对象；姓名字符串、复制对象与读档前保留的旧引用均不接受。`C.npc.Robin` 作为 Twee 宏参数时须用反引号包裹。也可直接使用原版容器：
 
-```twine
+```twee
 <<companions-add $NPCName[setup.NPCNameList.indexOf('Robin')] 'myMod-robin-support'>>
 <<companions-add $per_npc.hacker 'myMod-mickey-support'>>
 ```
@@ -328,7 +321,7 @@ NPC 属性按原版含义使用：`Robin.dom` 是自信，`Kylar.rage` 是嫉妒
 
 示例中的 `_myModRobinHit` 是内容自己的临时变量。只有场景确认罗宾实际受击后，才在本次 `stateman` 之前记录：
 
-```twine
+```twee
 <<set _myModRobinHit to [8, 1]>>
 ```
 
@@ -339,13 +332,13 @@ NPC 属性按原版含义使用：`Robin.dom` 是自信，`Kylar.rage` 是嫉妒
 
 提前离队可指定一人或多人：
 
-```twine
+```twee
 <<companions-leave `C.npc.Robin` $per_npc.hacker>>
 ```
 
 无参数或无有效人物时不做任何事。同一人物重复加入不会叠加；退场后重新加入保留本场生命、眩晕、宏名和结算记录，生命归零后本场不能重新加入。每位人物的 `leave` 响应同次提交只执行一次。生命归零仅停止协助，后续剧情由内容处理。
 
-### 回合与存读档
+### 回合与存档
 
 ```mermaid
 flowchart TD
@@ -372,7 +365,7 @@ flowchart TD
 
 - 每位同伴行动前复查人物与战斗条件。附身、待转场和眩晕时不新增协助。此入口覆盖普通人类／野兽战斗，复杂混合遭遇仍由内容判断加入条件。
 
-### 脚本接口
+## 同伴脚本接口
 
 位于 `maplebirch.combat.companions`。Twee 接入优先使用前述两个宏。
 
@@ -384,7 +377,3 @@ flowchart TD
 | `members`                           | 当前有效且仍在场的同伴快照数组                       |
 | `damage(amount)`                    | 返回计入同伴增幅的伤害，不直接扣除敌方生命           |
 | `pain(amount, modifier = 4)`        | 返回计入同伴减免的疼痛增量，不直接修改疼痛           |
-
----
-
-[指南目录](README.md) · [English](../EN/combat.md)

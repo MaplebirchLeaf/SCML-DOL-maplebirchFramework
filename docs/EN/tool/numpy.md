@@ -1,8 +1,14 @@
 # Numerical tools
 
-[Guide index](../README.md) · [中文](../../CN/tool/numpy.md) · [Reproducible draws](random.md)
+[Guide index](../README.md) · [中文](../../CN/tool/numpy.md)
 
-A tea shop tracks the morning and evening shifts for three days. Which day was busiest? What happens if each evening customer takes 50% more staff time?
+`maplebirch.numpy` provides array, matrix, statistics and probability functions. Inputs and outputs use numbers and ordinary arrays. The examples use `np` as a local variable.
+
+[Row-wise totals](#row-wise-totals) · [Arrays and axes](#arrays-and-axes) · [Statistics and curves](#statistics-and-curves) · [Matrices](#matrices) · [Random distributions and saves](#random-distributions-and-saves)
+
+## Row-wise totals
+
+Each row represents a day. The columns contain morning and evening visits. With `axis = 1`, the sum is calculated separately for each row.
 
 ```javascript
 const np = maplebirch.numpy;
@@ -17,7 +23,7 @@ const workload = np.matmul(visits, [1, 1.5]); // [24, 30, 26]
 ```
 
 > [!NOTE]
-> `maplebirch.numpy` provides a subset of NumPy-style operations in TypeScript. `np` is a local name in these examples. Results are numbers or plain arrays suitable for story variables. The implementation works offline without Python or WebAssembly.
+> This built-in TypeScript utility implements a subset of NumPy operations. It runs without Python.
 
 ## Arrays and axes
 

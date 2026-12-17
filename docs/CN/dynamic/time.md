@@ -2,22 +2,15 @@
 
 [指南目录](../README.md) · [English](../../EN/dynamic/time.md)
 
-从周日早上七点睡到周一早上七点，日期只变了一次，经过的时间却有 24 小时。要更新今天的课表，用 `onDay`。要算经过几个小时，比较 `prevDate` 和 `currentDate`，别数回调次数。
+`dynamic.Time` 按游戏时间和日期条件触发事件，`dynamic.Weather` 处理天气变化和绘制。一次行动可以跨过多个周期，累计结算请比较 `prevDate` 与 `currentDate`。
 
-> [!IMPORTANT]
-> 一次行动可能跨过几小时。累计进度用起止时间计算，并单独验证跨午夜和时间回退，不能把回调次数当作小时数。
+[时间事件](#时间事件) · [日期与周期条件](#日期与周期条件) · [时间回退](#时间回退) · [时间事件参数](#时间事件参数) · [天气事件](#天气事件) · [天气渲染](#天气渲染) · [自定义天气与日期例外](#自定义天气与日期例外)
 
-[一次行动跨过多少时间](#一次行动跨过多少时间) · [雨开始和停止时分别处理](#雨开始和停止时分别处理)
+## 时间事件
 
-## 一次行动跨过多少时间
+时间事件只计算游戏内经过的时间。以下示例将累计进度保存在 `V.myMod.time`，初始化方法见[事件与存档](../core/events.md)。
 
-每天刷新一次帮助机会，或每累计十小时记下一次进度，都可以从时间事件开始。脚本加载时登记好规则，游戏推进时间时，框架就会检查该执行哪些事件。
-
-这里的“小时”是**游戏内的时间**。玩家把页面开着一小时，并不会因此触发一次 `onHour`。
-
-下面先做跨日刷新，再看看累积时间和时间旅行。示例的进度都放在 `V.myMod.time` 中；存档初始化还不熟悉时，可以先对照[开发流程](../bedroom.md)。
-
-### 1. 登记与执行顺序
+### 注册与执行顺序
 
 ```javascript
 maplebirch.dynamic.Time.add('onDay', 'myMod:newDay', {
@@ -59,7 +52,7 @@ flowchart LR
 | `onAfter`                              | 所有单位事件之后处理                 |
 | `onTimeTravel`                         | 时间旅行后处理，不代替正常时间事件   |
 
-### 2. 经过时间与跨越边界
+### 经过时间与跨越边界
 
 默认单位事件会在经过至少一个完整单位，或跨过该单位边界时检查。`exact: true` 只保留跨界情况，不保证最后停在整点。
 
@@ -74,7 +67,7 @@ flowchart LR
 >
 > 回调中的 `currentDate` 是最终日期。需要对一次跨过三天的生产逐天结算时，必须由模组设计补算过程，不能把一次回调当作三个历史日期的独立回调。
 
-### 3. 完整示例：跨日刷新一个使用标记
+### 跨日重置
 
 先在 `framework.js` 里准备好存档字段。后面的几个例子会沿用这些字段：
 
@@ -84,7 +77,6 @@ maplebirch.on(':variable', () => {
   V.myMod ??= {};
   V.myMod.time ??= {};
   V.myMod.time.helpUsed ??= false;
-  V.myMod.time.elapsedSeconds ??= 0;
   V.myMod.time.rewardCount ??= 0;
   V.myMod.time.halfDuration ??= false;
 });
@@ -105,7 +97,7 @@ maplebirch.dynamic.Time.add('onDay', 'myMod:resetHelp', {
 
 `helpUsed` 随存档保存，事件注册在每次启动时重建。时间旅行只触发 `onTimeTravel`，不会执行这个跨日刷新。如果玩法允许通过时间旅行刷新，需要在时间旅行事件中明确实现该策略。
 
-### 4. 每累计十小时处理多少次
+### 累计时间与余量
 
 以下使用框架自带的累积器，接在初始化后运行：
 
@@ -124,32 +116,46 @@ maplebirch.dynamic.Time.add('onHour', 'myMod:elapsedReward', {
 
 一次推进 `25` 小时，`count` 为 `2`，剩下 `5` 小时留在累积器。这里仅记录应结算次数；接入钱或物品前，应在本分支实现自己的实际结算。
 
-> [!WARNING]
-> 选择这版之前，先了解余数会在哪里保留：
->
-> - 余数保存在事件对象中，不随存档保存。重启会丢失余数，切换存档也不会自动换成该存档自己的余数。
-> - `cond` 为假时也会累加；达到门槛后会先消耗计数，再判断条件。它不表示“只有条件成立的时间才计入”。
-> - 秒至周使用经过的秒数累积，月与年使用日历变化数量。时间旅行不进入这些普通单位事件的累积器。
+> [!NOTE]
+> 剩余的 5 小时随存档保存。达到门槛时先扣除完整周期，再检查日期、条件和冷却。错过的次数不会补发。秒到周按经过的秒数累计，月和年按日历变化累计。
 
-**如果十小时进度属于该存档，使用下面这一版替换上一版，二者不要同时登记。**它把余数和结算次数都保存在模组变量中：
+## 日期与周期条件
+
+用 `date` 判断行动结束时的日期。例如，店铺周末营业，每小时最多提示一次。
 
 ```javascript
-maplebirch.dynamic.Time.add('onAfter', 'myMod:elapsedReward', {
-  action: data => {
-    const state = V.myMod.time;
-    const period = 10 * maplebirch.dynamic.Time.TimeConstants.secondsPerHour;
-    state.elapsedSeconds += Math.max(0, data.diffSeconds ?? 0);
-    const count = Math.floor(state.elapsedSeconds / period);
-    // 把不够下一轮的秒数留在存档里，读档后继续累计。
-    state.elapsedSeconds %= period;
-    state.rewardCount += count;
+const clock = maplebirch.dynamic.Time;
+const weekend = { weekDay: [1, 7] };
+clock.add('onAfter', 'cafe:open', {
+  date: weekend,
+  cooldown: 3600,
+  action: () => {
+    V.myMod.time.notice = true;
   }
 });
 ```
 
-这版按正常推进的游戏时间计算，不计现实离线时间。每次正常推进都会处理余数，读档恢复保存时的进度；`25` 小时一次推进与分成 `5` 次 `5` 小时的结果相同。需要限定为训练、工作等特定行为时，先明确哪些实际行动耗时可以计入，不要仅根据推进后的页面位置推断整段时间都在工作。
+`weekDay` 从周日的 1 排到周六的 7。可以同时指定 `year`、`month`、`day`，所有条件都要满足。用 `clock.matches(weekend)` 查询今天，也能把同一条规则交给[人物日程](../npc/schedule.md)。
 
-### 5. 调整本次正常行动耗时
+一次睡过多个进货日，改用 `dates` 逐日结算。下面从指定日期起，每 14 天进一次货。
+
+```javascript
+maplebirch.once(':storyinit', () => {
+  const delivery = { from: new DateTime(2022, 9, 4).timeStamp, every: 14 };
+  clock.add('onAfter', 'cafe:delivery', {
+    action(data) {
+      for (const date of clock.dates(data, delivery)) {
+        V.myMod.time.lastDelivery = date.timeStamp;
+        V.myMod.time.stock = (V.myMod.time.stock ?? 0) + 12;
+      }
+    }
+  });
+});
+```
+
+`from` 按所在日的零点对齐，省略时从时间戳 0 算起。`every` 为正整数天数。`dates` 只枚举向前跨过的零点，包含终点。只需要次数时，`clock.periods(data, 3600)` 直接计算跨过几个整点，倒退时返回负数。第三个参数可传对齐用的时间戳。
+
+## 调整行动耗时
 
 沿用初始化中的 `halfDuration` 选项，以下代码演示如何把正常推进耗时减半：
 
@@ -167,7 +173,7 @@ maplebirch.dynamic.Time.add('onBefore', 'myMod:halfDuration', {
 
 多个 `onBefore` 回调共享同一份数据，按优先级依次修改，最终有效的 `passed` 才交给原版。`0` 有效；最终为负数、非数值或非有限值时采用原始耗时。这个示例会影响全部正常推进，实际玩法若只针对某一行动，应在 `cond` 中检查该行动明确设置的上下文。它不改变时间旅行的目标。
 
-### 6. 时间旅行
+## 时间回退
 
 时间跳转成功后，框架先触发 `:timeChange`，再派发 `onTimeTravel`。天气模块在 `onTimeTravel` 中重新检查天气事件。跳转失败会恢复日期和天气关键点，并跳过成功通知。旧代码使用的 `dynamic.Time.onTravel` 已移除，请用 `dynamic.Time.add()` 添加跳转回调。
 
@@ -208,7 +214,7 @@ maplebirch.dynamic.Time.add('onTimeTravel', 'myMod:recordTravel', {
 
 不要混写绝对与相对字段并期待两者叠加。目标必须处于原版允许的日期范围内。
 
-### 配置与数据速查
+## 时间事件参数
 
 | 配置           | 含义                                                                                    |
 | :------------- | :-------------------------------------------------------------------------------------- |
@@ -217,6 +223,8 @@ maplebirch.dynamic.Time.add('onTimeTravel', 'myMod:recordTravel', {
 | `priority`     | 同类型内从大到小排序，默认 `0`                                                          |
 | `once`         | 触发后移除本次运行中的登记，不是存档标记                                                |
 | `exact`        | 要求跨过对应单位边界                                                                    |
+| `date`         | 所有日期条件都满足时才执行。推进前检查起点，推进后检查终点。                            |
+| `cooldown`     | 距上次成功触发至少经过多少游戏秒，默认 `0`。                                            |
 | `accumulate`   | `{ unit, target }`；单位为 `sec/min/hour/day/week/month/year`，目标向下取整且至少为 `1` |
 
 正常推进完成后的回调可读取以下字段。部分字段在类型上可选，`onBefore` 不提供完整结果：
@@ -234,12 +242,12 @@ maplebirch.dynamic.Time.add('onTimeTravel', 'myMod:recordTravel', {
 | `direction`                    | `forward` 或 `backward`                          |
 | `triggeredByAccumulator`       | 累积触发时的 `unit`、`target`、`count`           |
 
-### 验证边界
+### 时间边界检查
 
 用独立存档分别检查：同小时内推进、跨整点但不足一小时、一次跨多小时、跨午夜、保存／重启／读档、向前与向后时间旅行。尤其确认长时间推进的结算次数，以及切换存档是否保留各自余数。避免在真实存档中用跳转反复试验奖励。
-[状态事件](state.md)负责把这些状态变成页面提示或场景；奖励仍在实际结算中发放。
+[剧情事件](state.md)负责把这些状态变成页面提示或场景；奖励仍在实际结算中发放。
 
-## 雨开始和停止时分别处理
+## 天气事件
 
 开始下雨时记一条提示，雨停时收尾，可以分别放在天气事件的 `onEnter` 和 `onExit` 中。它们关注的是条件进入和退出的那一刻，适合处理随天气变化开始、结束的事情。
 
@@ -247,7 +255,7 @@ maplebirch.dynamic.Time.add('onTimeTravel', 'myMod:recordTravel', {
 
 `maplebirch.dynamic.Weather` 还提供天气数据和渲染层的接入。它们和事件回调各有用途，后面会分别说明。
 
-### 完整示例：雨天与雨停提示
+### 降雨与停雨
 
 **framework.js**
 
@@ -290,7 +298,7 @@ for (const [state, widget] of [
 
 **widgets.twee** — 加入 boot.json 的 `tweeFileList`。
 
-```twine
+```twee
 :: My Mod Weather Notices [widget]
 <<widget "myModRainBegins">>
   <span class="blue">雨点落了下来。</span><br><br>
@@ -303,7 +311,7 @@ for (const [state, widget] of [
 
 结果：天气通知进入下雨状态后，下一个合适页面显示一次提示；持续下雨时不重复进入。重新启动或切换存档不恢复天气事件的运行时激活集合，因此不要把 onEnter 当成一次性奖励的凭证。下面保留单独测试、条件匹配及渲染扩展的示例。
 
-### 1. 可直接登记的最小事件
+### 注册天气事件
 
 把下面代码放在 `params.script` 加载的脚本中：
 
@@ -349,9 +357,9 @@ maplebirch.dynamic.Weather.remove('myMod:rainyDay');
 > [!WARNING]
 > 注销只移除事件及其运行时激活记录，**不会调用 `onExit`**。若进入时施加了效果，需要在主动注销前处理对应清理。
 
-### 2. 冷夜条件：跨午夜要显式写出
+### 跨午夜的条件
 
-再把条件写细一点：我们希望在秋冬的寒冷夜晚做些事情，只考虑晴天或多云、温度不高于 `5`，时间从晚上八点到次日六点之前。内置字段和 `condition` 可以一起把这个范围描述出来：
+示例将天气和温度字段与 `condition` 组合，限定为秋冬季晴天或多云、温度不高于 `5`，时间为 20:00 至次日 06:00 前。
 
 ```javascript
 maplebirch.dynamic.Weather.add('myMod:coldNight', {
@@ -373,12 +381,13 @@ maplebirch.dynamic.Weather.add('myMod:coldNight', {
 > [!TIP]
 > `{ min: 20, max: 6 }` 是普通闭区间，不能表示跨午夜。它要求同时不小于 `20` 且不大于 `6`，永远无法匹配正常小时。上例用 `||` 拆成两段，并明确排除 `06:00`。
 
-检查由天气通知驱动。如果条件只依赖小时、任务或地点，需要确保该状态变化时有合适的检查机制；仅依赖天气事件不能保证恰在 `20:00` 执行。纯时间条件优先使用[时间事件](#一次行动跨过多少时间)，页面条件优先使用[状态事件](state.md)。
+检查由天气通知驱动。如果条件只依赖小时、任务或地点，需要确保该状态变化时有合适的检查机制；仅依赖天气事件不能保证恰在 `20:00` 执行。纯时间条件优先使用[时间事件](#时间事件)，页面条件优先使用[剧情事件](state.md)。
 
-### 3. 匹配字段与配置
+### 天气匹配字段
 
 | 配置          | 含义                                       |
 | :------------ | :----------------------------------------- |
+| `cooldown`    | 两次进入至少间隔的游戏秒数。退出照常执行。 |
 | `condition()` | 无副作用的判断，省略时默认成立             |
 | `onEnter()`   | 条件进入时同步执行                         |
 | `onExit()`    | 条件退出时同步执行                         |
@@ -403,16 +412,16 @@ maplebirch.dynamic.Weather.add('myMod:coldNight', {
 
 所有字段与 `condition` 都要成立。模组自己的嵌套状态建议直接写在 `condition` 中，例如 `V.myMod?.weatherQuest === 'active'`，不要为了匹配而把任务标记移到原版变量根级。
 
-### 4. 激活状态与存档
+### 激活状态与存档
 
 > [!IMPORTANT]
-> 事件的“上次是否成立”保存在运行时集合中，不随存档保存。重启后的第一次匹配可能再次进入；同一次运行切换存档时，该集合也不会自动恢复为目标存档的状态。
+> 读档会清空天气事件的激活状态。第一次检查时若条件满足且冷却已过，会再次进入。冷却起点随存档恢复。
 
 因此，需要当前是否下雨时直接查询 `Weather`。不要仅靠 `onEnter`／`onExit` 维护一个存档布尔值作为天气真值；它可能在读档后与运行时激活记录不一致。
 
 如果天气会推进一次性任务，在模组自己的存档对象中保存任务完成标记，进入回调先检查该标记。`once: true` 只管本次运行，不能替代该存档标记，也不适合需要依靠 `onExit` 撤销的持续效果。
 
-### 5. 修改渲染层与效果
+## 天气渲染
 
 接口如下，参数是当前底版实际使用的渲染层名、效果名及其字段：
 
@@ -428,7 +437,7 @@ maplebirch.dynamic.Weather.addEffect(effectName, patch, 'merge');
 
 通过推荐的 `script` 提前登记。框架在渲染层创建时应用并消费匹配的层修改；效果修改在原版效果表中查找对应对象，处理后清空队列。缺失的效果不会因为这段配置自动创建；渲染层已创建后再登记，也不保证立刻回改已有层。
 
-### 6. 自定义天气与特定日期例外
+## 自定义天气与日期例外
 
 两种数据都用 `maplebirch.dynamic.Weather.addWeatherData(data)`，但结构不同：
 
@@ -441,12 +450,6 @@ maplebirch.dynamic.Weather.addEffect(effectName, patch, 'merge');
 
 数据应在脚本加载时登记，初始化阶段才写入原版配置。同名天气类型不会重复加入；日期例外追加到列表。返回的 `true` 或 `undefined` 反映登记类型，不表示天气已发生。当前运行中初始化完成后再登记，不会自动重新初始化。
 
-### 验证流程
+### 天气事件检查
 
-先用日志事件检查“不成立 → 成立 → 继续成立 → 退出”，确认各只执行一次。再检查首次加载时已成立、读档、重启、注销、`once`，以及跨午夜条件。涉及渲染时，另行核对目标层／效果确实存在且原版实际读取修改字段。
-
-[开发流程](../bedroom.md) · [时间事件](#一次行动跨过多少时间) · [状态事件](state.md)
-
----
-
-[指南目录](../README.md) · [English](../../EN/dynamic/time.md)
+检查条件从不成立到成立、持续成立、再到退出的过程。进入和退出回调应各执行一次。再检查首次加载时已成立、读档、重启、注销、`once`，以及跨午夜条件。涉及渲染时，另行核对目标层／效果确实存在且原版实际读取修改字段。

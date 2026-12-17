@@ -1,19 +1,16 @@
-# 扩展接口
+# 数据扩展与小贴士
 
 [指南目录](../README.md) · [English](../../EN/patch/catalog.md)
 
-侧栏的 Tip 来自 `setup.tips`。想加一句提示，先试 `maplebirch.tool.patch.tips.add`。后半页说明如何让其他模组也能向你维护的数据表添加条目。
+`maplebirch.tool.patch` 按数据类型提供扩展接口。向已有数据表添加条目时使用对应的 `add` 方法。需要向其他模组开放新数据表时，用 `patch.add` 定义接口。
 
-> [!NOTE]
-> 静态定义放进 `setup`。会随存档变化的进度放进 `V`。加载第二份存档时，验证两边的记录能独立变化。
+[小贴士](#小贴士) · [自定义数据接口](#自定义数据接口) · [执行阶段](#执行阶段)
 
-[先给提示池加一句话](#先给提示池加一句话) · [发布一套数据接口](#发布一套数据接口)
-
-## 先给提示池加一句话
+## 小贴士
 
 小贴士注册用于向原版 `setup.tips` 分类中添加新的提示文本，可通过 `maplebirch.tool.patch.tips.add()` 访问。
 
-### 添加小贴士
+### 脚本登记
 
 ```javascript
 maplebirch.tool.patch.tips.add('general', '第一条模组小贴士。', '第二条模组小贴士。');
@@ -27,7 +24,7 @@ maplebirch.tool.patch.tips.add('general', '第一条模组小贴士。', '第二
 
 框架会在原版 `init_tips` 完成后调用 `apply()`，因此不会覆盖或阻止原版小贴士初始化。通过 `maplebirchAddon` 加载的普通 `script` 可以直接调用 `add()`。
 
-### 在 boot.json 中注册
+### boot.json 配置
 
 ```json
 {
@@ -55,18 +52,18 @@ maplebirch.tool.patch.tips.add('general', '第一条模组小贴士。', '第二
 
 文件路径相对于模组压缩包根目录。完整 addon 结构见 [boot.json 配置](../core/boot.md)。
 
-## 发布一套数据接口
+## 自定义数据接口
 
-`maplebirch.tool.patch` 是通用补丁注册入口。框架的 DoL 接入负责注册特质、地点等原版数据扩展。每个扩展按名称挂载到 `patch`，并通过 `.add(name, definition)` 注册 API 和生命周期处理器。接入其它游戏时可以只注册该游戏需要的扩展。
+为扩展分配唯一名称。其他模组通过该名称读取公开接口。框架按阶段调用扩展声明的初始化函数。
 
-### 使用入口
+### 接口声明
 
 ```javascript
 maplebirch.tool.patch.add(name, definition);
 maplebirch.tool.patch.get(name);
 ```
 
-**`name`** 是扩展的唯一名称，可以使用 `myMod:catalog` 或 `myMod-catalog`。**`definition.api`** 声明要加入 `patch` 的成员，其余字段按需提供。
+`name` 是扩展的唯一名称，可以使用 `myMod:catalog` 或 `myMod-catalog`。`definition.api` 声明要加入 `patch` 的成员，其余字段按需提供。
 
 内置扩展直接使用 `patch.traits`、`patch.feats`、`patch.featBoosts`、`patch.location`、`patch.bodywriting`、`patch.fishing`、`patch.foodstuff`、`patch.antiques`、`patch.tips` 和 `patch.pills`。动态名称使用 `get(name)`。不存在时返回 `undefined`，需要强制取得时使用 `require(name)`。`has(name)` 和 `names()` 可用于查询。
 
@@ -75,7 +72,7 @@ maplebirch.tool.patch.get(name);
 > [!IMPORTANT]
 > 扩展名称不能为空或重复，否则 `.add()` 会直接抛出错误。请在启动脚本中完成注册，晚注册不会补跑已经结束的生命周期阶段。
 
-### 最小示例
+### 自定义数据表示例
 
 ```typescript
 const api = {
@@ -101,11 +98,7 @@ const catalog = maplebirch.tool.patch.require<typeof api>('myMod:catalog');
 catalog.myCatalog.set('example', 'value');
 ```
 
-### 开局成就加成
-
-开局成就加成见 [成就加成](rewards.md#发放开局奖励)。
-
-### 执行阶段
+## 执行阶段
 
 | 处理器        | 执行位置                                                                           | 用途                                  |
 | ------------- | ---------------------------------------------------------------------------------- | ------------------------------------- |
@@ -132,22 +125,19 @@ flowchart TD
 > [!NOTE]
 > `available()` 每次执行阶段都会重新求值，不会缓存。`setup` 只在 `init` 阶段合并静态数据，读档时不会重新初始化。
 
-地点、身体文字、食物、鱼类、小贴士在 init 合并静态数据。对应的原版目录不存在时会静默跳过，不会主动创建原版 `setup` 根项。食物库存及古董收集状态在 state 补齐。古董文本、捐赠和小贴士列表通过 [宏钩子](../tool/macros.md#使用与扩展-sugarcube-宏) 接入。
+地点、身体文字、食物、鱼类和小贴士在 `init` 合并静态数据。`state` 补齐食物库存及古董收集状态。古董文本、捐赠和小贴士列表通过 [宏钩子](../tool/macros.md#内置宏) 接入。
 
 相关文档：
 
 - [boot.json 配置](../core/boot.md)
-- [特质注册](rewards.md#展示特质)
-- [成就定义](rewards.md#解锁成就)
-- [小贴士注册](#先给提示池加一句话)
-- [地点配置](places.md#调整地点图片)
+- [特质注册](rewards.md#特质)
+- [成就](rewards.md#成就)与[成就加成](rewards.md#成就加成)
+- [小贴士注册](#小贴士)
+- [地点与住房](places.md#地点与住房)
+- [地点配置](places.md#地点图片)
 - [身体文字](markings.md)
-- [服装](../char/model.md#添加衣物与装备部位)
-- [食物注册](items.md#设置食材与菜谱)
-- [钓鱼扩展](items.md#加入渔获和鱼饵)
-- [古董注册](places.md#跟踪藏品状态)
-- [药片](items.md#接入药柜按钮)。
-
----
-
-[指南目录](../README.md) · [English](../../EN/patch/catalog.md)
+- [服装](../char/model.md#衣物与装备部位)
+- [物品与消费](items.md)
+- [钓鱼扩展](items.md#渔获与鱼饵)
+- [古董](places.md#古董)
+- [药片](items.md#药柜)。

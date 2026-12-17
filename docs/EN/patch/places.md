@@ -1,25 +1,72 @@
-# Locations and collections
+# Locations, housing and antiques
 
 [Guide index](../README.md) · [中文](../../CN/patch/places.md)
 
-Leave school and watch when `V.location` changes. Configure artwork with its location ID. After donating an item to the museum, check the discovery, donation and display states on the collection page.
+Register locations and housing with `tool.patch.location.add` and configure location images with `location.configure`. Use `tool.patch.antiques` for antiques.
 
-> [!TIP]
-> Toggle the location condition both ways. For the collectible, check its initial status, then try discovery and donation.
+[Locations and housing](#locations-and-housing) · [Location images](#location-images) · [Antiques](#antiques)
 
-[Change a location image](#change-a-location-image) · [Track a collectible](#track-a-collectible)
+## Locations and housing
 
-## Change a location image
+Add a rentable loft on Domus Street. Call `location.add` at startup. Supply the return passage and the condition for using the home. Your rental scene sets `V.myMod.rented` after payment.
+
+```javascript
+const { location } = maplebirch.tool.patch;
+location.add('my_loft', {
+  parent: 'domus',
+  descr: 'Loft',
+  housing: {
+    passage: 'My Loft',
+    available: () => V.myMod?.rented === true
+  }
+});
+location.add('my_balcony', { parent: 'my_loft', location: false, outside: true });
+```
+
+Use the native `<<location>>` macro on entry. On the balcony, `$location` remains `my_loft`, `$sublocation` becomes `my_balcony` and `$outside` is 1. The parent supplies the area and street.
+
+```twee
+:: My Loft
+<<location "my_loft">>
+[[Balcony|My Balcony]]
+
+:: My Balcony
+<<location "my_balcony">>
+[[Loft|My Loft]]
+```
+
+List accessible homes on a custom map or return menu. Each call checks `available` again.
+
+```twee
+<<for _home range maplebirch.tool.patch.location.homes()>>
+  <<link _home.name _home.passage>><</link>><br>
+<</for>>
+```
+
+| Option               | Use                                                                                             |
+| -------------------- | ----------------------------------------------------------------------------------------------- |
+| `parent`, `descr`    | Existing parent ID and optional display name. Native locations keep their original definitions. |
+| `location: false`    | Inherit the parent's `$location` as a sublocation. A new location uses its own ID by default.   |
+| `area`, `bus`        | Set to `true` to make this an area or street.                                                   |
+| `outside`, `tanning` | Outdoor status and tanning factor. Housing defaults to indoors.                                 |
+| `housing`            | `passage` is the return destination. Omitting `available` always lists the home.                |
+
+> [!NOTE]
+> `homes()` returns accessible mod homes with `id`, `name` and `passage`. Your story handles leases, keys and other entrances. Orphanage sleep events stay at their original location.
+
+For static definitions, use `params.framework.places` with IDs as keys and these options as values. Use a script for dynamic checks. `params.framework.locations` remains reserved for fishing spots. Configure background art with `configure` below.
+
+## Location images
 
 Location config modifies or extends vanilla `setup.LocationImages` and `setup.Locations`. It is useful for adding conditional location layers based on weather, time, or story state.
 
-### Entry Point
+### Image configuration
 
 ```javascript
 maplebirch.tool.patch.location.configure(locationId, config, options);
 ```
 
-### Minimal Example
+### Image example
 
 ```javascript
 maplebirch.tool.patch.location.configure(
@@ -36,7 +83,9 @@ maplebirch.tool.patch.location.configure(
 
 This merges the condition into `lake_ruin.base.bloodmoon`.
 
-### Arguments
+### Image parameters
+
+`locationId` selects the location, `config` defines the images and `options` controls how the configuration is merged.
 
 #### locationId
 
@@ -72,7 +121,7 @@ Location image config:
 | `element`   | Target element inside the layer                         |
 | `overwrite` | Replace the whole location config                       |
 
-### Add A Layer Element
+### Layer conditions
 
 Supply both `layer` and `element` to add or update one element within a layer:
 
@@ -104,7 +153,7 @@ maplebirch.tool.patch.location.configure(
 );
 ```
 
-### Merge Full Config
+### Merging configurations
 
 Without `layer` and `element`, the configuration is merged into the location. Repeated configurations for the same location are merged by default:
 
@@ -137,7 +186,7 @@ maplebirch.tool.patch.location.configure('old_ruins', {
 
 Ground boundaries count upward in pixels from `0` at the bottom of the image. Set the corresponding ranges to match the location image when enabling fog or splashes.
 
-### Overwrite A Location
+### Replacing a configuration
 
 ```javascript
 maplebirch.tool.patch.location.configure(
@@ -161,7 +210,7 @@ maplebirch.tool.patch.location.configure(
 );
 ```
 
-### Combined Conditions
+### Combining conditions
 
 ```javascript
 maplebirch.tool.patch.location.configure(
@@ -179,24 +228,22 @@ maplebirch.tool.patch.location.configure(
 );
 ```
 
-## Track a collectible
+## Antiques
 
-Antique registration adds new museum antique text and collection state.
+Register antiques in a startup script or in `boot.json`. Players can check the **Antiques** section of the **Journal** and donate their finds to Winter at the museum.
 
 > [!IMPORTANT]
-> The framework only registers text and the default collection state (`notFound`); it does **not** supply icon assets, discovery stories, or rewards. Your mod must still provide the `icon` image file, discovery passages, and `Museum <name>` passages.
+> The framework adds the text and sets the initial status to `notFound`. Supply the icon, discovery scene, rewards and `Museum <name>` passage in your mod.
 
-### Entry Point
+### Registering antiques
 
 ```javascript
 maplebirch.tool.patch.antiques.add(key, config);
 ```
 
-Register during startup. The framework merges text after `museumAntiqueText` runs and calls vanilla `museumAntiqueStatus` after `museumdonate`. Starting or loading a game only fills missing collection entries and preserves progress.
+Use a unique `key` for each antique. Refer to that key during discovery, dialogue and donation. Starting or loading a game fills in missing entries and preserves existing progress.
 
-`inject(data)` manually merges into and returns the supplied object; normal registration does not need it.
-
-### Minimal Example
+### Script example
 
 ```javascript
 maplebirch.tool.patch.antiques.add('antiquemyitem', {
@@ -210,13 +257,13 @@ maplebirch.tool.patch.antiques.add('antiquemyitem', {
 });
 ```
 
-### Config Fields
+### Antique fields
 
 | Field         | Description                                     | Required   |
 | :------------ | :---------------------------------------------- | :--------- |
 | `hint`        | Winter hint text                                | Yes        |
 | `museum`      | Display text after the antique is in the museum | Yes        |
-| `name`        | True name (used for passage lookup)             | Yes        |
+| `name`        | English name used for passage lookup            | Yes        |
 | `cn_name`     | Chinese display name                            | No         |
 | `journal`     | Journal description                             | Yes        |
 | `journalName` | Journal display name                            | No         |
@@ -226,24 +273,24 @@ maplebirch.tool.patch.antiques.add('antiquemyitem', {
 > [!NOTE]
 > `name` forms the native destination `Museum <name>` even in Chinese builds. The examples require your mod to provide `Museum Curious Relic` and `Museum Old Coin`. Put a separate Chinese display name in `cn_name` rather than changing `name`.
 
-### State Flow
+### Discovery and donation
 
-Antique state is still controlled by vanilla **`<<museumAntiqueStatus key status>>`**. Common states:
+Antique state is still controlled by vanilla `<<museumAntiqueStatus key status>>`. Common states:
 
 ```text
 notFound -> found -> talk -> museum
 ```
 
-**`stolen`** and **`recovered`** also exist. Discovery locations and rewards should remain in your own passages:
+`stolen` and `recovered` also exist. Discovery locations and rewards should remain in your own passages:
 
-```twine
+```twee
 <<set $antiqueMoney += 4000>>
 <<museumAntiqueStatus "antiquemyitem" "found">>
 ```
 
-DoL 0.5.14.1 stores Winter's current hint in `$museum.antiqueHint`. Removing the mod that supplies the antique clears an invalid current hint. Re-enabling the mod restores the antique's status and its unlocked journal hint.
+The game stores Winter's current hint in `$museum.antiqueHint`. Removing the mod that supplies the antique clears an invalid current hint. Re-enabling the mod restores the antique's status and its unlocked journal hint.
 
-### boot.json
+### Registering antiques in boot.json
 
 Object-map form. _This is the recommended format when registering multiple entries._
 
@@ -273,7 +320,7 @@ Object-map form. _This is the recommended format when registering multiple entri
 }
 ```
 
-External **`.json`**, **`.yaml`**, or **`.yml`** file. The file can use the same object-map format:
+External `.json`, `.yaml`, or `.yml` file. The file can use the same object-map format:
 
 ```json
 {
@@ -283,7 +330,7 @@ External **`.json`**, **`.yaml`**, or **`.yml`** file. The file can use the same
 }
 ```
 
-Array form is also supported. Each item must include **`key`**:
+Array form is also supported. Each item must include `key`:
 
 ```yaml
 - key: antiquemyitem
@@ -302,7 +349,3 @@ Array form is also supported. Each item must include **`key`**:
   journal: '"A small old coin."'
   icon: antiques/my-coin.png
 ```
-
----
-
-[Guide index](../README.md) · [中文](../../CN/patch/places.md)

@@ -11,7 +11,7 @@
 [![Stars](https://img.shields.io/github/stars/MaplebirchLeaf/SCML-DOL-maplebirchFramework?label=stars)](https://github.com/MaplebirchLeaf/SCML-DOL-maplebirchFramework/stargazers)
 [![Issues](https://img.shields.io/github/issues-raw/MaplebirchLeaf/SCML-DOL-maplebirchFramework?label=issues)](https://github.com/MaplebirchLeaf/SCML-DOL-maplebirchFramework/issues)
 
-**`maplebirchFramework`** 是基于 **_SugarCube 2 ModLoader_**、面向 **_Degrees of Lewdity_** 模组制作者的扩展框架。它提供脚本与资源加载、翻译、音频、区域注入、NPC、角色、战斗和动态事件等公开接口。可选服务包括模组加密、自托管云存档和修复助手。
+**`maplebirchFramework`** 是基于 **_SugarCube 2 ModLoader_**、面向 **_Degrees of Lewdity_** 模组制作者的扩展框架。它提供脚本与资源加载、翻译、音频、区域注入、NPC、角色、战斗和动态事件等公开接口。可选服务包括模组加密和自托管云存档。
 
 框架的使用重点是：**少直接改原版内容，多通过公开接口追加内容。** 如果你的模组要扩展界面、NPC 或游戏事件，或想把多语言、音频和脚本资源纳入统一加载流程，可以将它作为基础依赖。
 
@@ -28,7 +28,6 @@
 - [框架服务](#框架服务)
   - [模组加密](#模组加密)
   - [云存档](#云存档)
-  - [修复助手](#修复助手)
 - [推荐写法](#推荐写法)
 - [类型包](#类型包)
 - [模块与功能](#模块与功能)
@@ -52,7 +51,7 @@
 - 向游戏选项页、状态栏、菜单、链接区域等位置追加 widget。
 - 注册自定义 SugarCube 宏、文本构建器和页面文本处理。
 - 注册时间事件、状态事件、天气事件。
-- 添加命名 NPC、NPC 状态、NPC 日程、NPC 服装、NPC 侧边栏、NPC 转化与 NPC 怀孕扩展。
+- 添加已命名 NPC、NPC 状态、NPC 日程、NPC 服装、NPC 侧边栏、NPC 转化与 NPC 怀孕扩展。
 - 添加角色侧边栏图层、面部样式、转化内容。
 - 向战斗界面添加自定义动作按钮。
 - 为依赖框架的模组提供加密壳授权、凭证校验与本地安全记忆。
@@ -119,21 +118,14 @@
 
 作者可以使用 [DoL Mod Protection Tools](https://github.com/MaplebirchLeaf/Dol-Mod-Protection-Tools) 生成 `.modpack`。玩家加载需要授权的模组时，在弹窗粘贴作者签发的凭证。输错可以重试。关闭弹窗只会跳过本次加载，下次启动时仍可解锁。
 
-默认构建包含 `CredentialVault`。自定义构建即使只加载无需凭证的加密包，也请保留这项服务。详见[打包、续签与授权](docs/CN/services.md#配置加密内容的授权)。
+默认构建包含 `CredentialVault`。自定义构建即使只加载无需凭证的加密包，也请保留这项服务。详见[打包、续签与授权](docs/CN/services.md#加密模组授权)。
 
 ### 云存档
 
 云存档可把 DoL 的本地 IndexedDB 槽位和存档导出码同步到**玩家自己部署**的 Cloudflare Worker + R2。游戏存档窗口会增加「云存档」标签页，填写 Worker 地址与访问令牌后即可上传、恢复或删除云端存档。
 
 > [!WARNING]
-> 框架不提供公共存档服务器。上传内容是明文 JSON，请使用 HTTPS、足够随机的令牌，并保持 R2 桶私有。令牌默认不持久化，但玩家勾选“在此设备上记住令牌”后会保存到浏览器本地存储。详见[云存档文档](docs/CN/services.md#部署并试用云存档)。
-
-### 修复助手
-
-在 ModLoader 的框架设置中点击「启用调试模式」，再打开「修复助手」。例如，更新模组后卧室里的选项消失了，可以先复现问题，再让助手分析补丁报告。保存方案后，重载游戏并回到同一段落复测。
-
-> [!WARNING]
-> 点击「分析」会把诊断、相关源码和选定的存档字段发送给你配置的模型接口，可能产生费用。完整存档留在本地。操作步骤见[配置、预览与复测](docs/CN/services.md#修复助手)。
+> 框架不提供公共存档服务器。上传内容是明文 JSON，请使用 HTTPS、足够随机的令牌，并保持 R2 桶私有。令牌默认不持久化，但玩家勾选“在此设备上记住令牌”后会保存到浏览器本地存储。详见[云存档文档](docs/CN/services.md#云存档)。
 
 ## 推荐写法
 
@@ -224,7 +216,7 @@ npm install -D @scml-dol-maplebirch/types
 
 如果你是第一次使用框架，建议按这个顺序阅读：
 
-1. 先看[快速开始](docs/CN/bedroom.md)，在孤儿院卧室显示上课提醒，再跟着[完整示例](docs/CN/library.md)给学校图书馆添加一段能记住玩家选择的对话。
+1. [快速开始](docs/CN/bedroom.md)介绍模组结构、选项与存档。[综合示例](docs/CN/library.md)说明如何组合人物日程、记忆和一次性剧情事件。
 2. 查 [boot.json 配置][BootJson]、[区域管理][Framework] 和 [事件发射器][EventEmitter]，了解最常见的配置字段、插入位置与监听时机。
 3. 根据模组类型选择阅读 NPC、动态事件、战斗、角色或工具相关文档。
 4. 遇到通用代码处理需求时，再查 [工具函数][Utilities]。
@@ -238,9 +230,8 @@ npm install -D @scml-dol-maplebirch/types
 - [SugarCube 宏][SugarCubeMacro]
 - [音频管理][Audio]
 - [可选服务](docs/CN/README.md#可选服务)
-  - [模组加密](docs/CN/services.md#配置加密内容的授权)
-  - [云存档](docs/CN/services.md#部署并试用云存档)
-  - [修复助手](docs/CN/services.md#修复助手)
+  - [模组加密](docs/CN/services.md#加密模组授权)
+  - [云存档](docs/CN/services.md#云存档)
 - [动态事件][Dynamic]
   - [状态事件][StateEvents]
   - [时间事件][TimeEvents]
@@ -253,11 +244,11 @@ npm install -D @scml-dol-maplebirch/types
   - [特质注册][Traits]
   - [成就定义][Feats]
   - [小贴士注册][Tips]
-  - [地点配置][Location]
+  - [地点与住房][Location]
   - [纹身注册][Bodywriting]
-  - [食物注册][Foodstuff]
+  - [物品与消费][Foodstuff]
   - [钓鱼扩展][Fishing]
-  - [古董注册][Antiques]
+  - [古董][Antiques]
 - [角色管理][Character]
   - [侧边栏图层][CharacterLayer]
   - [转化管理][Transformation]
@@ -347,33 +338,33 @@ npm install -D @scml-dol-maplebirch/types
 [Audio]: docs/CN/audio.md
 [Dynamic]: docs/CN/README.md#动态事件
 [StateEvents]: docs/CN/dynamic/state.md
-[TimeEvents]: docs/CN/dynamic/time.md#一次行动跨过多少时间
-[WeatherEvents]: docs/CN/dynamic/time.md#雨开始和停止时分别处理
+[TimeEvents]: docs/CN/dynamic/time.md#时间事件
+[WeatherEvents]: docs/CN/dynamic/time.md#天气事件
 [ToolCollection]: docs/CN/README.md#开发工具
 [Migration]: docs/CN/tool/migration.md
 [RandSystem]: docs/CN/tool/random.md
-[HtmlTools]: docs/CN/tool/macros.md#拼接和插入带样式的文本
+[HtmlTools]: docs/CN/tool/macros.md#文本构建与输出
 [Framework]: docs/CN/tool/zones.md
-[Traits]: docs/CN/patch/rewards.md#展示特质
-[Feats]: docs/CN/patch/rewards.md#解锁成就
-[Tips]: docs/CN/patch/catalog.md#先给提示池加一句话
-[Location]: docs/CN/patch/places.md#调整地点图片
+[Traits]: docs/CN/patch/rewards.md#特质
+[Feats]: docs/CN/patch/rewards.md#成就
+[Tips]: docs/CN/patch/catalog.md#小贴士
+[Location]: docs/CN/patch/places.md#地点与住房
 [Bodywriting]: docs/CN/patch/markings.md
-[Foodstuff]: docs/CN/patch/items.md#设置食材与菜谱
-[Fishing]: docs/CN/patch/items.md#加入渔获和鱼饵
-[Antiques]: docs/CN/patch/places.md#跟踪藏品状态
+[Foodstuff]: docs/CN/patch/items.md
+[Fishing]: docs/CN/patch/items.md#渔获与鱼饵
+[Antiques]: docs/CN/patch/places.md#古董
 [Character]: docs/CN/README.md#角色外观
 [CharacterLayer]: docs/CN/char/model.md
 [Transformation]: docs/CN/char/transformation.md
 [NamedNPC]: docs/CN/README.md#npc
-[NPCBase]: docs/CN/npc/profile.md#查询人物资料与种族
+[NPCBase]: docs/CN/npc/profile.md#人物查询
 [NamedNPCMemory]: docs/CN/npc/memory.md
-[NamedNPCAdd]: docs/CN/npc/profile.md#创建并安排一个具名人物
+[NamedNPCAdd]: docs/CN/npc/profile.md#已命名-npc-的登记与出场
 [NamedNPCStats]: docs/CN/npc/social.md
 [NamedNPCSchedule]: docs/CN/npc/schedule.md
 [NamedNPCClothes]: docs/CN/npc/clothes.md
 [NamedNPCSidebar]: docs/CN/npc/sidebar.md
-[NamedNPCTransformation]: docs/CN/npc/sidebar.md#让外观跟随转化进度
+[NamedNPCTransformation]: docs/CN/npc/sidebar.md#npc-转化
 [Combat]: docs/CN/combat.md
-[CombatActions]: docs/CN/combat.md#让动作出现在列表里
-[CombatCompanions]: docs/CN/combat.md#让同伴参与回合
+[CombatActions]: docs/CN/combat.md#战斗动作
+[CombatCompanions]: docs/CN/combat.md#同伴行动

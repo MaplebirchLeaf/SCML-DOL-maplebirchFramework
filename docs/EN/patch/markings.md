@@ -1,17 +1,12 @@
-# Tattoos
+# Body writing and designs
 
 [Guide index](../README.md) · [中文](../../CN/patch/markings.md)
 
-Try a line of text in the tattoo picker first. Once it is selectable, add the image. Check availability, the saved choice and the character display separately to isolate conditions from asset paths.
+`maplebirch.tool.patch.bodywriting` adds text and designs to `setup.bodywriting`. Keep the registration key stable and translate the display name separately.
 
-> [!NOTE]
-> Keep a stable key for each design. Translate its display name while using the same key for storage and lookup.
+[Registration](#registration) · [Configuration fields](#configuration-fields) · [Text designs](#text-designs) · [Image designs](#image-designs) · [Conditions and custom content](#conditions-and-custom-content) · [boot.json configuration](#bootjson-configuration)
 
-[Entry Point](#entry-point) · [Minimal Example](#minimal-example) · [Config Fields](#config-fields) · [Text Mark](#text-mark) · [Object Mark](#object-mark) · [Special & Conditional Marks](#special--conditional-marks) · [boot.json](#bootjson)
-
-Bodywriting registration adds new entries to vanilla `setup.bodywriting`. It is useful for story marks, tattoos, symbols, or custom body text. The framework writes registered entries into the vanilla data during initialization.
-
-## Entry Point
+## Registration
 
 ```javascript
 maplebirch.tool.patch.bodywriting.add(key, config);
@@ -19,7 +14,7 @@ maplebirch.tool.patch.bodywriting.add(key, config);
 
 Use `maplebirch.tool.patch.bodywriting.delete(key)` to remove an entry. Registered operations are applied during initialization; call `maplebirch.tool.patch.bodywriting.apply()` to apply them manually. Removal also clears the index mapping in `setup.bodywriting_namebyindex`.
 
-## Minimal Example
+### Basic example
 
 ```javascript
 maplebirch.tool.patch.bodywriting.add('my_mod_mark', {
@@ -36,7 +31,7 @@ maplebirch.tool.patch.bodywriting.add('my_mod_mark', {
 > [!NOTE]
 > `writing` and `writ_cn` are vanilla's English and Chinese data fields. They do not need language macros.
 
-## Config Fields
+## Configuration fields
 
 | Field      | Description                   | Default |
 | :--------- | :---------------------------- | :------ |
@@ -64,7 +59,7 @@ Gender values:
 > [!WARNING]
 > Without an explicit `index`, a new entry uses the next value after the current maximum, while an existing entry keeps its index. Specifying an `index` already owned by another entry throws an error during `apply()`.
 
-## Text Mark
+## Text designs
 
 ```javascript
 maplebirch.tool.patch.bodywriting.add('my_mod_rune_text', {
@@ -76,7 +71,7 @@ maplebirch.tool.patch.bodywriting.add('my_mod_rune_text', {
 });
 ```
 
-## Object Mark
+## Image designs
 
 ```javascript
 maplebirch.tool.patch.bodywriting.add('my_mod_phoenix', {
@@ -92,7 +87,7 @@ maplebirch.tool.patch.bodywriting.add('my_mod_phoenix', {
 > [!IMPORTANT]
 > `sprites` only references sprite names; your mod must supply the corresponding tattoo image assets.
 
-## Special & Conditional Marks
+## Conditions and custom content
 
 ```javascript
 maplebirch.tool.patch.bodywriting.add('my_mod_magic_mark', {
@@ -116,7 +111,7 @@ maplebirch.tool.patch.bodywriting.add('my_mod_restricted_mark', {
 });
 ```
 
-## boot.json
+## boot.json configuration
 
 Object-map form. _This is the recommended format when registering multiple entries._
 
@@ -144,7 +139,7 @@ Object-map form. _This is the recommended format when registering multiple entri
 }
 ```
 
-External **`.json`**, **`.yaml`**, or **`.yml`** files are supported:
+External `.json`, `.yaml`, or `.yml` files are supported:
 
 ```json
 {
@@ -154,7 +149,7 @@ External **`.json`**, **`.yaml`**, or **`.yml`** files are supported:
 }
 ```
 
-Array form is also supported. Each item must include **`key`**:
+Array form is also supported. Each item must include `key`:
 
 ```yaml
 - key: my_mod_rune_text
@@ -173,7 +168,3 @@ Array form is also supported. Each item must include **`key`**:
     - phoenix_right
   degree: 3
 ```
-
----
-
-[Guide index](../README.md) · [中文](../../CN/patch/markings.md)

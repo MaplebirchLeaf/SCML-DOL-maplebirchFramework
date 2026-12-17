@@ -1,142 +1,46 @@
-# Items
+# Items and consumption
 
 [Guide index](../README.md) · [中文](../../CN/patch/items.md)
 
-To get a fish from the water to the kitchen, first include it in a fishing spot’s pool. Check bait, species, location weights, ingredients and recipes. Medicine cabinet buttons have their own section at the end.
+Ingredients, recipes, shop goods and catches share the game's food inventory. Define static data in `params.framework` in `boot.json` or register it through `maplebirch.tool.patch`. Define each entry once.
 
-> [!TIP]
-> Test acquisition and use separately. Once the button appears, click it and check the quantity and effect.
+[Data entry points](#data-entry-points) · [Ingredients and recipes](#ingredients-and-recipes) · [Buying and consuming items](#buying-and-consuming-items) · [Fish and bait](#fish-and-bait) · [Medicine Drawer](#medicine-drawer)
 
-[Add a fish and bait](#add-a-fish-and-bait) · [Define ingredients and recipes](#define-ingredients-and-recipes) · [Connect cabinet buttons](#connect-cabinet-buttons)
+## Data entry points
 
-## Add a fish and bait
+| Task                                                            | Config field   | Script method                    |
+| --------------------------------------------------------------- | -------------- | -------------------------------- |
+| [Ingredients, recipes and shop items](#ingredients-and-recipes) | `foodstuff`    | `foodstuff.add`                  |
+| [Fish and bait](#fish-and-bait)                                 | `fish`, `bait` | `fishing.add`, `fishing.addBait` |
+| [Fishing spot weights](#fishing-spot-weights)                   | `locations`    | `fishing.configure`              |
+| [Antiques](places.md#antiques)                                  | `antiques`     | `antiques.add`                   |
+| [Medicine Drawer](#medicine-drawer)                             | Script only    | `pills.add`                      |
+| [Story costs](#buying-and-consuming-items)                      | Script only    | `foodstuff.consume`              |
 
-Register fish, foodstuff bait, and fish weights at **existing fishing spots** in vanilla `setup.fishing.lootTables.fish`. Vanilla still handles selection, minigames, bait consumption, and catch records.
+> [!NOTE]
+> Use `places` and `location.add` for [locations and housing](places.md#locations-and-housing). `locations` controls fish weights at existing fishing spots only.
 
-> [!IMPORTANT]
-> The target DoL version must provide `setup.fishing.lootTables.fish`. The framework does not create new fishing spots or supply fish icons for your mod.
+## Ingredients and recipes
 
-### Entry Point
+Foodstuff registration adds new ingredients, dishes, drinks, or growable items to vanilla `setup.foodstuff`.
 
-```javascript
-maplebirch.tool.patch.fishing.add(key, config);
-maplebirch.tool.patch.fishing.addBait(key, config);
-maplebirch.tool.patch.fishing.configure(location, weights);
-```
-
-**`key`** identifies a fish or bait. Use a mod prefix to avoid replacing a vanilla or another mod's entry. `add()` and `configure()` return whether the configuration was accepted; invalid configurations return `false`. `addBait()` has no return value.
-
-Register during startup so the framework can merge the configuration into `setup` during initialization. Loading a save only fills missing food inventory; vanilla updates catch records.
-
-### Minimal Example
-
-This example registers a new fish and its preferred bait, then adjusts the pier weight. It assumes your mod supplies `fish/my-mod-silverfish.png`:
-
-```javascript
-maplebirch.tool.patch.fishing.addBait('my_mod_grub', {
-  name: 'river grub'
-});
-
-maplebirch.tool.patch.fishing.add('my_mod_silverfish', {
-  minSize: 10,
-  maxSize: 35,
-  locations: {
-    fishingPier: 0.7
-  },
-  preferredBait: 'my_mod_grub',
-  icon: 'fish/my-mod-silverfish.png'
-});
-
-maplebirch.tool.patch.fishing.configure('fishingPier', {
-  my_mod_silverfish: 1.2
-});
-```
-
-### Config Fields
-
-Configuration fields for `add(key, config)`:
-
-| Field               | Description                                                                     | Default     |
-| :------------------ | :------------------------------------------------------------------------------ | :---------- |
-| `minSize`           | Minimum size, finite and positive                                               | Required    |
-| `maxSize`           | Maximum size, at least `minSize`                                                | Required    |
-| `locations`         | Map of spots to nonnegative weights, with at least one positive entry           | Required    |
-| `icon`              | Fish icon path, such as `fish/salmon.png`                                       | Required    |
-| `preferredSeason`   | Array of `spring`, `summer`, `autumn`, `winter`                                 | `[]`        |
-| `preferredLocation` | Preferred spots                                                                 | `[]`        |
-| `preferredBait`     | Foodstuff key                                                                   | `bait_worm` |
-| `cookable`          | Whether the fish can be cooked                                                  | `false`     |
-| `isBaitFish`        | Marks the fish and its foodstuff entry as bait                                  | -           |
-| `requiresBaitFish`  | Requires bait fish; when `true`, a minigame configuration is required           | -           |
-| `minigame`          | `behavior`, `maxStamina`, `armFatigueDifficulty`                                | -           |
-| `foodstuff`         | Associated food configuration; see [Foodstuff](#define-ingredients-and-recipes) | -           |
-
-Supported behaviors are vanilla `runner`, `darter`, `panicked`, `anchor`, `thrasher`, and `slipper`. Sizes and minigame numbers must be finite and positive; location weights must be finite and nonnegative. If `requiresBaitFish` is `true` without a `minigame` object, `add()` returns `false`.
-
-Every registered fish gets a same-key food catalog entry (defaulting to `category: 'seafood'` and `kitchen_item_type_icon: 'recipe-seafood.png'`) for vanilla catch inventory. Mods supply the assets. The food icon defaults to `icon` without the `fish/` prefix, or can be set through `foodstuff.icon`.
-
-`addBait(key, config)` accepts [food configuration](#common-fields), sets vanilla `is_fishing_bait`, and shares food inventory. Custom bait uses vanilla ordinary-food behavior; the original `baitfish` and `bait_worm` retain their special handling.
-
-> [!TIP]
-> If configuration depends on reading vanilla `setup`, register it inside `maplebirch.tool.onInit()`, then call `maplebirch.tool.patch.fishing.apply()` followed by `maplebirch.tool.patch.foodstuff.apply()`. Ordinary static configurations do not need manual `apply()` calls.
-
-### Fishing Locations
-
-`locations`, `preferredLocation`, and `configure()` use these vanilla spots:
-
-```text
-fishingBeach / fishingPier / fishingCoastPath / fishingForestLake / fishingMoor
-```
-
-`configure(location, weights)` adjusts fish weights at an existing spot. `0` excludes a fish from that spot. This API adjusts fish distribution; the Mod provides entrances, discovery conditions, and stories.
-
-> [!WARNING]
-> Fish keys passed to `configure()` must exist in `setup.fishing.lootTables.fish` when the configuration is applied; unknown keys throw an error during initialization.
-
-### boot.json
-
-```json
-{
-  "framework": {
-    "fish": "data/fish.json",
-    "bait": "data/bait.yaml",
-    "locations": {
-      "fishingPier": {
-        "salmon": 1.25
-      }
-    }
-  }
-}
-```
-
-`fish` and `bait` accept keyed objects or arrays with a `key` on each entry. `locations` uses a spot-to-fish-weights object. See [boot.json Configuration](../core/boot.md) for file formats and the complete addon structure.
-
-### Related guides
-
-- [Foodstuff](#define-ingredients-and-recipes): fish food entries and bait configuration.
-- [Patch extensions](catalog.md#publish-a-catalog): registering and applying DoL data patches.
-- [boot.json configuration](../core/boot.md): importing fish, bait, and location weights from files.
-- [Documentation index](../README.md): other DoL content extensions.
-
-## Define ingredients and recipes
-
-Foodstuff registration adds new ingredients, dishes, drinks, or growable items to vanilla **`setup.foodstuff`**.
-
-### Entry Point
+### Food registration
 
 ```javascript
 maplebirch.tool.patch.foodstuff.add(key, config);
 ```
 
-**`key`** is the unique foodstuff id. Use a mod prefix to avoid collisions.
+`key` is the unique foodstuff id. Use a mod prefix to avoid collisions.
 
-Register during startup so the framework can merge the configuration into `setup.foodstuff`. Starting or loading a game restores missing registered definitions before filling inventory entries and preserves existing quantities. Call `maplebirch.tool.patch.foodstuff.apply()` to manually apply both the catalog and missing inventory entries.
+Startup entries merge into `setup.foodstuff`. Repeated `foodstuff` entries merge by field and later arrays replace earlier arrays. Fish supply missing ingredient defaults. Explicit food prices and recipes take priority in either order.
+
+`V.foodstuff[key].amount` holds the quantity owned. Starting or loading a game fills missing entries only. Sold-out stock waits for the next game restock. After adding a definition during play, call `maplebirch.tool.patch.foodstuff.apply()` to update the catalog and inventory.
 
 When `recipe` is provided, the framework merges existing recipe fields and defaults missing `ingredients` and `tags` to `[]`. Items without `recipe` remain recipe-free. Configure difficulty, cooking time, and servings in the mod.
 
 Use `cn: { name, singular, plural, recipe_name }` for Chinese labels. A Chinese name also supplies the default serving and recipe labels. Omit it to translate only specific fields.
 
-### Minimal Example
+### Shop item example
 
 ```javascript
 maplebirch.tool.patch.foodstuff.add('my_mod_berry', {
@@ -146,16 +50,16 @@ maplebirch.tool.patch.foodstuff.add('my_mod_berry', {
   category: 'fruit',
   icon: 'my-mod-berry.png',
   shop: {
-    sell_price: 80
+    sell_price: 80,
+    available_in: ['supermarket']
   }
 });
 ```
 
-### Common Fields
+### Food fields
 
 | Field                    | Description                                          | Default                 |
 | :----------------------- | :--------------------------------------------------- | :---------------------- |
-| `index`                  | Vanilla foodstuff index                              | Auto                    |
 | `name`                   | Display name                                         | Derived from key        |
 | `singular`               | Singular name                                        | `name`                  |
 | `plural`                 | Plural name                                          | `name + "s"`            |
@@ -172,7 +76,7 @@ maplebirch.tool.patch.foodstuff.add('my_mod_berry', {
 > [!NOTE]
 > `icon` defaults to `${key}.png` and `prop_folder` defaults to `ingredient`. Your mod must supply the corresponding icon and prop image assets for custom items.
 
-### Dish Example
+### Recipe example
 
 ```javascript
 maplebirch.tool.patch.foodstuff.add('my_mod_soup', {
@@ -202,7 +106,7 @@ maplebirch.tool.patch.foodstuff.add('my_mod_soup', {
 > [!TIP]
 > When defining a `dish` with a `recipe`, set `kitchen_item_type_icon` (e.g. `'recipe-food.png'`) and `prop_folder` (e.g. `'food'`) to match vanilla dish rendering.
 
-### boot.json
+### Food data
 
 Object-map form. _This is the recommended format when registering multiple entries._
 
@@ -214,7 +118,8 @@ Object-map form. _This is the recommended format when registering multiple entri
         "name": "strange berry",
         "category": "fruit",
         "shop": {
-          "sell_price": 80
+          "sell_price": 80,
+          "available_in": ["supermarket"]
         }
       },
       "my_mod_soup": {
@@ -239,7 +144,7 @@ Object-map form. _This is the recommended format when registering multiple entri
 }
 ```
 
-External **`.json`**, **`.yaml`**, or **`.yml`** file. The file can use the same object-map format:
+External `.json`, `.yaml`, or `.yml` file. The file can use the same object-map format:
 
 ```json
 {
@@ -249,7 +154,7 @@ External **`.json`**, **`.yaml`**, or **`.yml`** file. The file can use the same
 }
 ```
 
-Array form is also supported. Each item must include **`key`**:
+Array form is also supported. Each item must include `key`:
 
 ```yaml
 - key: my_mod_berry
@@ -257,6 +162,7 @@ Array form is also supported. Each item must include **`key`**:
   category: fruit
   shop:
     sell_price: 80
+    available_in: [supermarket]
 - key: my_mod_soup
   name: herbal soup
   category: dish
@@ -275,14 +181,139 @@ Array form is also supported. Each item must include **`key`**:
     tags: []
 ```
 
-## Connect cabinet buttons
+## Buying and consuming items
+
+The berries above appear when the supermarket restocks. Set `shop.sell_price` to a positive price in pence. The game doubles that value at the supermarket, so `80` gives a shelf price of £1.60 per unit. Set `shop.bought_in_bulk` for packs. The game handles checkout, payment and restocking.
+
+Give the player three berries in the reward passage. In a separate passage, let the player decide whether to hand over two.
+
+```twee
+<<tending_give "my_mod_berry" 3>>
+```
+
+```twee
+<<linkreplace "Hand over two berries">>
+  <<if maplebirch.tool.patch.foodstuff.consume("my_mod_berry", 2)>>
+    <<set $myModDelivered to true>>You hand over two berries.
+  <<else>>
+    You need two berries.
+  <</if>>
+<</linkreplace>>
+```
+
+> [!IMPORTANT]
+> `consume(key, amount)` removes only the specified ingredient and defaults to one unit. It requires a positive integer. Missing items and insufficient stock return `false` and leave inventory unchanged. Run it on click. Skip this call when the kitchen, fishing or shop already handles the cost.
+
+## Fish and bait
+
+Register fish, foodstuff bait, and fish weights at **existing fishing spots** in vanilla `setup.fishing.lootTables.fish`. Vanilla still handles selection, minigames, bait consumption, and catch records.
+
+> [!IMPORTANT]
+> The target DoL version must provide `setup.fishing.lootTables.fish`. The framework does not create new fishing spots or supply fish icons for your mod.
+
+### Fishing API
+
+```javascript
+maplebirch.tool.patch.fishing.add(key, config);
+maplebirch.tool.patch.fishing.addBait(key, config);
+maplebirch.tool.patch.fishing.configure(location, weights);
+```
+
+`key` identifies a fish or bait. Use a mod prefix to avoid replacing a vanilla or another mod's entry. `add()` and `configure()` return whether the configuration was accepted; invalid configurations return `false`. `addBait()` has no return value.
+
+Register during startup so the framework can merge the configuration into `setup` during initialization. Loading a save only fills missing food inventory; vanilla updates catch records.
+
+### Fish example
+
+This example registers a new fish and its preferred bait, then adjusts the pier weight. It assumes your mod supplies `fish/my-mod-silverfish.png`:
+
+```javascript
+maplebirch.tool.patch.fishing.addBait('my_mod_grub', {
+  name: 'river grub'
+});
+
+maplebirch.tool.patch.fishing.add('my_mod_silverfish', {
+  minSize: 10,
+  maxSize: 35,
+  locations: {
+    fishingPier: 0.7
+  },
+  preferredBait: 'my_mod_grub',
+  icon: 'fish/my-mod-silverfish.png'
+});
+
+maplebirch.tool.patch.fishing.configure('fishingPier', {
+  my_mod_silverfish: 1.2
+});
+```
+
+### Fish fields
+
+Configuration fields for `add(key, config)`:
+
+| Field               | Description                                                              | Default     |
+| :------------------ | :----------------------------------------------------------------------- | :---------- |
+| `minSize`           | Minimum size, finite and positive                                        | Required    |
+| `maxSize`           | Maximum size, at least `minSize`                                         | Required    |
+| `locations`         | Map of spots to nonnegative weights, with at least one positive entry    | Required    |
+| `icon`              | Fish icon path, such as `fish/salmon.png`                                | Required    |
+| `preferredSeason`   | Array of `spring`, `summer`, `autumn`, `winter`                          | `[]`        |
+| `preferredLocation` | Preferred spots                                                          | `[]`        |
+| `preferredBait`     | Foodstuff key                                                            | `bait_worm` |
+| `cookable`          | Whether the fish can be cooked                                           | `false`     |
+| `isBaitFish`        | Marks the fish and its foodstuff entry as bait                           | -           |
+| `requiresBaitFish`  | Requires bait fish; when `true`, a minigame configuration is required    | -           |
+| `minigame`          | `behavior`, `maxStamina`, `armFatigueDifficulty`                         | -           |
+| `foodstuff`         | Associated food configuration; see [Foodstuff](#ingredients-and-recipes) | -           |
+
+Supported behaviors are vanilla `runner`, `darter`, `panicked`, `anchor`, `thrasher`, and `slipper`. Sizes and minigame numbers must be finite and positive; location weights must be finite and nonnegative. If `requiresBaitFish` is `true` without a `minigame` object, `add()` returns `false`.
+
+Every registered fish gets a same-key food catalog entry (defaulting to `category: 'seafood'` and `kitchen_item_type_icon: 'recipe-seafood.png'`) for vanilla catch inventory. Mods supply the assets. The food icon defaults to `icon` without the `fish/` prefix, or can be set through `foodstuff.icon`.
+
+`addBait(key, config)` accepts [food configuration](#food-fields), sets vanilla `is_fishing_bait`, and shares food inventory. Custom bait uses vanilla ordinary-food behavior; the original `baitfish` and `bait_worm` retain their special handling.
+
+> [!TIP]
+> If configuration depends on reading vanilla `setup`, register it inside `maplebirch.tool.onInit()`, then call `maplebirch.tool.patch.fishing.apply()` followed by `maplebirch.tool.patch.foodstuff.apply()`. Ordinary static configurations do not need manual `apply()` calls.
+
+### Fishing spot weights
+
+`locations`, `preferredLocation`, and `configure()` use these vanilla spots:
+
+```text
+fishingBeach / fishingPier / fishingCoastPath / fishingForestLake / fishingMoor
+```
+
+`configure(location, weights)` adjusts fish weights at an existing spot. `0` excludes a fish from that spot. This API adjusts fish distribution; the Mod provides entrances, discovery conditions, and stories.
+
+> [!WARNING]
+> Fish keys passed to `configure()` must exist in `setup.fishing.lootTables.fish` when the configuration is applied; unknown keys throw an error during initialization.
+
+### Fishing data
+
+```json
+{
+  "framework": {
+    "fish": "data/fish.json",
+    "bait": "data/bait.yaml",
+    "locations": {
+      "fishingPier": {
+        "salmon": 1.25
+      }
+    }
+  }
+}
+```
+
+`fish` and `bait` accept keyed objects or arrays with a `key` on each entry. `locations` uses a spot-to-fish-weights object. See [boot.json Configuration](../core/boot.md) for file formats and the complete addon structure.
+
+## Medicine Drawer
 
 `maplebirch.tool.patch.pills.add(name, config)` integrates manual tablets with the native medicine drawer. Register during startup; there is no corresponding `boot.json` data field.
 
 > [!IMPORTANT]
 > Drawer registration only handles UI display and button hooks. The framework does **not** deduct inventory, apply effects, track dependence, or create pharmacy stock; handle these in `take()`, save initialization, and your own shop passages.
 
-### Entry Point
+### Pill registration
 
 ```javascript
 maplebirch.tool.patch.pills.add(name, config);
@@ -290,7 +321,7 @@ maplebirch.tool.patch.pills.add(name, config);
 
 The first argument `name` is the native item name; keep it stable and use a mod prefix. When a separate Chinese display name is needed, supply the optional `cn_name` field.
 
-### Config Fields
+### Pill fields
 
 | Field                          | Type                                                 | Purpose                                 |
 | :----------------------------- | :--------------------------------------------------- | :-------------------------------------- |
@@ -309,7 +340,7 @@ Only stocked tablets (`owned() > 0`) appear in the drawer, and taking one also r
 
 `indicators` supplies HTML hints to the native drawer, such as `<span class="green">- Stress</span>`. Native rendering hides them when blind stats are enabled. These strings only describe effects and do not apply them.
 
-### Complete Example
+### Pill example
 
 **framework.js**
 
@@ -343,7 +374,3 @@ maplebirch.tool.patch.pills.add('myMod tablets', {
 
 > [!TIP]
 > Keep native pharmacy shop entries on single lines and put prices, descriptions, and warnings on the confirmation page. Using `CustomLinkZone` with `[-1, widget]` places a section before the return link without cutting into the first native category.
-
----
-
-[Guide index](../README.md) · [中文](../../CN/patch/items.md)

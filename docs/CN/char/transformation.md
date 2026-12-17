@@ -1,19 +1,12 @@
-# 转化
+# 角色转化
 
 [指南目录](../README.md) · [English](../../EN/char/transformation.md)
 
-先确定玩家会在哪一步看见变化。选项旁的提示只预告效果，实际成长应在选择生效时结算。已有耳朵、尾巴等特征时，还要检查 `coexistConditions` 和绘制顺序。
+`maplebirch.char.transformation` 管理转化条件、成长、衰退和部位共存。选项提示用于预览效果，实际变化在玩家确认选择后结算。
 
-> [!IMPORTANT]
-> 提示只显示名称。把实际变化放在链接的点击分支里，反复打开页面时检查数值有没有变化。
+[转化规则](#转化规则) · [自定义转化](#自定义转化) · [配置字段](#配置字段) · [转化数据存储](#转化数据存储) · [配置示例](#配置示例) · [选项提示](#选项提示)
 
-[设置部位与成长](#设置部位与成长) · [在选择前显示提示](#在选择前显示提示)
-
-## 设置部位与成长
-
-### 基本介绍
-
-转化系统允许模组制作者为游戏添加自定义的形态变化，如兽化、神圣化、恶魔化等。通过此系统，您可以定义角色在不同转化阶段的外观、特性、条件和效果。
+## 转化规则
 
 ```javascript
 maplebirch.char.transformation.add(name, type, config);
@@ -36,8 +29,6 @@ flowchart TD
 > [!IMPORTANT]
 > 调用 `maplebirch.char.transformation.add()` 只负责登记定义、部件与图层，**不会**自动给角色增加转化点数或提升等级。实际剧情中仍需通过 `<<transform "dragon" 10>>` 增减点数，并由游戏周期结算 `<<transformationStateUpdate>>` 触发阈值升级与部件更新。
 
----
-
 ### 动物转化共存
 
 模组可添加运行时条件，允许原版与框架注册的 `physical` 转化共同成长：
@@ -47,8 +38,6 @@ maplebirch.char.transformation.coexistConditions.push(() => V.myMod?.hasCoexistT
 ```
 
 任一条件返回 `true` 时，`coexist` 为真。每次成长结算会逐项检查动物转化，保留各自的门槛和成长来源，同时跳过相互抑制与自然衰退。明确扣除点数或清除转化的行为仍然有效，神圣转化不受此开关影响。未注册条件或所有条件为假时，保留默认规则。眷属项圈自身的效果不变。
-
----
 
 ### 兼容钩子
 
@@ -72,9 +61,7 @@ maplebirch.tool.onInit(() => {
 
 兼容层可直接补充 `animalTransforms`、`animalMacros`、`historyTransforms` 及现有的点数、衰退和抑制配置。`protectConditions` 中任一条件为真时，跳过被动衰退和相互抑制，明确扣除点数仍然有效。注册应执行一次，`setup` 回调应避免重复添加条目。
 
----
-
-### 共用绘制与融合配置
+### 共用绘制与奇美拉配置
 
 `layers` 和 `combat.layers` 可以是图层表，也可以是返回图层表的函数。图层表直接登记，函数延后到游戏的 `StoryInit` 阶段执行，此时可读取已加载的原版 `Renderer.CanvasModels`。因此可在 `onInit` 登记转化和融合条件，不必等图像资源就绪。
 
@@ -137,15 +124,13 @@ maplebirch.tool.onInit(() => {
 ```
 
 - 部件的 `label` 可使用文本或函数，仅用于该转化的镜子选项。转化专属名称不会覆盖其他转化的通用名称。
-- `chimeras` 中的 `name` 是融合标识，`part` 是部件名，`sources` 列出参与融合的转化。每个来源的同名部件均可见时，镜子中才显示选项。
-- 框架统一接入原版融合默认值与镜子控件。开关存入 `$chimera[name][part]`，默认开启，保留玩家选择的关闭状态。相同标识可注册多个不同部件。
-- 融合贴图由转化自身的 `pre` 与 `layers` 选择，可沿用原版 `isChimeraEnabled(name, part)` 读取开关。
+- `chimeras` 中的 `name` 是奇美拉标识，`part` 是部件名，`sources` 列出参与融合的转化。每个来源的同名部件均可见时，镜子中才显示选项。
+- 在镜子的「模组：奇美拉」中切换部件。开关存入 `$chimera[name][part]`，默认开启，保留玩家选择的关闭状态。相同标识可注册多个不同部件。
+- 奇美拉贴图由转化自身的 `pre` 与 `layers` 选择，可沿用原版 `isChimeraEnabled(name, part)` 读取开关。
 
----
+## 自定义转化
 
-### 添加自定义转化
-
-#### 基本结构
+### 基本结构
 
 ```javascript
 // 在模组初始化时添加转化
@@ -263,11 +248,9 @@ maplebirch.tool.onInit(() => {
 });
 ```
 
----
+## 配置字段
 
-### 配置选项详解
-
-#### 必需参数
+### 必需参数
 
 | 参数    | 类型   | 说明                                           |
 | :------ | :----- | :--------------------------------------------- |
@@ -275,7 +258,7 @@ maplebirch.tool.onInit(() => {
 | `type`  | string | 转化类型：`'physical'`（物理转化）或自定义类型 |
 | `parts` | Array  | 转化部件定义数组                               |
 
-#### 转化部件 (parts) 与特质 (traits)
+### 部位与特质
 
 每个部件或特质对象包含：
 
@@ -296,7 +279,7 @@ traits: [
 ];
 ```
 
-#### 等级配置
+### 转化等级
 
 | 参数     | 类型     | 说明                      |
 | :------- | :------- | :------------------------ |
@@ -310,7 +293,7 @@ level: 6,
 update: [20, 40, 60, 80, 95, 100] // 达到 20 build 升 1 级，40 build 升 2 级...
 ```
 
-#### 衰退与压制系统
+### 衰退与压制
 
 | 参数                 | 类型       | 说明                                  |
 | :------------------- | :--------- | :------------------------------------ |
@@ -333,7 +316,7 @@ suppressConditions: [
 ]
 ```
 
-#### 转化消息
+### 转化消息
 
 ```javascript
 message: {
@@ -350,7 +333,7 @@ message: {
 
 `message` 按语言代码保存消息。当前语言没有对应消息时不会输出。`translations` 则是部件、特质等名称的双语数据，详见[翻译服务](../tool/language.md)。
 
-#### 预处理/后处理函数
+### 预处理与后处理
 
 顶层 `pre` 和 `post` 作用于 `main` 模型，用于修改 PC 常规人模渲染参数或在渲染后补充效果。`combat.pre`、`combat.post` 则作用于原版战斗 PC 模型 `combatMainPc`。
 
@@ -370,13 +353,11 @@ post: options => {
 }
 ```
 
-#### 转化图层
+### 转化图层
 
 顶层 `layers` 登记到 `main`，`combat.layers` 登记到 `combatMainPc`，不需要再手动重复注册。需要给其它模型增加独立图层时，再使用 `maplebirch.char.use(layers, target)`，`target` 使用原版 `Renderer.CanvasModels` 中的实际模型名。
 
----
-
-### 转化数据存储
+## 转化数据存储
 
 ```javascript
 V.maplebirch.transformation = {
@@ -399,11 +380,9 @@ V.transformationParts = {
 };
 ```
 
----
+## 配置示例
 
-### 完整示例
-
-#### 示例1：简单的精灵转化
+### 精灵转化
 
 ```javascript
 maplebirch.char.transformation.add('fairy', 'physical', {
@@ -430,7 +409,7 @@ maplebirch.char.transformation.add('fairy', 'physical', {
 });
 ```
 
-#### 示例2：元素转化
+### 元素转化
 
 ```javascript
 maplebirch.char.transformation.add('fire_elemental', 'elemental', {
@@ -462,8 +441,6 @@ maplebirch.char.transformation.add('fire_elemental', 'elemental', {
 });
 ```
 
----
-
 ### 特质归属与消息索引
 
 > [!NOTE]
@@ -474,11 +451,11 @@ maplebirch.char.transformation.add('fire_elemental', 'elemental', {
 > [!WARNING]
 > 外观部件开关与特质开关分别存储在 `V.transformationParts` 中，渲染图层时应判断 `isPartEnabled()`，不要只判断转化等级，否则玩家在镜子中隐藏部件后仍会被强行绘制。
 
-## 在选择前显示提示
+## 选项提示
 
 在选择链接外使用 `<<transform-hint "horse" "softbrown">>` 显示转化名称。
 
-```twine
+```twee
 <<link "继续前进" "Next Passage">>
   <<transform "horse" 5>>
 <</link>>
@@ -489,7 +466,3 @@ maplebirch.char.transformation.add('fire_elemental', 'elemental', {
 
 > [!NOTE]
 > 提示只渲染 `| <名称>` 格式的转化名称标签，与原版动物转化提示一致。此宏**不会**增加转化进度（仍需在链接或动作中调用 `<<transform>>`），且在玩家开启隐藏数值提示（`blindStatsEnabled`）时不显示任何内容。
-
----
-
-[指南目录](../README.md) · [English](../../EN/char/transformation.md)

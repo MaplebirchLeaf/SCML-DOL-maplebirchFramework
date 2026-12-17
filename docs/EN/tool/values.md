@@ -1,25 +1,12 @@
-# Data utilities
+# Utility functions
 
 [Guide index](../README.md) · [中文](../../CN/tool/values.md)
 
-To compare an outfit before and after dressing, copy the relevant clothing data with `maplebirch.utils.clone` first. Keeping a reference to the same object makes both views show the changed values.
+`maplebirch.utils` provides copying, comparison, merging, lookup and conversion functions. Merge operations modify their target. Copy a template with `clone` before modifying it.
 
-> [!WARNING]
-> Check who owns the target before merging. Copy the template first if you need it unchanged.
+[Calling conventions](#calling-conventions) · [Function index](#function-index) · [clone](#clone) · [merge / append / cover](#merge--append--cover) · [contains](#contains) · [random / either](#random--either) · [Bytes and Base64](#bytes-and-base64) · [Global functions](#global-functions)
 
-Utilities are shared APIs for mod scripts. They reduce repeated code around:
-
-- Cloning, comparing, and merging objects or arrays.
-- Checking containment in arrays, objects, `Set`, `Map`, and strings.
-- Picking random array items, including weighted choices.
-- Converting string case.
-- Clamping numbers.
-- Checking image resources.
-- Handling text, JSON, bytes, and Base64.
-
-The framework installs prototype/static helpers during initialization, and also exposes common helpers globally.
-
-## Preferred Style
+## Calling conventions
 
 Use `maplebirch.utils` functions when operating on an existing value; array and string instance methods (`contains`/`convert`, etc.) are still available:
 
@@ -66,7 +53,7 @@ const input = 145;
 const value = Math.clamp(input, 0, 100); // 100
 ```
 
-## Prototype vs Static Methods
+### Instance and static methods
 
 > [!WARNING]
 > `maplebirch.utils.merge`, `append`, and `cover` all **modify and return their first argument**. Prefer `Object.merge()`, `Object.append()`, `Object.cover()`, `Array.merge()`, `Array.append()`, and `Array.cover()` when you do not want to mutate existing data.
@@ -98,7 +85,7 @@ const list = Array.append(base, extra); // ['home', 'schoolNote:library']
 
 Prefer `Object.merge()`, `Object.append()`, `Object.cover()`, `Array.merge()`, `Array.append()`, and `Array.cover()` when you do not want to mutate existing data.
 
-## Common Methods
+## Function index
 
 | Method                                              | Description                                              |
 | :-------------------------------------------------- | :------------------------------------------------------- |
@@ -219,7 +206,7 @@ Multiple sources are applied in order; later sources win:
 const options = Object.merge(defaults, modDefaults, playerOptions);
 ```
 
-## mergefn / appendfn / coverfn
+### mergefn / appendfn / coverfn
 
 Filtered variants call a filter before each field is merged.
 
@@ -415,10 +402,10 @@ if (result) {
 }
 ```
 
-Use `await loadImage(src)` to get the URL. If no mod supplies the image, the original path is tried. Show a placeholder if the result is `false`. [Retry after replacing a file](zones.md#image-resources).
+Use `await loadImage(src)` to get the URL. If no mod supplies the image, the original path is tried. Show a placeholder if the result is `false`. [Retry after replacing a file](zones.md#image-assets).
 
 > [!TIP]
-> Call `maplebirch.host.modLoader.resources.clear(path)` before retrying a cached failure. See [image resources](zones.md#image-resources) for existence checks and normalization.
+> Call `maplebirch.host.modLoader.resources.clear(path)` before retrying a cached failure. See [image resources](zones.md#image-assets) for existence checks and normalization.
 
 ## Bytes and Base64
 
@@ -447,7 +434,7 @@ const buffer = base64ToArrayBuffer(base64);
 | `base64ToBytes(base64)`       | Convert Base64 to bytes                        |
 | `base64ToArrayBuffer(base64)` | Convert Base64 to `ArrayBuffer`                |
 
-## Text and Authentication Helpers
+## Text and authentication helpers
 
 ```javascript
 escapeHtmlText('<b>text</b>'); // &lt;b&gt;text&lt;/b&gt;
@@ -513,7 +500,7 @@ Common methods:
 | `else(result)`                   | Default result                      |
 | `match(value, meta)`             | Execute matching                    |
 
-## Global Functions
+## Global functions
 
 Common helpers are also available globally (equivalent to the `maplebirch.utils` functions):
 
@@ -532,7 +519,3 @@ loadImage(src);
 ```
 
 New code should prefer `maplebirch.utils` functions or static methods because they make it clearer which value is being operated on.
-
----
-
-[Guide index](../README.md) · [中文](../../CN/tool/values.md)

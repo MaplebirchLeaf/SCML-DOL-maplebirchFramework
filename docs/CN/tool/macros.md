@@ -1,40 +1,31 @@
-# 宏与弹窗
+# SugarCube 宏与文本输出
 
 [指南目录](../README.md) · [English](../../EN/tool/macros.md)
 
-先在控制台执行 `$.wiki('<<maplebirchReplace "maplebirchOptions">>')`，确认能打开原版浮窗。正文内容由 widget 提供，标题和尺寸可以单独调整。要写人物对话，另见 [`npcRemember` 和 `npcRecall`](../npc/memory.md)。
+在 Twee 中使用框架宏创建多语言控件、替换弹窗内容或输出格式化文本。需要自定义宏或调整原版宏时，在脚本中使用 `maplebirch.tool.macro`。
 
-> [!NOTE]
-> 关闭按钮由原版浮窗提供。多个人名可以各自拥有点击事件，正文无需使用重复的 `id`。
+[内置宏](#内置宏) · [maplebirchReplace](#maplebirchreplace) · [自定义宏](#自定义宏) · [包装已有宏](#包装已有宏) · [文本构建与输出](#文本构建与输出)
 
-[使用与扩展 SugarCube 宏](#使用与扩展-sugarcube-宏) · [拼接和插入带样式的文本](#拼接和插入带样式的文本)
-
-## 使用与扩展 SugarCube 宏
-
-### 用来做什么
-
-框架提供了一组 SugarCube 宏，主要用于多语言文本、按钮、链接、列表和选项生成。它们适合写在 `.twee`、widget 或 passage 内容中。
+## 内置宏
 
 单语言正文直接写文本，按钮和链接也可使用 SugarCube 原有的 `<<button>>`、`<<link>>`。需要按语言切换内容或标签时，再使用下列多语言宏。
 
-### 常用宏
-
-| 宏                         | 用途                     |
-| :------------------------- | :----------------------- |
-| `<<language>>`             | 按当前语言显示不同内容块 |
-| `<<lanSwitch>>`            | 输出当前语言对应文本     |
-| `<<lanButton>>`            | 多语言按钮               |
-| `<<lanLink>>`              | 多语言链接               |
-| `<<lanListbox>>`           | 多语言下拉框             |
-| `<<radiobuttonsfrom>>`     | 从数组/对象生成单选按钮  |
-| `<<maplebirchTextOutput>>` | 输出文本工具注册的内容   |
-| `<<maplebirchReplace>>`    | 替换框架覆盖层内容       |
+| 宏                         | 用途                        |
+| :------------------------- | :-------------------------- |
+| `<<language>>`             | 按当前语言显示不同内容块    |
+| `<<lanSwitch>>`            | 输出当前语言对应文本        |
+| `<<lanButton>>`            | 多语言按钮                  |
+| `<<lanLink>>`              | 多语言链接                  |
+| `<<lanListbox>>`           | 多语言下拉框                |
+| `<<radiobuttonsfrom>>`     | 从数组/对象生成单选按钮     |
+| `<<maplebirchTextOutput>>` | 输出文本工具注册的内容      |
+| `<<maplebirchReplace>>`    | 在原版弹窗中显示指定 widget |
 
 ### language
 
 按当前 `maplebirch.Language` 显示对应内容。语言代码写在 `option` 子标签上，不写在 `language` 的参数中。`option` 不需要结束标签；没有匹配项时不输出正文。
 
-```twine
+```twee
 <<language>>
   <<option "CN">>中文内容
   <<option "EN">>English content
@@ -43,7 +34,7 @@
 
 内容块中可以继续写 SugarCube 代码：
 
-```twine
+```twee
 <<language>>
   <<option "CN">>
     <<link "继续">><<goto "Next">><</link>>
@@ -59,26 +50,26 @@
 
 输出当前语言对应文本。
 
-```twine
+```twee
 <<lanSwitch "Hello" "你好">>
 ```
 
 如果已经在翻译表中写好 `myMod.shop.open`，传一个带点的键就能复用同一句话。切换语言时，页面上的文字也会更新。
 
-```twine
+```twee
 <<lanSwitch "myMod.shop.open">>
 ```
 
 对象数据可先存入变量，再传入宏：
 
-```twine
+```twee
 <<set _greeting to { EN: "Hello", CN: "你好" }>>
 <<lanSwitch _greeting>>
 ```
 
 也可以在表达式中使用：
 
-```twine
+```twee
 <<= lanSwitch("Save", "保存")>>
 ```
 
@@ -90,7 +81,7 @@
 
 第一项固定为英文，第二项固定为中文。直接写数组，不需要反引号。两项必须都是字符串，每种语言写完整文本，不使用分段拼接数组。当前语言文本为空时，回退到另一项。
 
-```twine
+```twee
 <<lanButton ['Open guide', '打开指南'] 'class:teal'>>
   <<set $guideOpen to true>>
 <</lanButton>>
@@ -102,7 +93,7 @@
 
 复用的公共文本可以继续使用翻译键。变量可以保存翻译键或双语数组：
 
-```twine
+```twee
 <<lanButton "myMod:start">>
   <<goto "StartPassage">>
 <</lanButton>>
@@ -125,7 +116,7 @@
 | `icon:mirror.png`                          | 在文本前添加图标                 |
 | `icon-only`                                | 只显示图标，文本仍用作无障碍标签 |
 
-```twine
+```twee
 <<lanButton ['Open guide', '打开指南'] 'title' 'class:teal'>>
   <<set $guideOpen to true>>
 <</lanButton>>
@@ -135,9 +126,9 @@
 
 创建链接，文本会随语言切换刷新。第二个非样式字符串指定目标 passage，内容在点击时执行，然后跳转。
 
-#### 跳转链接
+#### 段落跳转
 
-```twine
+```twee
 <<lanLink ['Go to town (0:02)', '前往城镇 (0:02)'] 'Town'>>
   <<pass 2>>
 <</lanLink>>
@@ -149,18 +140,18 @@
 
 不指定目标 passage 时，链接执行内容，不自动跳转。只有链接需要强调时，直接给链接添加颜色类：
 
-```twine
+```twee
 <<lanSwitch 'Reload required.' '需要重载。'>>
 <<lanLink ['Reload now', '立即重载'] 'class:teal'>>
   <<run window.location.reload()>>
 <</lanLink>>
 ```
 
-#### 原有写法
+#### 链接语法
 
 翻译键、变量、反引号表达式与 SugarCube 链接标记继续支持：
 
-```twine
+```twee
 <<lanLink "myMod:goTown" "Town">><</lanLink>>
 <<lanLink [[myMod:goTown|Town]]>><</lanLink>>
 
@@ -176,7 +167,7 @@
 
 `lanLink` 和 `lanButton` 的标签可以直接写 `<<him>>`、`<<nnpc_him "Robin">>`、`<<print _name>>` 等显示宏，无需先拼接临时变量：
 
-```twine
+```twee
 <<lanLink ['Ask <<him>> to stay', '请<<him>>留下'] 'My Mod Stay'>><</lanLink>>
 ```
 
@@ -189,7 +180,7 @@
 
 创建多语言下拉框。第一个参数是带引号的变量名，选项值与显示文本分开。
 
-```twine
+```twee
 <<lanListbox "$myMod.mode" autoselect>>
   <<option "myMod:mode.easy" "easy">>
   <<option "myMod:mode.normal" "normal">>
@@ -201,7 +192,7 @@
 
 `option` 使用原版参数解析，数组需要反引号或变量。不要照搬 `lanLink` 的裸数组写法：
 
-```twine
+```twee
 <<lanListbox "$myMod.mode" autoselect>>
   <<option `['Easy', '简单']` 'easy'>>
   <<option `['Hard', '困难']` 'hard'>>
@@ -214,7 +205,7 @@
 
 `optionsfrom` 支持数组、对象、Map、Set。数组和 Set 的每项同时作为标签与值，对象和 Map 使用键作为标签、对应值作为选项值：
 
-```twine
+```twee
 <<set _options to new Map([
   ['myMod:mode.easy', 'easy'],
   ['myMod:mode.hard', 'hard']
@@ -228,21 +219,21 @@
 
 从数组或字符串生成一组单选按钮。
 
-```twine
+```twee
 <<radiobuttonsfrom "$myMod.mode" "easy|normal|hard">>
 <</radiobuttonsfrom>>
 ```
 
 方括号里填翻译键。下面的按钮显示「前置」和「后置」，选中后写入 `front` 或 `back`。切换语言只会改变显示文字。
 
-```twine
+```twee
 <<radiobuttonsfrom "$myMod.layer" "front[npc.layer.front]|back[npc.layer.back]">>
 <</radiobuttonsfrom>>
 ```
 
 选项来自脚本时，每项按「存档值、显示文字」排列。文字也可以用自己的翻译键。
 
-```twine
+```twee
 <<set _options = [["easy", "myMod.mode.easy"], ["normal", "myMod.mode.normal"]]>>
 <<radiobuttonsfrom "$myMod.mode" _options>>
 <</radiobuttonsfrom>>
@@ -250,7 +241,7 @@
 
 第三个参数可指定分隔符：
 
-```twine
+```twee
 <<radiobuttonsfrom "$myMod.mode" "easy|normal|hard" " / ">>
 <</radiobuttonsfrom>>
 ```
@@ -259,17 +250,17 @@
 
 输出由文本工具注册的内容。
 
-```twine
+```twee
 <<maplebirchTextOutput "myTextKey">>
 ```
 
-相关功能见 [文本工具](#拼接和插入带样式的文本)。
+相关功能见 [文本工具](#文本构建与输出)。
 
-### maplebirchReplace
+## maplebirchReplace
 
 让原版 `<<overlayReplace>>` 负责开关浮窗，再用指定宏替换 `#customOverlayContent`。再次打开同名浮窗会关闭它。请使用模组自己的宏名，避免与原版面板重名。
 
-```twine
+```twee
 /* 沿用原版大小和自定义标题。 */
 <<maplebirchReplace 'my-mod-hint' 'title'>>
 
@@ -293,7 +284,7 @@ maplebirch.tool.overlay.replace('my-mod-note', { content: hint, width: '18rem' }
 
 `width` 和 `height` 使用 CSS 长度。完全省略时沿用原版尺寸。`title: true` 和原有的 `'title'` 都先查找 `titleMyModHint`，再查找 `title-my-mod-hint`。自定义标题宏负责放置关闭按钮。省略标题时保留原版顶栏，使用 `<<closeButton>>` 和 `<<closeButtonMobile>>` 显示对应的关闭按钮。
 
-### 自定义宏
+## 自定义宏
 
 可以通过 `maplebirch.tool.defineS()` 定义返回文本或节点的 SugarCube 宏。
 
@@ -307,7 +298,7 @@ maplebirch.tool.defineS('myModHello', name => {
 
 在 passage 中使用：
 
-```twine
+```twee
 <<myModHello "Robin">>
 ```
 
@@ -324,9 +315,9 @@ maplebirch.tool.define('myModRaw', function () {
 > [!WARNING]
 > 新宏默认在 `:sugarcube` 安装。这时原版 Twee widget 还没注册。需要替换原版 widget 时选 `:storyinit` 或更晚的事件，避免抢占原版宏名。
 
-#### 按事件安装宏
+### 安装时机
 
-`define()`、`defineS()`、`wrap()`、`before()`、`after()` 的最后一个参数都接受[框架事件](../core/events.md#监听游戏事件)或自定义事件名。下面是常用时机。
+`define()`、`defineS()`、`wrap()`、`before()`、`after()` 的最后一个参数都接受[框架事件](../core/events.md#事件监听)或自定义事件名。下面是常用时机。
 
 | 事件          | 何时安装                                                                      |
 | ------------- | ----------------------------------------------------------------------------- |
@@ -356,7 +347,7 @@ maplebirch.on(':variable', () => {
 });
 ```
 
-#### 包装现有宏
+## 包装已有宏
 
 `maplebirch.tool.wrap(name, wrapper, phase)` 也可写成 `maplebirch.tool.macro.wrap(...)`。同一事件中排队的定义先安装，包装随后按登记顺序叠加。`wrapper` 保留原版宏的上下文和定义属性。调用 `next()` 执行上一层处理器，通过 `this.args`、`this.payload` 和 `this.output` 读取参数与输出。
 
@@ -364,11 +355,11 @@ maplebirch.on(':variable', () => {
 
 同一个缺省分支可以有多个包装。框架从外层开始尝试，采用第一个返回的字符串。返回 `undefined` 会继续尝试下一层，返回空字符串会结束查找。宏调用其它 widget 时，内层 widget 使用自己的回退规则。
 
-#### 在原宏前后执行代码
+### 原版宏的前后处理
 
 把下面的代码放进模组的 `framework.js` 或模块的 `preInit()`。**第三个参数决定何时安装钩子，回调则在游戏每次调用目标宏时执行。** 对同步宏，`before` 和 `after` 都会自动调用原宏并保留它的返回值。
 
-##### 开局时添加一个默认选项
+#### 开局默认值
 
 ```javascript
 // Start 页面会调用 <<gameStartOnly>>。选择 after，等原版建好 $options 再写入。
@@ -388,7 +379,7 @@ maplebirch.tool.macro.after(
 
 在开局页的控制台查看 `V.options.myMod.showGreetings`，首次应为 `true`。直接恢复存档时可能跳过 `Start`。要给已有存档补字段，参见 [`:variable` 和 `:onLoad`](../core/events.md#存档与读档)。
 
-##### 在宏读取参数前补默认值
+#### 参数默认值
 
 ```javascript
 // 先定义前面的 myModHello，再安装这个钩子。
@@ -403,7 +394,7 @@ maplebirch.tool.macro.before(
 );
 ```
 
-##### 按玩家设置决定是否执行原宏
+#### 条件执行
 
 ```javascript
 maplebirch.tool.macro.wrap(
@@ -421,18 +412,18 @@ maplebirch.tool.macro.wrap(
 
 同一个宏后安装的包装在外层。上例关闭问候时，内层的 `before` 和原宏都会跳过。安装时找不到目标宏，框架会记录警告。
 
-### 补充说明
+### 宏使用说明
 
 - 多语言宏会在语言切换后尽量刷新自身文本。
 - 翻译键建议带模组名前缀。
 - `lanButton` 和 `lanLink` 内部可以写 SugarCube 动作。
-- 需要生成复杂文本时，可把逻辑放到 [文本工具](#拼接和插入带样式的文本) 中。
+- 需要生成复杂文本时，可把逻辑放到 [文本工具](#文本构建与输出) 中。
 
-## 拼接和插入带样式的文本
+## 文本构建与输出
 
 通过 `maplebirch.tool.text` 注册内容、构建片段或修改现有节点。操作现有页面时传入事件提供的根节点。省略替换方法的根节点才会查找当前页面的 `#passage-content`。
 
-### 使用入口
+### 文本工具接口
 
 静态方法直接通过 `maplebirch.tool.text` 调用。需要分开收集提示时，每组创建自己的 `Store`。按插入顺序去重，`play` 返回拼接结果。刷新页面后重新创建。
 
@@ -442,7 +433,7 @@ hints.push('带上雨伞。', '图书馆即将闭馆。', '带上雨伞。');
 console.log(hints.play); // 带上雨伞。图书馆即将闭馆。
 ```
 
-### 最小示例
+### 文本示例
 
 ```typescript
 const text = maplebirch.tool.text;
@@ -481,7 +472,7 @@ maplebirch.tool.inject({
 | `renderInto(root, keys, context?)` | 在指定 `Element` 或 `DocumentFragment` 中追加内容                          |
 | `render(macro, keys)`              | 写入 SugarCube 宏的输出，并提供宏上下文                                    |
 
-想把标题和详情分开维护，可以登记两个 key，再按需要的顺序一起输出。下面是一个独立例子：只在学校图书馆追加信息。
+标题与详情可以分别登记，按显示顺序输出。以下示例只在学校图书馆追加信息。
 
 ```typescript
 const text = maplebirch.tool.text;
@@ -519,7 +510,7 @@ maplebirch.on(':passagedisplay', (passage, root) => {
 
 宏入口支持字符串、字符串数组和逗号分隔的键名：
 
-```twine
+```twee
 <<maplebirchTextOutput "myMod:header,myMod:details">>
 ```
 
@@ -561,6 +552,4 @@ maplebirch.on(':passagedisplay', (_passage, root) => {
 > [!WARNING]
 > `renameLink` 会重建标签内容，原链接内的子节点不会保留。`replaceLink` 先解析再替换，解析抛错或生成 `.error` 时保留原链接，但解析过程中执行的 Wiki 副作用不会回滚。
 
----
-
-[指南目录](../README.md) · [English](../../EN/tool/macros.md) · [翻译](language.md) · [页面接入](zones.md)
+[翻译](language.md) · [页面接入](zones.md)

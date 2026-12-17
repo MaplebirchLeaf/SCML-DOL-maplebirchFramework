@@ -2,30 +2,24 @@
 
 [指南目录](../README.md) · [English](../../EN/dynamic/state.md)
 
-卧室提醒每次都要显示，用 [`Footer`](../tool/zones.md) 就够了。借书后第一次回卧室才提示，用 `append` 消费一次待办标记。如果玩家必须先处理这件事才能继续，再看 `gate` 的截断选项。
+`maplebirch.dynamic.State` 在段落正文之前检查 `gate`，在正文之后检查 `append`。在启动脚本或模块的 `preInit()` 中登记一次。固定显示的内容可直接使用[页面区域](../tool/zones.md)。
 
-> [!WARNING]
-> 条件可能被反复查询。把加点和消耗标记放进 `action` 或玩家点击的分支，避免重绘时再次结算。
+[触发条件与状态更新](#触发条件与状态更新) · [事件注册](#事件注册) · [配置字段](#配置字段) · [页首事件](#页首事件) · [页尾事件](#页尾事件)
 
-[先设计触发与完成](#先设计触发与完成) · [使用入口](#使用入口) · [执行顺序](#执行顺序) · [配置字段](#配置字段) · [页首提醒](#页首提醒) · [替换正文的场景](#替换正文的场景) · [页面末尾补充](#页面末尾补充)
+## 触发条件与状态更新
 
-交谈结束后，想在页面末尾留一句提示；某件事还没处理，想等玩家回到指定地点时再出现——这些都可以交给状态事件。
-
-框架会在段落正文开始前检查 `gate`，在正文结束后检查 `append`。把事件登记在加载脚本或模块 `preInit()` 中，之后让它随着页面检查即可，不需要每次渲染都重新注册。
-
-## 先设计触发与完成
+> [!IMPORTANT]
+> 条件可能被重复查询。将数值变化和物品消耗放在 `action` 或点击回调中。
 
 | 环节            | 负责什么                 | 本页提醒示例                 |
 | :-------------- | :----------------------- | :--------------------------- |
 | 存档初始化      | 补缺失的状态，不重置进度 | `noticePending` 默认 `false` |
 | 实际行动        | 让事件进入待处理状态     | 行动成功后设为 `true`        |
 | `cond`          | 查询资格与页面范围       | 读取待处理标记               |
-| `action`        | 同步结算或消费待处理状态 | 派发后设为 `false`           |
+| `action`        | 同步结算或清除待处理标记 | 派发后设为 `false`           |
 | `output` widget | 显示结果或提供后续行动   | 提醒文本与必要出口           |
 
-可以把待处理标记想成留给下个页面的一张便条：行动完成时写下它，条件读取它，准备显示时再收起来。初始化和读档补齐的方法见[开发流程](../bedroom.md)。如果提示一直没有出现，先看看行动是否真的把标记设成了 `true`。
-
-## 使用入口
+## 事件注册
 
 ```javascript
 maplebirch.dynamic.State.add('gate', 'myMod:notice', options);
@@ -34,7 +28,7 @@ maplebirch.dynamic.State.remove('gate', 'myMod:notice');
 
 注册、注销均返回是否成功。`gate` 和 `append` 分别保存自己的事件，同类事件 ID 不能重复。
 
-## 执行顺序
+### 执行顺序
 
 ```mermaid
 flowchart TD
@@ -60,21 +54,35 @@ flowchart TD
 
 ## 配置字段
 
-| 字段            | 默认        | 说明                                      |
-| :-------------- | :---------- | :---------------------------------------- |
-| `output`        | 无          | 要渲染的 widget 名称，不是任意 Twine 文本 |
-| `action()`      | 无          | 同步执行状态修改                          |
-| `cond()`        | 返回 `true` | 是否具备触发资格                          |
-| `priority`      | `0`         | 数值较大者先执行                          |
-| `once`          | `false`     | 触发后移除本次运行的注册                  |
-| `forceExit`     | `false`     | 布尔值或函数，只对 `gate` 截断有效        |
-| `extra.passage` | 无          | 只在指定标题数组中触发                    |
-| `extra.exclude` | 无          | 排除指定标题数组                          |
-| `extra.match`   | 无          | 用正则匹配 passage 标题                   |
+| 字段            | 默认        | 说明                                       |
+| :-------------- | :---------- | :----------------------------------------- |
+| `output`        | 无          | 要渲染的 widget 名称，不是任意 Twine 文本  |
+| `action()`      | 无          | 同步执行状态修改                           |
+| `cond`          | 返回 `true` | 可传一个判断函数或一组函数，全部通过才触发 |
+| `cooldown`      | `0`         | 同一事件两次成功触发之间的游戏秒数         |
+| `priority`      | `0`         | 数值较大者先执行                           |
+| `once`          | `false`     | 触发后移除本次运行的注册                   |
+| `forceExit`     | `false`     | 布尔值或函数，只对 `gate` 截断有效         |
+| `extra.passage` | 无          | 只在指定标题数组中触发                     |
+| `extra.exclude` | 无          | 排除指定标题数组                           |
+| `extra.match`   | 无          | 用正则匹配 passage 标题                    |
 
 所有范围条件共同生效。条件或动作报错会记录到框架诊断。
 
-## 页首提醒
+下例在周末且 `V.myMod.open` 为真时显示咖啡馆提示。两次触发至少间隔一小时。
+
+```javascript
+maplebirch.dynamic.State.add('append', 'cafe:tip', {
+  extra: { passage: ['Cafe'] },
+  cond: [() => maplebirch.dynamic.Time.matches({ weekDay: [1, 7] }), () => V.myMod.open],
+  cooldown: 3600,
+  output: 'cafeTip'
+});
+```
+
+剧情、时间和天气事件都支持 `cooldown`，计时随存档恢复。天气事件只限制再次进入。用 `once` 在本次运行中移除事件，永久完成的任务在模组存档里单独记录。
+
+## 页首事件
 
 先在模组的状态初始化中创建 `V.myMod`。脚本注册判断，Twee 定义输出 widget：
 
@@ -94,7 +102,7 @@ maplebirch.dynamic.State.add('gate', 'myMod:notice', {
 });
 ```
 
-```twine
+```twee
 :: My Mod Notices [widget]
 <<widget 'myModNotice'>>
   <span class='teal'>你有一件事情需要处理。</span><br><br>
@@ -105,7 +113,7 @@ maplebirch.dynamic.State.add('gate', 'myMod:notice', {
 
 如果提醒需要玩家确认，将上面注册中的 `action` 删除，保留 `cond`，并把 widget 改为：
 
-```twine
+```twee
 :: My Mod Notices [widget]
 <<widget 'myModNotice'>>
   <span class='teal'>你有一件事情需要处理。</span>
@@ -120,7 +128,7 @@ maplebirch.dynamic.State.add('gate', 'myMod:notice', {
 > [!TIP]
 > 这两种消费方式二选一，不要同时登记同名事件。后一种在点击前会保留待处理状态，重新进入符合条件的页面或读回未确认的存档时仍会提醒。状态事件只负责检查和输出，不提供持久化的“已读”机制。页内 `linkreplace` 不会创建新历史段落；若确认必须随本次操作进入存档快照，应在真正离开提示场景的链接中清除标记。
 
-## 替换正文的场景
+### 替换正文与保留出口
 
 ```javascript
 maplebirch.dynamic.State.add('gate', 'myMod:encounter', {
@@ -138,7 +146,7 @@ maplebirch.dynamic.State.add('gate', 'myMod:encounter', {
 > [!WARNING]
 > `forceExit` 截断段落时，输出 widget 必须提供完整场景和可用出口，否则玩家会被卡在当前页面。示例的目标 passage 由模组提供，不是原版地点：
 
-```twine
+```twee
 :: My Mod Encounters [widget]
 <<widget 'myModEncounter'>>
   有人挡住了去路。<br><br>
@@ -148,9 +156,9 @@ maplebirch.dynamic.State.add('gate', 'myMod:encounter', {
 <</widget>>
 ```
 
-## 页面末尾补充
+## 页尾事件
 
-沿用[卧室提醒](../bedroom.md)。在[推荐书](../npc/memory.md)的点击分支中，加一句 `<<set $schoolNote.readLater to true>>`。进入卧室时消费这条标记。第二次进入时，书仍借过，提醒已经读完。
+`append` 在段落末尾输出结果。一次性提醒用存档字段记录是否待显示。以下脚本和 widget 摘自[综合示例](../library.md)，在确认选择时将 `$schoolNote.readLater` 设为 `true`。
 
 ```javascript
 maplebirch.dynamic.State.add('append', 'schoolNote:reading', {
@@ -163,7 +171,7 @@ maplebirch.dynamic.State.add('append', 'schoolNote:reading', {
 });
 ```
 
-```twine
+```twee
 :: Book Reminder [widget]
 <<widget "bookReminder">>
   睡前还有时间读两页书。

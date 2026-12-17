@@ -1,23 +1,14 @@
-# Macros and overlays
+# SugarCube macros and text output
 
 [Guide index](../README.md) · [中文](../../CN/tool/macros.md)
 
-Run `$.wiki('<<maplebirchReplace "maplebirchOptions">>')` in the console to open the game’s overlay. A widget supplies its content. You can set the title and size separately. For dialogue see [`npcRemember` and `npcRecall`](../npc/memory.md).
+Use framework macros in Twee for multilingual controls, overlay content and formatted text. Use `maplebirch.tool.macro` in scripts to define macros or extend existing ones.
 
-> [!NOTE]
-> The game supplies the close button. Each name can have its own click handler without repeating the same DOM `id`.
+[Built-in macros](#built-in-macros) · [maplebirchReplace](#maplebirchreplace) · [Custom macros](#custom-macros) · [Wrapping existing macros](#wrapping-existing-macros) · [Building and rendering text](#building-and-rendering-text)
 
-[Use and extend SugarCube macros](#use-and-extend-sugarcube-macros) · [Compose and insert styled text](#compose-and-insert-styled-text)
-
-## Use and extend SugarCube macros
-
-### Purpose
-
-The framework adds SugarCube macros for multilingual text, buttons, links, listboxes, radio options, and text output. They are intended for `.twee`, widget, and passage content.
+## Built-in macros
 
 Write single-language prose directly. SugarCube's own `<<button>>` and `<<link>>` are also available. Use the multilingual macros below when content or labels need to switch languages.
-
-### Common Macros
 
 | Macro                      | Purpose                                |
 | :------------------------- | :------------------------------------- |
@@ -28,13 +19,13 @@ Write single-language prose directly. SugarCube's own `<<button>>` and `<<link>>
 | `<<lanListbox>>`           | Multilingual listbox                   |
 | `<<radiobuttonsfrom>>`     | Generate radio buttons from data       |
 | `<<maplebirchTextOutput>>` | Output registered text builder content |
-| `<<maplebirchReplace>>`    | Replace framework overlay content      |
+| `<<maplebirchReplace>>`    | Show a widget in the game overlay      |
 
 ### language
 
 Select content using `maplebirch.Language`. Put the language code on an `option` child tag, rather than on `language`. Child tags do not need a closing tag. If no option matches, nothing is output.
 
-```twine
+```twee
 <<language>>
   <<option "CN">>中文内容
   <<option "EN">>English content
@@ -43,7 +34,7 @@ Select content using `maplebirch.Language`. Put the language code on an `option`
 
 You can continue writing SugarCube code inside each block:
 
-```twine
+```twee
 <<language>>
   <<option "CN">>
     <<link "继续">><<goto "Next">><</link>>
@@ -59,26 +50,26 @@ You can continue writing SugarCube code inside each block:
 
 Output text for the current language.
 
-```twine
+```twee
 <<lanSwitch "Hello" "你好">>
 ```
 
 If your translation table already defines `myMod.shop.open`, pass that dotted key on its own. The label updates when the language changes.
 
-```twine
+```twee
 <<lanSwitch "myMod.shop.open">>
 ```
 
 Store object data in a variable before passing it to the macro:
 
-```twine
+```twee
 <<set _greeting to { EN: "Hello", CN: "你好" }>>
 <<lanSwitch _greeting>>
 ```
 
 It can also be called inside expressions:
 
-```twine
+```twee
 <<= lanSwitch("Save", "保存")>>
 ```
 
@@ -90,7 +81,7 @@ Create a button whose label updates when the language changes. Its body runs on 
 
 The first entry is English and the second is Chinese. Write the array directly, without backticks. Both entries must be strings containing complete labels, rather than translation segments. An empty entry falls back to the other language.
 
-```twine
+```twee
 <<lanButton ['Open guide', '打开指南'] 'class:teal'>>
   <<set $guideOpen to true>>
 <</lanButton>>
@@ -98,11 +89,11 @@ The first entry is English and the second is Chinese. Write the array directly, 
 
 These labels stay in Twee. They require no translation-key registration and are not added to the translation table.
 
-#### Translation keys and variables
+#### Keys and variables
 
 Shared text may still use translation keys. A variable may contain either a key or a bilingual array:
 
-```twine
+```twee
 <<lanButton "myMod:start">>
   <<goto "StartPassage">>
 <</lanButton>>
@@ -113,7 +104,7 @@ Shared text may still use translation keys. A variable may contain either a key 
 <</lanButton>>
 ```
 
-#### Style arguments
+#### Style parameters
 
 These arguments also apply to `lanLink`. They are separate from the label and target passage:
 
@@ -125,7 +116,7 @@ These arguments also apply to `lanLink`. They are separate from the label and ta
 | `icon:mirror.png`                             | Add an icon before the label                                   |
 | `icon-only`                                   | Show only the icon, retaining the text as its accessible label |
 
-```twine
+```twee
 <<lanButton ['Open guide', '打开指南'] 'title' 'class:teal'>>
   <<set $guideOpen to true>>
 <</lanButton>>
@@ -135,9 +126,9 @@ These arguments also apply to `lanLink`. They are separate from the label and ta
 
 Create a link whose label updates when the language changes. The next string that is not a style argument specifies the target passage. The body runs on click, followed by navigation.
 
-#### Passage links
+#### Passage navigation
 
-```twine
+```twee
 <<lanLink ['Go to town (0:02)', '前往城镇 (0:02)'] 'Town'>>
   <<pass 2>>
 <</lanLink>>
@@ -149,18 +140,18 @@ The time in the label is display text. Advancing time still requires `pass` in t
 
 Without a target passage, the link runs its body without automatic navigation. Apply a colour class to the link when only the action needs emphasis:
 
-```twine
+```twee
 <<lanSwitch 'Reload required.' '需要重载。'>>
 <<lanLink ['Reload now', '立即重载'] 'class:teal'>>
   <<run window.location.reload()>>
 <</lanLink>>
 ```
 
-#### Existing syntax
+#### Link syntax
 
 Translation keys, variables, backtick expressions, and SugarCube link markup remain supported:
 
-```twine
+```twee
 <<lanLink "myMod:goTown" "Town">><</lanLink>>
 <<lanLink [[myMod:goTown|Town]]>><</lanLink>>
 
@@ -176,7 +167,7 @@ Translation keys, variables, backtick expressions, and SugarCube link markup rem
 
 Labels in `lanLink` and `lanButton` can contain display macros such as `<<him>>`, `<<nnpc_him "Robin">>` and `<<print _name>>` directly, without an intermediate text variable:
 
-```twine
+```twee
 <<lanLink ['Ask <<him>> to stay', '请<<him>>留下'] 'My Mod Stay'>><</lanLink>>
 ```
 
@@ -189,7 +180,7 @@ Case conversion runs afterwards. Icons and styles still use their own arguments,
 
 Create a multilingual listbox. The first argument is a quoted variable name. Option values are separate from display labels.
 
-```twine
+```twee
 <<lanListbox "$myMod.mode" autoselect>>
   <<option "myMod:mode.easy" "easy">>
   <<option "myMod:mode.normal" "normal">>
@@ -201,7 +192,7 @@ Create a multilingual listbox. The first argument is a quoted variable name. Opt
 
 `option` uses native argument parsing, so arrays require backticks or a variable. Do not copy the bare-array syntax from `lanLink`:
 
-```twine
+```twee
 <<lanListbox "$myMod.mode" autoselect>>
   <<option `['Easy', '简单']` 'easy'>>
   <<option `['Hard', '困难']` 'hard'>>
@@ -214,7 +205,7 @@ When the value is omitted, the English label supplies a stable value independent
 
 `optionsfrom` accepts arrays, objects, Maps, and Sets. Each array or Set entry supplies both its label and value. Objects and Maps use each key as the label and its corresponding value as the option value:
 
-```twine
+```twee
 <<set _options to new Map([
   ['myMod:mode.easy', 'easy'],
   ['myMod:mode.hard', 'hard']
@@ -228,21 +219,21 @@ When the value is omitted, the English label supplies a stable value independent
 
 Generate radio buttons from a string or array.
 
-```twine
+```twee
 <<radiobuttonsfrom "$myMod.mode" "easy|normal|hard">>
 <</radiobuttonsfrom>>
 ```
 
 Put the translation key in brackets. The player sees “Front” and “Back”. Switching languages leaves the saved value (`front` or `back`) unchanged.
 
-```twine
+```twee
 <<radiobuttonsfrom "$myMod.layer" "front[npc.layer.front]|back[npc.layer.back]">>
 <</radiobuttonsfrom>>
 ```
 
 For an array, put the saved value first and the label second. You can use your own translation keys for the labels.
 
-```twine
+```twee
 <<set _options = [["easy", "myMod.mode.easy"], ["normal", "myMod.mode.normal"]]>>
 <<radiobuttonsfrom "$myMod.mode" _options>>
 <</radiobuttonsfrom>>
@@ -250,7 +241,7 @@ For an array, put the saved value first and the label second. You can use your o
 
 The third argument specifies a custom separator:
 
-```twine
+```twee
 <<radiobuttonsfrom "$myMod.mode" "easy|normal|hard" " / ">>
 <</radiobuttonsfrom>>
 ```
@@ -259,17 +250,17 @@ The third argument specifies a custom separator:
 
 Output content registered by the text tool.
 
-```twine
+```twee
 <<maplebirchTextOutput "myTextKey">>
 ```
 
-See [Text and HTML tools](#compose-and-insert-styled-text) for details.
+See [Text and HTML tools](#building-and-rendering-text) for details.
 
-### maplebirchReplace
+## maplebirchReplace
 
 Vanilla `<<overlayReplace>>` opens or closes the panel. The supplied macro replaces `#customOverlayContent`. Reopening the same key closes it. Use a mod-specific macro name to avoid a collision with a native panel.
 
-```twine
+```twee
 /* Use the original size and a custom header. */
 <<maplebirchReplace 'my-mod-hint' 'title'>>
 
@@ -293,7 +284,7 @@ maplebirch.tool.overlay.replace('my-mod-note', { content: hint, width: '18rem' }
 
 `width` and `height` accept CSS lengths. Omit both to retain the original dimensions. Both `title: true` and `'title'` look for `titleMyModHint` first, then `title-my-mod-hint`. Custom headers provide their own close controls. With no title, the native bar remains in place. The `<<closeButton>>` and `<<closeButtonMobile>>` macros provide the appropriate close control.
 
-### Custom Macros
+## Custom macros
 
 Use `maplebirch.tool.defineS()` to define a SugarCube macro that returns text or a DOM node.
 
@@ -307,7 +298,7 @@ maplebirch.tool.defineS('myModHello', name => {
 
 Use it in a passage:
 
-```twine
+```twee
 <<myModHello "Robin">>
 ```
 
@@ -324,9 +315,9 @@ maplebirch.tool.define('myModRaw', function () {
 > [!WARNING]
 > New macros install at `:sugarcube` by default. Vanilla Twee widgets are still pending then. Choose `:storyinit` or a later event to replace one safely.
 
-#### Installing macros on events
+### Installation timing
 
-The final argument of `define()`, `defineS()`, `wrap()`, `before()` and `after()` accepts any [framework event](../core/events.md#listen-for-game-events) or custom event name.
+The final argument of `define()`, `defineS()`, `wrap()`, `before()` and `after()` accepts any [framework event](../core/events.md#subscriptions) or custom event name.
 
 | Event         | When the macro installs                                                                                      |
 | ------------- | ------------------------------------------------------------------------------------------------------------ |
@@ -356,7 +347,7 @@ maplebirch.on(':variable', () => {
 });
 ```
 
-#### Wrapping Existing Macros
+## Wrapping existing macros
 
 `maplebirch.tool.wrap(name, wrapper, phase)` is also available as `maplebirch.tool.macro.wrap(...)`. Within a pending event, definitions install first, followed by wrappers in registration order.
 
@@ -366,11 +357,11 @@ Pass an object with `when` and `fallback` to add fallback content to a `switch` 
 
 Multiple wrappers can target the same fallback clause. The framework starts with the outermost wrapper and uses the first string returned. Returning `undefined` passes to the next wrapper. Returning an empty string ends the lookup. A nested widget uses its own fallback rules.
 
-#### Running code before and after a macro
+### Before and after hooks
 
 Put these examples in your mod’s `framework.js` or a module’s `preInit()`. **The third argument sets the installation phase. The callback runs each time the game calls the macro.** For synchronous macros, `before` and `after` call the original handler and preserve its return value.
 
-##### Adding a default option at startup
+#### New game defaults
 
 ```javascript
 // Start calls <<gameStartOnly>>. Use after so vanilla has finished creating $options.
@@ -390,7 +381,7 @@ maplebirch.tool.macro.after(
 
 Check `V.options.myMod.showGreetings` in the console on the start screen. It should initially be `true`. Restoring a save can skip `Start`. See [`:variable` and `:onLoad`](../core/events.md#save-and-load) for adding missing fields to existing saves.
 
-##### Supplying a missing argument
+#### Argument defaults
 
 ```javascript
 // Define myModHello above before installing this hook.
@@ -405,7 +396,7 @@ maplebirch.tool.macro.before(
 );
 ```
 
-##### Deciding whether to run the original macro
+#### Conditional execution
 
 ```javascript
 maplebirch.tool.macro.wrap(
@@ -423,18 +414,18 @@ maplebirch.tool.macro.wrap(
 
 The last wrapper installed runs first. Disabling greetings in this example skips both the inner `before` callback and the original macro. The framework logs a warning if the target macro is missing at installation.
 
-### Supplemental Notes
+### Macro usage notes
 
 - Multilingual macros refresh their own labels where possible after a language change.
 - Prefix translation keys with your mod name.
 - `lanButton` and `lanLink` bodies can run arbitrary SugarCube actions.
-- Put complex text generation logic into the [Text and HTML tools](#compose-and-insert-styled-text).
+- Put complex text generation logic into the [Text and HTML tools](#building-and-rendering-text).
 
-## Compose and insert styled text
+## Building and rendering text
 
 Use `maplebirch.tool.text` to register content, build fragments and edit existing nodes. Pass the page root supplied by an event when editing displayed content. Replacement methods default to the current page's `#passage-content` only when no root is supplied.
 
-### Entry Point
+### Text API
 
 Call static methods on `maplebirch.tool.text`. Create a separate `Store` for each collection of hints. It keeps the first occurrence of each value in insertion order. Read `play` to join them. Recreate the collection on reload.
 
@@ -444,7 +435,7 @@ hints.push('Take an umbrella. ', 'The library closes soon.', 'Take an umbrella. 
 console.log(hints.play); // Take an umbrella. The library closes soon.
 ```
 
-### Minimal Example
+### Text example
 
 ```typescript
 const text = maplebirch.tool.text;
@@ -472,7 +463,7 @@ maplebirch.tool.inject({
 > [!IMPORTANT]
 > Set `expected` to the match count in the target version; a mismatch leaves the passage unchanged and appears in the [patch report](zones.md#patch-reports). A real Mod should narrow the target by passage, NPC or display conditions.
 
-### Registration and Rendering
+### Registration and rendering
 
 | Method                             | Behavior                                                                                                       |
 | ---------------------------------- | -------------------------------------------------------------------------------------------------------------- |
@@ -521,7 +512,7 @@ Handlers can also inspect:
 
 The macro accepts strings, string arrays and comma-separated keys:
 
-```twine
+```twee
 <<maplebirchTextOutput "myMod:header,myMod:details">>
 ```
 
@@ -542,7 +533,7 @@ The macro accepts strings, string arrays and comma-separated keys:
 > [!NOTE]
 > `text`, `line` and `wikify` accept strings, numbers and booleans; nullish values (`null` / `undefined`) produce no text. Use `tools.raw(tools.auto(value))` when translated raw text is intended. `Node` instances are moved into the target; clone them yourself when reusing them.
 
-### Editing Existing Content
+### Updating existing content
 
 ```typescript
 maplebirch.on(':passagedisplay', (_passage, root) => {
@@ -563,6 +554,4 @@ maplebirch.on(':passagedisplay', (_passage, root) => {
 > [!WARNING]
 > `renameLink` replaces label contents, so existing child nodes are removed. `replaceLink` parses before replacing; exceptions or generated `.error` elements leave the original link in place, but Wiki side effects during parsing are not rolled back.
 
----
-
-[Guide index](../README.md) · [中文](../../CN/tool/macros.md) · [Translation](language.md) · [Page integration](zones.md)
+[Translation](language.md) · [Page integration](zones.md)

@@ -2,7 +2,13 @@
 
 [Guide index](../README.md) · [中文](../../CN/npc/schedule.md)
 
-In `School Library`, open the console. Compare the passage, player location and Sydney’s schedule side by side.
+`maplebirch.npc.Schedule` resolves a character's location and activity for a game date and time. Use a name for a named NPC or a `per:` ID for a saved ordinary NPC.
+
+[Passage and location lookup](#passage-and-location-lookup) · [Ordinary NPC schedules](#ordinary-npc-schedules) · [Named NPC schedules](#named-npc-schedules) · [Overriding the game schedule](#overriding-the-game-schedule) · [Custom schedules](#custom-schedules) · [Date methods](#date-methods)
+
+## Passage and location lookup
+
+`SugarCube.State.passage` identifies the passage. `V.location` gives the player’s area. The schedule reports the NPC location separately. Run this example after the school library passage renders.
 
 ```javascript
 // Run this after the passage finishes rendering.
@@ -13,14 +19,26 @@ console.table({
 });
 ```
 
-In `game/overworld-town/loc-school/library.twee` the game sets `$location` to `school`. The value `library` belongs to Sydney’s schedule. Checking `$location is "library"` for the player would hide the link.
+The three results can be `School Library`, `school` and `library`. The game’s `sydneySchedule` writes temporary variables. If the result is empty, check `T.sydney_location` before running the schedule again.
 
-> [!NOTE]
-> The native `sydneySchedule` writes temporary variables. The framework reads the result already calculated in this passage. For an empty result, check `T.sydney_location` before attempting to run a schedule from a label.
+## Ordinary NPC schedules
 
-See [NPC memories](memory.md) for a library choice shown while Sydney is on duty. The study rule below uses an opt-in field, `V.schoolNote.study`, supplied by your mod.
+Use the [shop assistant’s save key](profile.md) and register this schedule at startup. The clerk works from 08:00 to 18:00 on weekdays and takes weekends off.
 
-## Inspect or change a schedule
+```javascript
+const { Schedule } = maplebirch.npc;
+const offDuty = { location: '', activity: 'offDuty' };
+Schedule.set('per:cafe:clerk', plan =>
+  plan
+    .at(8, 'cafe')
+    .at(18, offDuty)
+    .when({ weekDay: [1, 7] }, offDuty)
+);
+```
+
+Use `Schedule.present('cafe')` for IDs scheduled at the café now. This skips clerks who have yet to appear, are off duty or have been removed. Your story decides who actually appears. `when` also accepts [calendar rules](../dynamic/time.md).
+
+## Named NPC schedules
 
 ```javascript
 // Robin may have no location before the first encounter.
@@ -39,7 +57,7 @@ plan.when(studying, { location: 'orphanage', activity: 'study' });
 // plan.remove(studying);
 ```
 
-### Let the game read the result
+## Overriding the game schedule
 
 Use this example separately. `bind()` affects the whole schedule. Check `date.original` first to keep the game’s classes, sleep and special scenes.
 
@@ -65,7 +83,7 @@ npc.Schedule.get('Sydney')
 
 `bind()` applies to the entire schedule. Object configuration accepts `native: true`. Remove your own rule by passing the original condition function. Use `bind(false)` to stop the entire schedule from overriding vanilla. Bailey and Gwylan require native location functions. Avery’s computed status is read-only. Conditions written directly into passages remain in control of those scenes.
 
-### A new character's day
+## Custom schedules
 
 ```javascript
 maplebirch.npc.Schedule.set('LibraryClerk', schedule =>
@@ -78,7 +96,7 @@ maplebirch.npc.Schedule.set('LibraryClerk', schedule =>
 
 `Schedule.set` replaces the whole schedule. You can also pass `schedule` in the second argument to `npc.add` or use an object with `daily: [{ time: [6, 21], location: 'library' }]` and `special: [{ condition, location }]`.
 
-### Editing a rule
+### Changing and removing rules
 
 ```javascript
 const plan = maplebirch.npc.Schedule.get('LibraryClerk');
@@ -94,7 +112,7 @@ plan.remove(visit);
 
 The first matching condition wins. Otherwise the schedule reads the current hour, searching backwards across midnight for missing entries. Without a daily entry, it uses vanilla. A later `at` overwrites overlapping hours. Use `Schedule.set(name, config)` to replace a schedule and `Schedule.clear(name)` to clear it.
 
-### Enhanced Date
+## Date methods
 
 Schedule conditions and dynamic locations receive an enhanced date object based on `DateTime` and `Time`.
 

@@ -1,19 +1,14 @@
-# Sidebar
+# NPC portraits and appearance
 
 [Guide index](../README.md) · [中文](../../CN/npc/sidebar.md)
 
-Choose a static portrait for finished artwork, an artist model for separate hair and face images, or the player model to edit skin, makeup and hair in game.
+`maplebirch.npc.Sidebar` supports static portraits, layered artist models and the player model. Each mode uses its own images or appearance settings.
 
-> [!TIP]
-> Keep the same character and location. Change one setting at a time to isolate asset paths, wardrobe conditions and transformation levels.
+[Display modes](#display-modes) · [Static portraits](#static-portraits) · [Layered artist models](#layered-artist-models) · [Appearance settings](#appearance-settings) · [Player model and wardrobe](#player-model-and-wardrobe) · [Display troubleshooting](#display-troubleshooting) · [NPC transformations](#npc-transformations)
 
-[Choose a model](#choose-a-portrait-or-model) · [Artist layers](#artist-layer-models) · [Edit appearance](#individual-appearance) · [Import and export](#import-and-export) · [Transformations](#reflect-transformation-progress)
+## Display modes
 
-## Choose a portrait or model
-
-[Introduce the NPC into the scene](profile.md#create-and-introduce-a-named-npc) before testing. Registering artwork or scheduling a visit alone won’t put the character on screen. The player model shows named NPCs first and can fill spare slots with ordinary NPCs.
-
-### Choose a Display Method
+[Introduce the NPC into the scene](profile.md#registering-and-introducing-named-npcs) before testing. Registering artwork or scheduling a visit alone won’t put the character on screen. The player model shows named NPCs first and can fill spare slots with ordinary NPCs.
 
 | Method                   | Resources                                                   | Settings                                                 |
 | :----------------------- | :---------------------------------------------------------- | :------------------------------------------------------- |
@@ -25,7 +20,7 @@ Choose a static portrait for finished artwork, an artist model for separate hair
 
 The **Portrait** picker lists NPCs with installed artwork. It defaults to the first available portrait. You can pick a number before the game assigns pronouns. If that number has no matching image in play, the sidebar uses the first matching portrait. Choose **None** to hide that NPC’s flat and layered artwork. Appearance exports preserve this choice.
 
-Use the NPC settings to edit [individual appearances and exchange files](#individual-appearance). For a fully illustrated character, see [artist layers](#artist-layer-models).
+Use **Named NPC Settings** to edit [individual appearances and exchange files](#appearance-settings). For a fully illustrated character, see [artist layers](#layered-artist-models).
 
 Named characters keep their appearance in `V.NPCName`. Scripts can read it through `C.npc[name]`. Ordinary NPCs use the current scene slot. Two characters on screen can have different skin and face settings. The game still manages `skincolour` (0–100) and the special skin colour for ghosts.
 
@@ -41,9 +36,9 @@ flowchart TD
   E -- "none" --> X
 ```
 
-### Minimal Static Portrait Integration
+## Static portraits
 
-#### 1. Prepare Files
+### Image directories
 
 ```text
 myMod/
@@ -54,9 +49,9 @@ myMod/
   img/ui/nnpc/libraryclerk/happy.png
 ```
 
-Register `nam: 'LibraryClerk'` in `framework.js` and use `<<npc "LibraryClerk">>` in `scenes.twee`. See [Registration](profile.md#create-and-introduce-a-named-npc) for both complete examples. Include the actual image files in the mod ZIP.
+Register `nam: 'LibraryClerk'` in `framework.js` and use `<<npc "LibraryClerk">>` in `scenes.twee`. See [Registration](profile.md#registering-and-introducing-named-npcs) for both complete examples. Include the actual image files in the mod ZIP.
 
-#### 2. Declare Resources
+### Asset declarations
 
 This is a framework entry inside `addonPlugin`:
 
@@ -78,12 +73,12 @@ This is a framework entry inside `addonPlugin`:
 
 `tweeFileList` remains a top-level `boot.json` field handled by ModLoader. `image` contains character names, not PNG paths. Scanning `img/ui/nnpc/` adds filenames without extensions to the graphic choices. `default.png` and `happy.png` are two choices; their names do not automatically detect mood.
 
-#### 3. Select in Game
+### In-game settings
 
 1. Load the mod and enter a scene where LibraryClerk is present.
-2. Open the framework's NPC sidebar settings and enable image display.
-3. Uncheck “Use Player Model” and select LibraryClerk's `default` or `happy` graphic.
-4. A disabled image display or a `none` graphic remains hidden despite registered images.
+2. Open **Options** → **Maplebirch Framework** and enable **Show NPC Portraits**.
+3. Uncheck **Use Player Model**. Select `LibraryClerk` and choose `default` or `happy` under **Portrait**.
+4. Choose **None** (`none`) to hide this portrait.
 
 > [!IMPORTANT]
 > The manual selectors list named NPCs in the scene. Ordinary NPCs fill spare positions automatically. Two guards with the same description can appear together. Temporary slot numbers stay out of settings.
@@ -92,7 +87,7 @@ Automatic selection starts with the most recent named NPC. It skips anyone with 
 
 **Portrait Layer** places both NPCs in front of or behind the player. Where the two NPCs overlap, the first NPC appears in front of the second.
 
-### Image Paths and Lookup Order
+### Image lookup order
 
 Supported extensions are `png`, `jpg`, `jpeg`, `gif` and `webp`.
 
@@ -106,7 +101,7 @@ Pronouns `m` and `f` select `male` and `female`. The character’s `skinShade` s
 
 Lookup tries the matching folder and shade, then a generic image directly under the character folder, then another shade in the same folder. An unknown pronoun uses only the generic image. A missing match leaves the portrait hidden.
 
-### Artist Layer Models
+## Layered artist models
 
 **One outfit can show up to nine images at once.** There is one base image in `body` and eight independent slots. Each slot shows zero or one image. There is no fixed limit on the length of each candidate list. Twenty entries each in `head` and `face` still give you one head and one face at a time.
 
@@ -122,7 +117,7 @@ Lookup tries the matching folder and shade, then a generic image directly under 
 > [!TIP]
 > Put three hairstyles in `head` and four expressions in `face` for twelve combinations from seven images. Hair and a hat in the same slot compete for that slot. To wear both, draw them together or add a [separate canvas layer](../char/model.md).
 
-#### Let the library clerk wipe away a tear
+### Switching face layers
 
 In `boot.json`, put the following inside the framework's `addonPlugin` entry under `params`. This example assumes you have already added `LibraryClerk`.
 
@@ -180,19 +175,19 @@ console.log(art.get('LibraryClerk', 'library')?.parts.face?.img);
 - Omit `zIndex` or set it to `auto` to follow the slot and actor order. A number sets an absolute canvas depth. A quoted number has no effect. Depth never adds another image to the same slot.
 - Use `cond` to respond to demeanour, blush or tears in artist images. The player model applies the game's separate makeup and tear layers automatically.
 
-### Individual appearance
+## Appearance settings
 
-Select the character in **NPC settings**. To try different looks for the same character, follow these steps.
+Select a character in **Named NPC Settings**. Appearance settings are saved separately for each NPC.
 
-1. Adjust skin on the left. Choose face and body freckles on the right, then adjust blush and tears.
+1. Adjust the **Skin Tone** slider, then select **Skin Undertone** and **Skin Shade**. Choose face and body freckles on the right, then adjust blush and tears.
 2. Click a face style. A gold underline marks the current one. Pick a demeanour on the right each time you switch styles.
 3. Pick an eye colour by clicking its coloured name. Set the sides and fringe, then pick a hair colour below the hairstyle controls. **Randomise** picks a new colour immediately and keeps it when you switch characters.
 4. Click a swatch for lipstick, eyeshadow, mascara or blusher. A gold border marks the current colour. **Remove** clears just that item. NPC makeup leaves the player’s supplies untouched.
 
 > [!TIP]
-> To add faces and demeanours, [ship `img/face/` with a mod](../char/model.md#ship-faces-with-a-mod) or use **Import** to try a ZIP in your own game.
+> To add faces and demeanours, [ship `img/face/` with a mod](../char/model.md#face-style-directories) or use **Import** to try a ZIP in your own game.
 
-#### Change a look in a passage
+### Changing appearance in a passage
 
 | Setting         | Fields                                                                    | Values                                                                                                                                                  |
 | --------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -220,12 +215,12 @@ Object.assign(C.npc.Alex, {
 $.wiki('<<updatesidebarimg>>');
 ```
 
-#### Import and export
+### Import and export
 
 Use **Export** above **Portrait Layer**. The file records the player's face style and demeanour, shared portrait settings, named NPC appearances and portrait selections. If a selected look uses imported face images the download is a ZIP containing those PNGs. Otherwise it is JSON. **Import** accepts either file.
 
 > [!NOTE]
-> A ZIP without `appearance.json` adds choices without changing anyone’s current selection. See [face images and a player-only example](../char/model.md#add-face-assets). Scene NPCs, clothing, story state, the fluid interval and images from other mods are excluded. Install the original portrait packs separately.
+> A ZIP without `appearance.json` adds choices without changing anyone’s current selection. See [face images and a player-only example](../char/model.md#face-styles-and-demeanours). Scene NPCs, clothing, story state, the fluid interval and images from other mods are excluded. Install the original portrait packs separately.
 
 ```javascript
 const appearance = maplebirch.npc.Sidebar.appearance;
@@ -234,7 +229,7 @@ appearance.import(text); // Validates before applying. For a ZIP, use await appe
 $.wiki('<<updatesidebarimg>>');
 ```
 
-### PC Models and Wardrobe
+## Player model and wardrobe
 
 PC models read current NPC appearance, framework transformations and the sidebar wardrobe, not artist PNG candidates. Static portraits are unnecessary in this mode, but the clothing assets must exist in the game.
 
@@ -246,7 +241,7 @@ PC models read current NPC appearance, framework transformations and the sidebar
 
 See [NPC wardrobe](clothes.md) for outfits. Without a custom outfit, an ordinary NPC wears matching vanilla items where available and basic clothes for missing pieces. To choose just hair and eye colours, set those fields and leave the rest blank.
 
-#### Hair Lengths
+### Hair length
 
 `hair_sides_length` (main hair) and `hair_fringe_length` (fringe) store separate finite numbers, each defaulting to `200`. Use the recommended range `0` through `1000`:
 
@@ -278,7 +273,7 @@ C.npc.LibraryClerk.hair_fringe_length = 0;
 $.wiki('<<updatesidebarimg>>');
 ```
 
-#### Fluids and Drips
+### Fluids and dripping
 
 PC models can display native fluid and drip assets. Data lives under `V.maplebirch.npc.libraryclerk.fluids`, separate from player `V.player.bodyliquid`. Each part stores `[goo, semen]`, independently limited to `0` through `5`. There is no `nectar` slot.
 
@@ -318,7 +313,7 @@ The sidebar setting “Fluid reduction interval (min)” uses `$options.maplebir
 
 The content mod owns sources and timing. The framework does not infer scene fluid sources, and the two liquids share the same visual assets.
 
-### Troubleshooting Display
+## Display troubleshooting
 
 | Symptom                           | Check in order                                                                               |
 | :-------------------------------- | :------------------------------------------------------------------------------------------- |
@@ -330,13 +325,13 @@ The content mod owns sources and timing. The framework does not infer scene flui
 | Correct schedule but no character | Schedules do not generate encounters; provide a presence scene                               |
 | Only one NPC shown                | Enable the second model and ensure both NPCs are in the current scene list                   |
 
-## Reflect transformation progress
+## NPC transformations
 
 Use `maplebirch.npc.Transformation` to register named NPC transformations, growth stages, and sidebar parts. State lives in `V.maplebirch.npc[name.toLowerCase()].transformation`, independently of player transformations.
 
-### Integration Order and Responsibilities
+### Configuration order
 
-1. [Register the NPC](profile.md#create-and-introduce-a-named-npc) first, for example `nam: 'LibraryClerk'`.
+1. [Register the NPC](profile.md#registering-and-introducing-named-npcs) first, for example `nam: 'LibraryClerk'`.
 2. Register transformation definitions in the loading script. These describe thresholds and appearance without adding growth.
 3. Call `build()` or `set()` when a transformation action actually completes. Your mod owns growth sources, time progression and story conditions.
 4. Select “Use Player Model” in the sidebar and make the NPC present to see native part layers. Static portraits and artist images do not generate new transformation assets automatically.
@@ -351,7 +346,7 @@ flowchart LR
   C --> D["3. Sidebar render: applyBody() → parts → sidebar()"]
 ```
 
-### Register a Transformation
+### Registering a transformation
 
 ```javascript
 maplebirch.npc.Transformation.add('LibraryClerk', 'wolf', {
@@ -401,7 +396,7 @@ Both callbacks receive read-only `build` and `level` values. The sidebar object 
 
 Rendering callbacks may repeat. Change only the supplied render copy, without adding growth, spending resources or advancing scenes. Custom `layers` attach to `main`; the author must bind them to the intended NPC and display conditions. The framework handles primary/secondary characters for native `parts`.
 
-### Vanilla Parts
+### Built-in parts
 
 Each `parts` key combines the transformation and part names:
 
@@ -439,7 +434,7 @@ Parts without a filter use the NPC's hair colour. Fixed-colour assets such as co
 
 Existing `sidebar()` assignments such as `nnpc.wolf_ears_type = 'default'` still work. Callbacks can override `parts`; custom assets can still use `layers`.
 
-### Growth and Queries
+### Progress and queries
 
 Run changes only after the character is loaded and the story action completes, rather than as per-render initialization:
 
@@ -500,6 +495,4 @@ Use `build()` to add growth and `set()` to select a level. Both maintain growth 
 
 Growth is clamped between zero and `max`; `levels` determines the level. A higher `max` allows growth to accumulate after the highest level. Explicit queries or changes to unregistered types use the default thresholds but have no rendering effects. Bulk loading leaves unregistered types untouched and repairs missing growth for registered types while preserving existing state objects. Multiple transformations can render together; identity comes from the highest-level transformation, with growth breaking ties.
 
----
-
-[Guide index](../README.md) · [中文](../../CN/npc/sidebar.md) · [Clothing](clothes.md) · [Main canvas](../char/model.md)
+[Clothing](clothes.md) · [Main canvas](../char/model.md)

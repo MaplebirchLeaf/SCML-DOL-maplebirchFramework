@@ -1,19 +1,15 @@
-# Scene events
+# Passage events
 
 [Guide index](../README.md) · [中文](../../CN/dynamic/state.md)
 
-For a reminder on every visit to the bedroom, use [`Footer`](../tool/zones.md). For a reminder only on the first return after borrowing a book, consume a flag with `append`. If the player must deal with it first, see the `gate` interruption option.
+`maplebirch.dynamic.State` checks `gate` before the passage body and `append` after it. Register events once in a startup script or in `preInit()`. Use [page zones](../tool/zones.md) for content that always appears.
 
-> [!WARNING]
-> Conditions may run repeatedly. Change points and consume flags in `action` or a click handler so rendering again is safe.
+[Triggers and state changes](#triggers-and-state-changes) · [Event registration](#event-registration) · [Options](#options) · [Events before the passage](#events-before-the-passage) · [Events after the passage](#events-after-the-passage)
 
-[Design the Trigger and Completion](#design-the-trigger-and-completion) · [Entry Points](#entry-points) · [Execution Order](#execution-order) · [Options](#options) · [Passage-Start Reminder](#passage-start-reminder) · [Replacing Passage Content](#replacing-passage-content) · [Passage-End Addition](#passage-end-addition)
+## Triggers and state changes
 
-A conversation may need a short notice at the end of the page. Another event may need to wait until the player returns to a particular location. State events provide a place for both.
-
-The framework checks `gate` before passage content and `append` after it. Register the event in a loading script or module `preInit()`, then let page checks handle it instead of registering again on each render.
-
-## Design the Trigger and Completion
+> [!IMPORTANT]
+> Conditions may run more than once. Change values or spend items in `action` or a click handler.
 
 | Stage          | Responsibility                                | Reminder example                    |
 | :------------- | :-------------------------------------------- | :---------------------------------- |
@@ -23,9 +19,7 @@ The framework checks `gate` before passage content and `append` after it. Regist
 | `action`       | Synchronously settle or consume state         | Clear the dispatched flag           |
 | Output widget  | Display the result or offer follow-up actions | Reminder text and any required exit |
 
-Think of the pending flag as a note for the next page: an action writes it, the condition reads it, and the handler clears it as it prepares the output. See the [development workflow](../bedroom.md) for initialization and load-time defaults. If the notice never appears, first check that its action actually set the flag to `true`.
-
-## Entry Points
+## Event registration
 
 ```javascript
 maplebirch.dynamic.State.add('gate', 'myMod:notice', options);
@@ -34,7 +28,7 @@ maplebirch.dynamic.State.remove('gate', 'myMod:notice');
 
 Both return a success boolean. Each event type has its own registry and rejects duplicate IDs.
 
-## Execution Order
+### Execution order
 
 ```mermaid
 flowchart TD
@@ -60,21 +54,35 @@ Append events collect output at the end of the passage. Use gate for passage-sta
 
 ## Options
 
-| Field           | Default        | Meaning                                            |
-| :-------------- | :------------- | :------------------------------------------------- |
-| `output`        | None           | Widget name, not arbitrary Twine text              |
-| `action()`      | None           | Synchronous state update                           |
-| `cond()`        | Returns `true` | Eligibility check                                  |
-| `priority`      | `0`            | Higher values run first                            |
-| `once`          | `false`        | Remove the runtime registration after triggering   |
-| `forceExit`     | `false`        | Boolean or function, blocking only for gate events |
-| `extra.passage` | None           | Allowed passage-title array                        |
-| `extra.exclude` | None           | Excluded passage-title array                       |
-| `extra.match`   | None           | Passage-title regular expression                   |
+| Field           | Default        | Meaning                                                    |
+| :-------------- | :------------- | :--------------------------------------------------------- |
+| `output`        | None           | Widget name, not arbitrary Twine text                      |
+| `action()`      | None           | Synchronous state update                                   |
+| `cond`          | Returns `true` | A predicate or an array of predicates that must all pass   |
+| `cooldown`      | `0`            | Game seconds between successful triggers of the same event |
+| `priority`      | `0`            | Higher values run first                                    |
+| `once`          | `false`        | Remove the runtime registration after triggering           |
+| `forceExit`     | `false`        | Boolean or function, blocking only for gate events         |
+| `extra.passage` | None           | Allowed passage-title array                                |
+| `extra.exclude` | None           | Excluded passage-title array                               |
+| `extra.match`   | None           | Passage-title regular expression                           |
 
 All scope conditions apply together. Condition and action failures are logged in framework diagnostics.
 
-## Passage-Start Reminder
+For example, show a weekend café tip and wait an hour before showing it again, even if the player leaves and returns.
+
+```javascript
+maplebirch.dynamic.State.add('append', 'cafe:tip', {
+  extra: { passage: ['Cafe'] },
+  cond: [() => maplebirch.dynamic.Time.matches({ weekDay: [1, 7] }), () => V.myMod.open],
+  cooldown: 3600,
+  output: 'cafeTip'
+});
+```
+
+Story, time and weather events share `cooldown`. Each save keeps its timers. Weather cooldowns limit re-entry only. Use `once` to remove an event for the current run. Save permanent quest completion in your own mod data.
+
+## Events before the passage
 
 Create `V.myMod` during your mod’s state initialization. Register the event in JavaScript and define the output widget in Twee:
 
@@ -94,7 +102,7 @@ maplebirch.dynamic.State.add('gate', 'myMod:notice', {
 });
 ```
 
-```twine
+```twee
 :: My Mod Notices [widget]
 <<widget 'myModNotice'>>
   <span class='teal'>Something needs your attention.</span><br><br>
@@ -105,7 +113,7 @@ Here `action` clears the flag before the output widget renders, recording that t
 
 For an acknowledgement-based reminder, remove `action` from the registration above, retain `cond`, and replace the widget with:
 
-```twine
+```twee
 :: My Mod Notices [widget]
 <<widget 'myModNotice'>>
   <span class='teal'>Something needs your attention.</span>
@@ -120,7 +128,7 @@ For an acknowledgement-based reminder, remove `action` from the registration abo
 > [!TIP]
 > Choose one consumption method rather than registering the same ID twice. The second retains pending state until clicked and appears again on an eligible page or when loading an unacknowledged save. State events provide checks and output, not persistent read receipts. An inline `linkreplace` does not create a new history moment. To capture acknowledgement in the next saved snapshot, clear the flag in the link that actually leaves the notice scene.
 
-## Replacing Passage Content
+### Replacing the passage and providing an exit
 
 ```javascript
 maplebirch.dynamic.State.add('gate', 'myMod:encounter', {
@@ -138,7 +146,7 @@ maplebirch.dynamic.State.add('gate', 'myMod:encounter', {
 > [!WARNING]
 > When `forceExit` interrupts a passage, the output widget must provide a complete scene and a usable exit—otherwise the player can get stuck. The example passages belong to the mod, rather than vanilla:
 
-```twine
+```twee
 :: My Mod Encounters [widget]
 <<widget 'myModEncounter'>>
   Someone blocks the road.<br><br>
@@ -148,9 +156,9 @@ maplebirch.dynamic.State.add('gate', 'myMod:encounter', {
 <</widget>>
 ```
 
-## Passage-End Addition
+## Events after the passage
 
-Start from the [bedroom reminder](../bedroom.md). Put `<<set $schoolNote.readLater to true>>` in the [book recommendation](../npc/memory.md) click handler. Consume it on the next visit to the bedroom. On a second visit the memory remains and the reminder is gone.
+`append` adds output at the end of a passage. For a one-time reminder, save a pending flag. This extract from the [worked example](../library.md) assumes the choice sets `$schoolNote.readLater` to `true`.
 
 ```javascript
 maplebirch.dynamic.State.add('append', 'schoolNote:reading', {
@@ -163,7 +171,7 @@ maplebirch.dynamic.State.add('append', 'schoolNote:reading', {
 });
 ```
 
-```twine
+```twee
 :: Book Reminder [widget]
 <<widget "bookReminder">>
   There is time for a page or two before bed.

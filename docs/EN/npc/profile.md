@@ -1,29 +1,29 @@
-# Profiles
+# NPC profiles and registration
 
 [Guide index](../README.md) · [中文](../../CN/npc/profile.md)
 
-Compare `C.npc.Sydney` with `V.NPCList[0]` in the console. One points to Sydney in this save. The other is the first slot in the current encounter. Try `maplebirch.npc.profile(0)` to see what the tooltip for `<<person>>` can show.
+Read a profile with `maplebirch.npc.profile(target)`. Use `C.npc[name]` for a named NPC and `V.NPCList[index]` for a character in the current scene. Save a recurring ordinary NPC with the game's `<<saveNPC>>` macro.
+
+[Character lookup](#character-lookup) · [Saving and loading ordinary NPCs](#saving-and-loading-ordinary-npcs) · [Types and defaults](#types-and-defaults) · [Registering and introducing named NPCs](#registering-and-introducing-named-npcs) · [Profile fields](#profile-fields) · [Pregnancy and cycles](#pregnancy-and-cycles) · [Game memories, handholding and love interest slots](#game-memories-handholding-and-love-interest-slots) · [Translations](#translations) · [Initialization and loading](#initialization-and-loading)
+
+## Character lookup
 
 > [!IMPORTANT]
-> The game reuses encounter slots. Remember Sydney by ID and read `C.npc.Sydney` again after a scene change. To keep an ordinary NPC, see `storeNPC` below.
+> Scene slots are reused. Store a stable character ID across passages and look up the current object when needed.
 
-[Read a profile and its type](#read-a-profile-and-its-type) · [Create and introduce a named NPC](#create-and-introduce-a-named-npc)
-
-## Read a profile and its type
-
-### Profile tooltips
+### Profile tooltip
 
 Hover over a description with a dotted underline or focus it with Tab to see the profile. Move the pointer away or press Escape to dismiss it. On a touchscreen, tap the description to open the tooltip and tap elsewhere to close it.
 
 The game’s tooltip works with `<<person>>`, `<<persons>>`, `<<combatperson>>`, `<<combatpersons>>`, `<<combatPerson>>` and `<<combatPersons>>`. Existing links and buttons keep their actions. Each tooltip shows the person present when the description appeared, even if the passage later changes `$index`.
 
 - Gender uses the individual’s `pronoun`. Only `m` and `f` map to Male and Female. Other pronouns hide this row. The global `$pronoun` can refer to a group.
-- The tooltip displays a positive `age` when available, then falls back to the vanilla `adult` or `teen` group. An unidentified character keeps the description used in the scene.
+- A birth date gives age in completed years. Otherwise the tooltip uses a positive `age`, then the vanilla `adult` or `teen` group. Unidentified characters keep their scene description.
 - Each call to `npc.profile(target)` creates a snapshot with `name`, `pronoun`, `age`, `type`, `known` and two booleans, `child` and `lover`. An empty slot returns `undefined`. Query again after a change or load.
 - Registration scripts run again on page reload. Character fields come from the save. The passage recreates the tooltip. Keep `Profile` instances and callbacks out of `V`.
 
 > [!NOTE]
-> **Child** means the NPC is the player's child. A mod must link the NPC to a vanilla child record via `childId`, and the player must know about the birth and parentage. **Partner** requires a known identity and a positive result from the game's `isLoveInterest`. Unconfirmed ties show **No** to avoid spoilers.
+> **Child** means the NPC is the player's child. A mod must link the NPC to a vanilla child record via `childId`, and the player must know about the birth and parentage. **Love Interest** requires a known identity and a positive result from the game's `isLoveInterest`. Unconfirmed ties show **No** to avoid spoilers.
 
 ```javascript
 const { npc } = maplebirch;
@@ -38,7 +38,7 @@ const guard = V.per_npc.farm_tower_guard;
 if (guard) console.log(npc.profile(guard));
 ```
 
-### Where NPC data lives
+## Saving and loading ordinary NPCs
 
 `NPCBase` describes the TypeScript fields shared by ordinary and named NPCs. Use the following vanilla objects at runtime.
 
@@ -48,7 +48,7 @@ if (guard) console.log(npc.profile(guard));
 | `V.NPCList[index]`              | Current scene characters. Slots start at zero and are reused.                                                                           |
 | `V.per_npc[key]`                | Returning ordinary NPCs. `<<saveNPC 0 "key">>` saves a copy and `<<loadNPC 0 "key">>` copies it back into a slot.                       |
 | `V.storedNPCs[key].npc`         | Special records created by `storeNPC()`. Vanilla copies selected fields. The framework also carries over fields declared for this type. |
-| `setup.baseNNPC`, `C.npc[name]` | Named character template and current record. See [named NPCs](#create-and-introduce-a-named-npc).                                       |
+| `setup.baseNNPC`, `C.npc[name]` | Named character template and current record. See [named NPCs](#registering-and-introducing-named-npcs).                                 |
 
 ```javascript
 // Reapply the template on each startup. Include only fields every new slot needs.
@@ -59,7 +59,29 @@ maplebirch.once(':storyinit', () => {
 
 Saves exclude `setup`. Changing a template leaves existing slots and persistent NPCs intact. For properties specific to a type, use the `data` field below. Loading fills missing defaults on existing records of that type and preserves saved progress.
 
-### Types and defaults
+### Returning to a scene by save key
+
+Suppose a scene has generated a shop assistant in slot 0. Set their birth date and choose a stable save key when the first meeting ends. Run this only once.
+
+```twee
+<<set $NPCList[0].birth to new DateTime(2000, 2, 29).timeStamp>>
+<<saveNPC 0 "cafe:clerk">>
+```
+
+In the next scene use `<<loadNPC 0 "cafe:clerk">>` in a free slot. Pass the save key to the game macros and prefix it with `per:` for framework lookups. Edit `V.NPCList[0]` during a scene and end the scene normally. For `mod:person` keys the framework preserves birth date, name recognition and appearance.
+
+```javascript
+const id = 'per:cafe:clerk';
+const person = maplebirch.npc.profile(id);
+if (person) console.log(person.age, person.birth, person.birthday);
+```
+
+Saves store `birth` as a timestamp. The profile returns a date and a `birthday` flag for today. February 29 birthdays fall on February 28 in ordinary years. Vanilla age groups stay unchanged. Named NPCs also accept `birth`.
+
+> [!IMPORTANT]
+> To remove the clerk permanently, end the scene first and then call `<<clearNPC "cafe:clerk">>`. This also clears their framework memories and relationships. Check `maplebirch.npc.get(id)` before bringing them back.
+
+## Types and defaults
 
 Read the species from `type`. Vanilla copies it on entry and in `storeNPC()`. Use the existing key to add data without changing the type.
 
@@ -77,7 +99,7 @@ npc.addType('plant', {
 npc.add({ nam: 'LibraryClerk', type: 'plant', leafColour: 'gold' });
 ```
 
-#### Custom types
+### Custom types
 
 ```javascript
 // Check the condition when generating a character in the grove.
@@ -94,13 +116,13 @@ Custom species use the same string in `C.npc[name].type`, `V.per_npc[key].type` 
 
 Use `npc.types.get(type)` to read a definition. Static options go in `params.npc.Types`. Loading fills only missing defaults and preserves zero and empty arrays.
 
-#### Children
+### Offspring types
 
 Optional `child.base` selects one of the vanilla growth models, `human`, `wolf` or `hawk`. Vanilla handles pairing, generation and growth. Child records keep their original `species` field. Put any extra fields in `child.data`. This does not create a named NPC or add scenes. See [NPC pregnancy](#pregnancy-and-cycles) for cycle settings.
 
-## Create and introduce a named NPC
+## Registering and introducing named NPCs
 
-### Identity and Data Ownership
+### Character IDs and data sources
 
 These examples use `LibraryClerk` as the character's `nam`. Use that same identifier, including case, for registration, schedules, wardrobe rules, transformations and pregnancy. A translated display name does not replace it.
 
@@ -124,7 +146,7 @@ flowchart LR
   C --> D["4. End encounter: &lt;&lt;endevent&gt;&gt;"]
 ```
 
-### 1. Register the Character in a Script
+### Script registration
 
 Place this in a script loaded by `params.script` in `boot.json`:
 
@@ -156,7 +178,7 @@ maplebirch.npc.add(
 > [!IMPORTANT]
 > `add()` returns whether registration was accepted; a missing `nam` returns `false`. Repeated registration merges data and configuration for that name. It does **not** create a location or story link, or mean the player has met the character.
 
-### 2. Arrange the First Meeting
+### First encounter
 
 The clerk is available in the school library. Add this [footer hook](../tool/zones.md) to `framework.js`.
 
@@ -166,7 +188,7 @@ maplebirch.tool.zone.addTo('Footer', { passage: 'School Library', widget: 'libra
 
 Keep the link and conversation in the same Twee file. Let the game clear the encounter on the way back.
 
-```twine
+```twee
 :: Library Desk Widgets [widget]
 <<widget "libraryDesk">>
   <<if !$combat>>
@@ -188,11 +210,11 @@ The clerk points to the returns basket by the door.
 > [!WARNING]
 > `<<endevent>>` ends the encounter and clears its slots. Put it on the exit that actually ends the scene. Do not reset `init` on every render or rewrite `$NPCList` and `$npc` merely to display a portrait.
 
-### 3. Read the Current Character During a Scene
+### Reading the current character
 
 After NPC records are loaded, use `C.npc.LibraryClerk`. Identifiers with spaces use bracket access, such as `C.npc['Black Wolf']`.
 
-```twine
+```twee
 <<if C.npc.LibraryClerk and C.npc.LibraryClerk.init is 1>>
   LibraryClerk's title is <<= C.npc.LibraryClerk.title>>.
 <</if>>
@@ -200,7 +222,7 @@ After NPC records are loaded, use `C.npc.LibraryClerk`. Identifiers with spaces 
 
 `init === 1` means native first-meeting initialization is complete. See [NPC Stats](social.md) for initial values, changes and display. Native `npcincr` has character and stat whitelists; registering an NPC does not automatically extend them.
 
-### Character Data Fields
+## Profile fields
 
 Only `nam` is required. The following are common fields; image-related identifiers must exist in the target game or your mod's resources.
 
@@ -214,11 +236,12 @@ Only `nam` is required. The following are common fields; image-related identifie
 | `fullDescription`                         | Optional `string`                               | Full description                                                                                            |
 | `type`                                    | `string`, `'human'`                             | Native species; separate from NPC transformation configuration                                              |
 | `adult`, `teen`                           | `number`, `0 / 1`                               | Age-group flags; randomly selected when neither is supplied                                                 |
+| `birth`                                   | `number`                                        | In-game timestamp of birth. Takes precedence over fixed age.                                                |
 | `age`                                     | `number`, `0`                                   | Fixed age. Zero means unknown                                                                               |
 | `insecurity`                              | `'weak' / 'looks' / 'ethics' / 'skill'`, random | Native insecurity type                                                                                      |
 | `hair_side_type`, `hair_fringe_type`      | `string`, `'default'`                           | Native main-hair and fringe identifiers                                                                     |
 | `hair_position`                           | `string`, `'back'`                              | Hair position                                                                                               |
-| `hair_sides_length`, `hair_fringe_length` | `number`, each `200`                            | Independent numeric lengths; see [Sidebar](sidebar.md#hair-lengths)                                         |
+| `hair_sides_length`, `hair_fringe_length` | `number`, each `200`                            | Independent numeric lengths; see [Sidebar](sidebar.md#hair-length)                                          |
 | `eyeColour`, `hairColour`                 | `string`, random                                | Native colour IDs such as `'purple'` and `'black'`                                                          |
 | `bottomsize`                              | `number`                                        | Bottom size, random by default                                                                              |
 | `skincolour`                              | `number`, 0–100                                 | Vanilla uses the new game settings when omitted. An explicit `0` selects the lightest tone.                 |
@@ -236,7 +259,7 @@ Omitted `gender` uses framework weights of 47% male, 47% female, 5% hermaphrodit
 
 Colour and hairstyle strings are resource IDs. Each hair length independently defaults to `200` when missing, nonnumeric or nonfinite. A saved `0` is retained, and changing one length does not change the other.
 
-### Social and Romance Configuration
+### Social and romance settings
 
 | Field                  | Meaning                                                                                                                   |
 | :--------------------- | :------------------------------------------------------------------------------------------------------------------------ |
@@ -271,7 +294,7 @@ This example adds settings to the existing LibraryClerk entry. Your mod owns `li
 
 Omit `romance` and `loveAlias` for existing characters to keep the game's eligibility rules and stat labels. For a new character with `loveInterest: true` and no explicit `romance` conditions, the framework declares the `romance` memory key. Explicit conditions take precedence.
 
-### Pregnancy and cycles
+## Pregnancy and cycles
 
 Use the second argument of `npc.add` to set eligibility and initial cycle options. Leave the first argument’s `pregnancy` field to the game. It contains saved state.
 
@@ -302,7 +325,20 @@ const children = records.flatMap(record => getChildrenOf(record.pregnancyId));
 
 See [NPC types](#types-and-defaults) for child defaults.
 
-### NPC memories, handholding and love interest slots
+### Family scenes
+
+For a homecoming scene, find children at home, then check that they have been born and the player knows them. Replace `home` with the location used in your scene.
+
+```javascript
+const atHome = getChildrenAt('home').filter(
+  child => childIsBorn(child) && knowsChild(child.childId, 'pc')
+);
+for (const child of atHome) console.log(child.name, childAgeOf(child));
+```
+
+`childAgeOf(child)` returns the actual age in days. `getChildDays(child.childId)` caps the game's growth counter at 200. To look up children by parent, use `childrenBetweenParents('pc', 'Robin')` and check the player's knowledge before showing the result. `getPregnancyOf(child)` finds the associated record. `getChildrenOf(record.pregnancyId)` includes unborn children.
+
+## Game memories, handholding and love interest slots
 
 DoL 0.5.14.1 validates vanilla flags. For example, `Memories.Gwylan.has('loveInterest')` checks the love-interest flag. Unknown keys throw. Use [`npc.memory(name)`](memory.md) for mod events to retain timestamps and counts without affecting vanilla first-meeting checks.
 
@@ -322,7 +358,7 @@ maplebirch.npc.add(
 
 The game runs `initNNPCMemories` inside `variablesStart2` and `backComp`. Access memories in the corresponding `:variable` callbacks or later scenes. The game stores the array in `V.npcMemories['LibraryClerk']`. Only the API name drops spaces, so `Memories.BlackWolf` uses `V.npcMemories['Black Wolf']`.
 
-```twine
+```twee
 /* Record an actual visit. Adding the same key twice stores it once. */
 <<run Memories.LibraryClerk.add("visitedLibrary")>>
 
@@ -353,7 +389,7 @@ maplebirch.npc.add(
 );
 ```
 
-### Translation Data
+## Translations
 
 Write ordinary titles and descriptions directly in English. For bilingual names, the third argument maps each text key to `{ EN, CN }`; a `Map` with the same structure also works:
 
@@ -379,7 +415,7 @@ maplebirch.npc.add(
 
 Use `maplebirch.auto('LibraryClerk')` for display, retaining `LibraryClerk` for registration and lookup. See [Translator](../tool/language.md) for translation files.
 
-### boot.json Registration
+### boot.json configuration
 
 The following is one entry in `addonPlugin`. Choose it or script registration for the same initial character data:
 
@@ -420,7 +456,7 @@ The following is one entry in `addonPlugin`. Choose it or script registration fo
 
 Each entry is `[npcData, npcConfig, translations]`; the last two arguments are optional. Use `{}` for the second argument when supplying only the third. JSON holds booleans and ordinary data; register callbacks in scripts. See [boot.json Configuration](../core/boot.md) for the full loading structure.
 
-### New Games, Loading and Updates
+## Initialization and loading
 
 - NPCs join the native new-game character table, and loading adds newly registered characters. Registration is separate from the story's first-meeting initialization.
 - For mod NPCs, loading a save fills missing fields both before and after the first meeting. Saved values such as 0, false and empty arrays are preserved. Use registration for initial values and change the current saved object for story-driven titles, outfits and relationships.
@@ -440,6 +476,4 @@ Each entry is `[npcData, npcConfig, translations]`; the last two arguments are o
 | New schedule creates no meeting link  | Schedules provide location and activity. Your mod supplies scenes and links     |
 | Progress resets on load               | Repeated initial-value assignments or scene resolution during rendering/loading |
 
----
-
-[Guide index](../README.md) · [中文](../../CN/npc/profile.md) · [Social stats](social.md) · [NPC memories](memory.md)
+[Social stats](social.md) · [NPC memories](memory.md)

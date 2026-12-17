@@ -1,12 +1,27 @@
-# Social stats
+# Relationships and social stats
 
 [Guide index](../README.md) · [中文](../../CN/npc/social.md)
 
-Open Social and find Robin. Add a “Teamwork” bar to that card. The first time the player helps sort class notes it gains five points. Reopening Social should leave it at five.
+Use `npc.social.relate` for a relationship between characters and `npc.addStats` for a named NPC's social stats. Store individual events and dialogue choices in [NPC memories](memory.md).
 
-## Choose where to store the value
+[Relationships](#relationships) · [Custom social stats](#custom-social-stats) · [Values and ordering](#values-and-ordering) · [boot.json configuration](#bootjson-configuration)
 
-Use [`npc.memory`](memory.md) for a single fact in dialogue. To show progress on Social, declare a numeric field with `addStats` in `framework.js`. Robin already has a record.
+## Relationships
+
+This example adds a colleague relationship from a [saved ordinary NPC](profile.md) to Robin.
+
+```javascript
+const { social } = maplebirch.npc;
+const clerk = 'per:cafe:clerk';
+social.relate(clerk, 'Robin', 'cafe:colleague');
+const coworkers = social.relations(clerk, 'Robin').includes('cafe:colleague');
+```
+
+Relationships have a direction. Swap the first two arguments to add the reverse link. Use `pc` for the player. Pass `false` as the last argument to `relate` to remove the tag. Tags follow the save and leave native romance and parentage checks intact.
+
+## Custom social stats
+
+Declare the stat in `framework.js`. This example adds a progress bar to Robin’s social panel without registering the character again.
 
 ```javascript
 // Declare the field now. The game reads value and requirements while drawing each card.
@@ -30,11 +45,11 @@ maplebirch.npc.addStats({
 
 `addStats` declares the field for every named NPC. `value` reads the card being drawn through `T.npcData`. `requirements` limits which card may show it. The game also checks the introduction, important NPC status and a positive value.
 
-## Award points on click
+### Updating a stat on click
 
 Use this choice in a scene where Robin is present. The memory returns `true` only on its first write, so another visit cannot grant the reward again.
 
-```twine
+```twee
 <<linkreplace "Help Robin sort class notes">>
   <<if maplebirch.npc.memory("Robin").add("schoolNote:sorted")>>
     <<set C.npc.Robin.schoolNoteHelp to Math.clamp(C.npc.Robin.schoolNoteHelp + 5, 0, 100)>>
@@ -48,7 +63,7 @@ Use this choice in a scene where Robin is present. The memory returns `true` onl
 > [!TIP]
 > Check `C.npc.Robin.schoolNoteHelp` in the console. A zero points to the click handler. For a five with no bar, check `position` and the native card conditions. Clamp writes in your mod because `min` and `max` describe the range only.
 
-## Numeric and Ordering Fields
+## Values and ordering
 
 All fields are optional in the type contract. Supply the values and display information your feature needs.
 
@@ -59,7 +74,7 @@ All fields are optional in the type contract. Supply the values and display info
 | `position`        | Insert into the native important-NPC stat list; accepts a zero-based index, `'first'`, `'last'` or `false` |
 | `position: false` | Register the definition without automatically adding it to that list                                       |
 
-## Native Social Display Fields
+### Social panel fields
 
 | Field                        | Purpose                                                              |
 | :--------------------------- | :------------------------------------------------------------------- |
@@ -73,7 +88,7 @@ All fields are optional in the type contract. Supply the values and display info
 
 `value`, `name`, icons, colour, orientation and `requirements` accept synchronous callbacks evaluated during card processing. Keep display and eligibility callbacks free of state changes so a redraw cannot repeat progress.
 
-## boot.json Data
+## boot.json configuration
 
 Static definitions can go in `params.npc.Stats`. This fragment registers a stat without automatically displaying it:
 

@@ -1,17 +1,14 @@
-# 音频
+# 音频播放
 
 [指南目录](README.md) · [English](../EN/audio.md)
 
-走进学校图书馆，雨声应该变轻，背景音乐继续播放。把雨声放进环境音轨，翻书声用一次性音效。试着连续进出两次，听听有没有叠出第二层雨声。
+`maplebirch.audio` 提供音乐播放列表、独立环境音和短音效。三者都受游戏主音量和静音设置影响。
 
-> [!TIP]
-> 先只加载一段短声音，核对模组名、文件大小写和播放结果，再加淡入淡出与循环。
+[音频资源](#音频资源) · [音乐播放](#音乐播放) · [环境音](#环境音) · [音效与语音](#音效与语音) · [播放状态与进度](#播放状态与进度) · [播放问题排查](#播放问题排查)
 
-[独立环境音层](#独立环境音层) · [短音效与声音](#短音效与声音) · [boot.json 导入](#bootjson-导入) · [播放](#播放) · [导入和删除](#导入和删除) · [播放列表](#播放列表) · [状态和进度](#状态和进度) · [排查播放问题](#排查播放问题)
+## 音频资源
 
-把曲目放进播放列表，雨声按地点淡入淡出，翻书声在点击时播放一次。三者都受游戏主音量和静音设置影响。
-
-支持格式：**`.mp3`**、**`.wav`**、**`.ogg`**、**`.m4a`**、**`.flac`**、**`.webm`**。
+支持格式：`.mp3`、`.wav`、`.ogg`、`.m4a`、`.flac`、`.webm`。
 
 ```mermaid
 flowchart LR
@@ -20,7 +17,89 @@ flowchart LR
   S["sfx/ 音效与 voice/ 语音"] --> EF["audio.effects.play()<br/>按频道播放，可设置冷却"]
 ```
 
-## 独立环境音层
+> [!IMPORTANT]
+> 音频文件必须先写入 `boot.json` 的 `additionFile`，再在 `maplebirchAddon` 参数里声明要导入的 `audio` 目录。
+
+```json
+{
+  "modName": "maplebirch",
+  "addonName": "maplebirchAddon",
+  "modVersion": ">=5.7.0",
+  "params": {
+    "audio": ["audio"]
+  }
+}
+```
+
+多个目录：
+
+```json
+{
+  "params": {
+    "audio": ["audio/bgm", "audio/se"]
+  }
+}
+```
+
+### 导入与移除
+
+```javascript
+await maplebirch.audio.import('myMod', 'audio');
+await maplebirch.audio.import('myMod', 'audio/bgm');
+
+await maplebirch.audio.addFile(file, 'customMod');
+await maplebirch.audio.delete('myMod', 'battle_theme');
+await maplebirch.audio.clearAudio('myMod');
+```
+
+## 音乐播放
+
+```javascript
+await maplebirch.audio.playFromMod('myMod', 'battle_theme');
+await maplebirch.audio.playFromMod('myMod'); // 播放该模组播放列表第一首
+
+maplebirch.audio.pause();
+maplebirch.audio.resume();
+maplebirch.audio.stop();
+maplebirch.audio.togglePlayPause();
+
+await maplebirch.audio.previous();
+await maplebirch.audio.next();
+```
+
+跳转：
+
+```javascript
+maplebirch.audio.seek(50); // 按百分比跳转
+maplebirch.audio.seekTo(30); // 跳到第 30 秒
+```
+
+### 播放列表
+
+```javascript
+const playlist = await maplebirch.audio.getPlaylist('myMod');
+const cached = maplebirch.audio.playlist('myMod');
+
+playlist.clear();
+playlist.remove('battle_theme');
+playlist.setMode('shuffle');
+```
+
+播放模式：
+
+| 值           | 说明     |
+| :----------- | :------- |
+| `sequential` | 顺序播放 |
+| `loop_all`   | 列表循环 |
+| `loop_one`   | 单曲循环 |
+| `shuffle`    | 随机播放 |
+
+```javascript
+maplebirch.audio.PlayMode = 'loop_all';
+maplebirch.audio.cyclePlayMode();
+```
+
+## 环境音
 
 把雨声文件加入 `boot.json` 的 `additionFile`。用 `maplebirch.audio.ambience` 播放时，原来的音乐会继续。换一段环境音时，新旧声音会交叉淡化。
 
@@ -58,7 +137,7 @@ maplebirch.audio.ambience.stop(500, 'myMod:weather');
 > [!TIP]
 > 不传层名的 `play()` 和 `setVolume()` 操作 `default` 层；`stop()` 不传层名会停止**全部**层。模组退出场景时务必指定自己的层名（如 `'myMod:weather'`），避免误停其他模组的环境音。最多同时保留 4 层和 4 个交叉淡出的尾音。
 
-## 短音效与声音
+## 音效与语音
 
 `maplebirch.audio.effects` 直接读取 ZIP 音频，不打断音乐或环境音。每个模组可按 `channel` 区分动作、衣物和人物声音，同一模组的相同频道会替换旧音效。不同模组的相同频道互不覆盖。
 
@@ -79,91 +158,7 @@ maplebirch.audio.effects.stop('myAudioPack');
 
 导入音频目录时，名称以 `ambience/`、`sfx/`、`voice/` 开头的文件不会加入音乐播放列表。将循环环境音、短音效与人物声音分别放在这些目录中，音乐可放在 `music/`。
 
-## boot.json 导入
-
-> [!IMPORTANT]
-> 音频文件必须先写入 `boot.json` 的 **`additionFile`**，再在 `maplebirchAddon` 参数里声明要导入的 `audio` 目录。
-
-```json
-{
-  "modName": "maplebirch",
-  "addonName": "maplebirchAddon",
-  "modVersion": ">=5.7.0",
-  "params": {
-    "audio": ["audio"]
-  }
-}
-```
-
-多个目录：
-
-```json
-{
-  "params": {
-    "audio": ["audio/bgm", "audio/se"]
-  }
-}
-```
-
-## 播放
-
-```javascript
-await maplebirch.audio.playFromMod('myMod', 'battle_theme');
-await maplebirch.audio.playFromMod('myMod'); // 播放该模组播放列表第一首
-
-maplebirch.audio.pause();
-maplebirch.audio.resume();
-maplebirch.audio.stop();
-maplebirch.audio.togglePlayPause();
-
-await maplebirch.audio.previous();
-await maplebirch.audio.next();
-```
-
-跳转：
-
-```javascript
-maplebirch.audio.seek(50); // 按百分比跳转
-maplebirch.audio.seekTo(30); // 跳到第 30 秒
-```
-
-## 导入和删除
-
-```javascript
-await maplebirch.audio.import('myMod', 'audio');
-await maplebirch.audio.import('myMod', 'audio/bgm');
-
-await maplebirch.audio.addFile(file, 'customMod');
-await maplebirch.audio.delete('myMod', 'battle_theme');
-await maplebirch.audio.clearAudio('myMod');
-```
-
-## 播放列表
-
-```javascript
-const playlist = await maplebirch.audio.getPlaylist('myMod');
-const cached = maplebirch.audio.playlist('myMod');
-
-playlist.clear();
-playlist.remove('battle_theme');
-playlist.setMode('shuffle');
-```
-
-播放模式：
-
-| 值           | 说明     |
-| :----------- | :------- |
-| `sequential` | 顺序播放 |
-| `loop_all`   | 列表循环 |
-| `loop_one`   | 单曲循环 |
-| `shuffle`    | 随机播放 |
-
-```javascript
-maplebirch.audio.PlayMode = 'loop_all';
-maplebirch.audio.cyclePlayMode();
-```
-
-## 状态和进度
+## 播放状态与进度
 
 ```javascript
 const track = maplebirch.audio.CurrentTrack;
@@ -201,7 +196,7 @@ maplebirch.audio.bindProgress('music-progress', 'music-time');
 maplebirch.audio.unbindProgress('music-progress', 'music-time');
 ```
 
-## 排查播放问题
+## 播放问题排查
 
 | 听到的现象             | 先试这一步                                                                   |
 | ---------------------- | ---------------------------------------------------------------------------- |
@@ -212,7 +207,3 @@ maplebirch.audio.unbindProgress('music-progress', 'music-time');
 | 播放列表里没有歌曲     | 核对 `additionFile` 和 `params.audio`，把歌曲放进 `music/`，检查路径大小写。 |
 
 `effects.play()` 返回 `false` 表示这次音效已跳过。若文件存在且音量正常，检查冷却时间和同时播放的数量。超过 1.5 秒的请求不会补播。若加载或解码报错，先单独打开同一个文件确认浏览器能播放。
-
----
-
-[指南目录](README.md) · [English](../EN/audio.md)

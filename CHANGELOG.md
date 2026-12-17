@@ -2,31 +2,45 @@
 
 **玩家**
 
+- 「清除框架本地数据」会一并清理当前进度的框架变量、本机设置和框架数据库。已有存档保持不变。返回原版前，请手动导出清理后的进度。
 - 适配 DoL 0.5.14.x。修复开新档时部分模组选项缺失的问题。镜子只显示已达到转化等级要求且已启用的部位。
+- 悬停或轻点人物称呼可查看资料。已命名 NPC 可以单独设置脸型、仪态、肤色、发色、瞳色和妆容。普通 NPC 也能使用玩家模型。
+- 外观设置支持导入和导出。导入脸型图片包（ZIP）后，玩家和 NPC 都能选用新增的脸型和仪态。
 - 查询人物日程时只读取当前人物的安排。侧栏换装和衣柜操作使用新版原版接口。
-- 修复助手可以复用已保存的连接和通过校验的修改。
 
 **模组作者**
 
 - 从 5.6.x 升级时，请先对照 [5.7 接口变更](https://github.com/MaplebirchLeaf/SCML-DOL-maplebirchFramework/blob/main/docs/CN/changes-5.7.md)。使用新版接口的模组请将框架依赖和 `modVersion` 都设为 `>=5.7.0`。
 - 用 `:variable` 的宏名区分开局与读档，在 `:options` 中区分重置与恢复。状态、时间、天气事件分别由 `dynamic.State`、`dynamic.Time`、`dynamic.Weather` 管理。
 - 人物资料直接读写 `C.npc[name]`。日程按声明顺序匹配，`schedule.current` 同时返回地点和活动。旧存档中模组自有字段的迁移由模组负责。
+- 用 `tool.patch.location.add` 登记地点和住房，原版 `<<location>>` 处理区域与室内外。
+- 用 `tool.patch.foodstuff` 登记商品和菜谱，`consume` 按库存扣除食材。玩家和 NPC 可通过 `char.colours` 共用色板。
+- 普通人物可通过 `per:` 标识使用日程、记忆和关系。填写 `birth` 后，资料按游戏日期显示周岁。
+- 用 `maplebirch.numpy` 处理多维数组、矩阵运算、统计和随机分布。
+- 时间事件支持日期和周期条件。剧情、时间和天气事件的冷却，以及累计时间的余量随存档保存。
 - 模块注册时可声明 `protected: true`，让模组的必需入口始终启用。其他模块仍可单独开关。
-- 分离通用核心、DoL 适配和游戏类型声明。自定义构建可分别选用 Repair、CloudSave 和 CredentialVault。默认构建包含三项服务，加载加密模组需要 CredentialVault。
+- 分离通用核心、DoL 适配和游戏类型声明。自定义构建可分别选用 CloudSave 和 CredentialVault。默认构建包含两项服务，加载加密模组需要 CredentialVault。
 
 **English**
 
+- **Clear local framework data** clears framework variables from the current game, local settings and the framework database. Existing saves stay intact. Export the current game manually before returning to vanilla.
 - Updated for DoL 0.5.14.x. Restored missing mod options on new games. The mirror now shows only enabled parts whose transformation level requirements are met.
+- Hover over or tap a character’s description to view their profile. Each named NPC has individual face, demeanour, skin, hair colour, eye colour and makeup settings. The player model also supports ordinary NPCs.
+- Import and export appearance settings. Import a ZIP file of face images to add face styles and demeanours for both the player and NPCs.
 - Schedule lookups now query one NPC at a time. Sidebar outfits and wardrobe actions use the updated game APIs.
-- The Repair assistant can reuse saved connections and previously validated edits.
 
 **For mod authors**
 
 - Review the [5.7 API changes](https://github.com/MaplebirchLeaf/SCML-DOL-maplebirchFramework/blob/main/docs/EN/changes-5.7.md) when upgrading from 5.6.x. Mods using these APIs should set both the framework dependency and `modVersion` to `>=5.7.0`.
 - Check the macro name passed to `:variable` to distinguish a new game from a load. Use `:options` for reset and restore actions. Register events through `dynamic.State`, `dynamic.Time` and `dynamic.Weather`.
 - Read and write named NPC data through `C.npc[name]`. Schedules match in declaration order, and `schedule.current` returns both location and activity. Mods handle migration of their own save fields.
+- Add locations and housing with `tool.patch.location.add`. The native `<<location>>` macro handles areas and indoor status.
+- Define shop items and recipes with `tool.patch.foodstuff` and spend ingredients with `consume`. Player and NPC settings share palettes through `char.colours`.
+- Persistent NPCs can use schedules, memories and relationships through `per:` IDs. Set `birth` to show age in completed years.
+- Use `maplebirch.numpy` for multidimensional arrays, matrix operations, statistics and random distributions.
+- Time events support dates and recurring intervals. Saves retain event cooldowns and partial accumulated intervals.
 - Register a required module with `protected: true` to keep it enabled while players control optional modules independently.
-- The core, DoL adapter and game declarations are now separate. Custom builds can select Repair, CloudSave and CredentialVault individually. The default build includes all three. Encrypted mods require CredentialVault.
+- The core, DoL adapter and game declarations are now separate. Custom builds can select CloudSave and CredentialVault independently. Both are enabled by default. Encrypted mods require CredentialVault.
 
 ##### (v.5.6.7更新日志):
 

@@ -1,12 +1,27 @@
-# 社交数值
+# 人物关系与社交数值
 
 [指南目录](../README.md) · [English](../../EN/npc/social.md)
 
-打开原版社交页，找到罗宾。我们给这张卡加一项“互助”。第一次帮罗宾整理讲义时增加 5 点。来回打开社交页，数字应该始终是 5。
+用 `npc.social.relate` 记录两个人物之间的关系，用 `npc.addStats` 为已命名 NPC 添加社交数值。单次经历和对话选择可以存为[人物记忆](memory.md)。
 
-## 先决定数值放在哪里
+[人物关系](#人物关系) · [自定义社交数值](#自定义社交数值) · [数值与排列字段](#数值与排列字段) · [boot.json 配置](#bootjson-配置)
 
-只想让自己的剧情记住一件事，直接用 [`npc.memory`](memory.md)。如果要让社交页画出一条进度条，再用 `addStats` 声明数值。脚本写在 `framework.js`，无需重新添加罗宾。
+## 人物关系
+
+示例给[已保存的普通 NPC](profile.md)添加一条指向罗宾的同事关系。
+
+```javascript
+const { social } = maplebirch.npc;
+const clerk = 'per:cafe:clerk';
+social.relate(clerk, 'Robin', 'cafe:colleague');
+const coworkers = social.relations(clerk, 'Robin').includes('cafe:colleague');
+```
+
+关系有方向，反向关系需交换前两个参数再写一次。玩家使用 `pc`。在 `relate` 末尾传入 `false` 即可解除这条关系。标签随存档保留，原版恋爱与亲子判定保持不变。
+
+## 自定义社交数值
+
+在 `framework.js` 中声明数值字段。示例为罗宾的社交面板添加进度条，无需重新登记人物。
 
 ```javascript
 // 声明时只配置字段。原版绘制人物卡时才读取 value 和 requirements。
@@ -28,13 +43,13 @@ maplebirch.npc.addStats({
 });
 ```
 
-`addStats` 给所有具名 NPC 声明同一个字段。`value` 读正在绘制的 `T.npcData`，`requirements` 限制哪张卡可以显示它。原版还会判断人物是否初遇、是否属于重要人物、数值是否大于零。
+`addStats` 给所有已命名 NPC 声明同一个字段。`value` 读正在绘制的 `T.npcData`，`requirements` 限制哪张卡可以显示它。原版还会判断人物是否初遇、是否属于重要人物、数值是否大于零。
 
-## 点击时加点
+### 点击时更新数值
 
 把下面的选项放进已确认罗宾在场的剧情里。记忆键首次写入返回 `true`，因此重新进入段落也只能获得一次奖励。
 
-```twine
+```twee
 <<linkreplace "帮罗宾整理讲义">>
   <<if maplebirch.npc.memory("Robin").add("schoolNote:sorted")>>
     <<set C.npc.Robin.schoolNoteHelp to Math.clamp(C.npc.Robin.schoolNoteHelp + 5, 0, 100)>>
@@ -59,7 +74,7 @@ maplebirch.npc.addStats({
 | `position`        | 加入原版重要人物的状态列表，数值索引从 `0` 开始，也支持 `'first'`、`'last'`、`false` |
 | `position: false` | 不自动加入重要人物状态列表，仍登记数值定义                                           |
 
-## 原版社交显示字段
+### 原版社交显示字段
 
 | 字段                         | 用途                                                     |
 | :--------------------------- | :------------------------------------------------------- |
@@ -73,7 +88,7 @@ maplebirch.npc.addStats({
 
 `value`、`name`、图标、颜色、方向和 `requirements` 可用同步函数，在每次卡片处理时求值。判断与显示回调只读取状态，避免因重绘反复修改进度。
 
-## boot.json 数据配置
+## boot.json 配置
 
 静态定义可写在 `params.npc.Stats` 中。以下片段只登记一个不自动展示的数值：
 

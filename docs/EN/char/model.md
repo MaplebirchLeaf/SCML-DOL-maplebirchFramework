@@ -1,26 +1,12 @@
-# Main canvas
+# Main canvas and appearance assets
 
 [Guide index](../README.md) · [中文](../../CN/char/model.md)
 
-Open the wardrobe in the bedroom and change tops. Attach a layer with `maplebirch.char.use` to follow the main canvas. Check both dressing and undressing, especially where hair, collars and coats overlap.
+Use `maplebirch.char.use` to extend the main canvas. Layers supply images and render hooks adjust drawing parameters. Face assets, palettes and equipment slots have separate configuration options.
 
-> [!TIP]
-> Verify the path with an image that always shows. Connect character conditions after checking position and draw order.
+[Canvas layers](#canvas-layers) · [Render hooks](#render-hooks) · [Shared palettes](#shared-palettes) · [Face styles and demeanours](#face-styles-and-demeanours) · [Clothing and equipment slots](#clothing-and-equipment-slots)
 
-[Draw a new layer](#draw-a-new-layer) · [Add face assets](#add-face-assets) · [Add clothing and equipment slots](#add-clothing-and-equipment-slots)
-
-## Draw a new layer
-
-### Purpose
-
-Character layers extend the player sidebar model. Mods can add new layers, control visibility, provide face style images, or run pre/post render handlers.
-
-Common uses:
-
-- Add custom ears, eyes, tails, or accessory layers.
-- Toggle layer visibility based on game variables.
-- Add new styles or variants for character face styles.
-- Prepare render options before drawing, or apply effects afterwards.
+## Canvas layers
 
 ```mermaid
 flowchart LR
@@ -31,9 +17,7 @@ flowchart LR
   E --> F["post handler"]
 ```
 
----
-
-### Entry Points
+### Registration
 
 ```javascript
 maplebirch.char.use(layerMap);
@@ -67,9 +51,7 @@ Common model names come from vanilla `Renderer.CanvasModels`, such as `main`, `l
 > [!TIP]
 > Omit `target` to patch only `main` and avoid unintended changes to other models. Use an array for a known list of models; use a predicate only for rule-based matching.
 
----
-
-### Add a Layer
+### Adding a layer
 
 Minimal example:
 
@@ -109,7 +91,7 @@ Dynamic target:
 maplebirch.char.use(layers, name => name.startsWith('main'));
 ```
 
-#### Layer Fields
+#### Layer fields
 
 | Field                | Purpose         |
 | :------------------- | :-------------- |
@@ -125,15 +107,13 @@ maplebirch.char.use(layers, name => name.startsWith('main'));
 > [!IMPORTANT]
 > `showfn` and `srcfn` run on every render; keep them read-only and never mutate `V` variables inside them. When `showfn` returns falsy, the framework automatically short-circuits `srcfn` to `''`.
 
----
+## Render hooks
 
-### Pre/Post Handlers
-
-#### before
+### before
 
 `before` runs before vanilla `preprocess`, suitable for adjusting base options before vanilla logic runs.
 
-#### pre
+### pre
 
 `pre` runs after vanilla `preprocess` and before layer rendering, suitable for preparing derived data or adjusting `options`.
 
@@ -157,7 +137,7 @@ maplebirch.char.use(
 );
 ```
 
-#### post
+### post
 
 `post` runs after vanilla `postprocess`, suitable for post-render adjustments.
 
@@ -170,9 +150,7 @@ maplebirch.char.use('post', options => {
 
 The second handler argument is the active `CanvasModel` instance. Ignore it when only the render options are needed.
 
----
-
-### Mask Helper
+### Masks
 
 `maplebirch.char.mask()` generates a hair-gradient mask (returning a cached PNG data URL) with position and rotation controls:
 
@@ -182,9 +160,7 @@ const mask = maplebirch.char.mask(0, 15);
 
 Full signature: `maplebirch.char.mask(x = 0, rotation = 0, swap = false, width = 256, height = 256)`. Use it when implementing custom hair, gradients, or mask layers.
 
----
-
-### Complete Example
+### Layer example
 
 ```javascript
 maplebirch.char.use('pre', options => {
@@ -202,17 +178,19 @@ maplebirch.char.use({
 });
 ```
 
----
-
-### Notes
+### Layer configuration notes
 
 - Prefix custom layer names with your mod name to avoid collisions with vanilla or other mods.
 - Keep face style image paths consistent in casing.
-- If you are only adding transformations, see [Transformations](transformation.md#configure-parts-and-growth) first.
+- If you are only adding transformations, see [Transformations](transformation.md#transformation-rules) first.
 
-## Add face assets
+## Shared palettes
 
-The PC and NPCs using the player model share `img/face/`. The style (`facestyle`) supplies the head, mouth and ears. The demeanour (`facevariant`) supplies eyes, brows and eye makeup. Illustrated portraits use their own [artist slots](../npc/sidebar.md#artist-layer-models).
+Use `maplebirch.char.colours('hair')` for player and NPC hair options. Pick `eyes` for eye colours or `lipstick`, `eyeshadow`, `mascara` and `blusher` for makeup. Display each option with `name` and `css` and save its `key`. Pass the current hair or eye value as the second argument to keep a custom colour selectable.
+
+## Face styles and demeanours
+
+The PC and NPCs using the player model share `img/face/`. The style (`facestyle`) supplies the head, mouth and ears. The demeanour (`facevariant`) supplies eyes, brows and eye makeup. Illustrated portraits use their own [artist slots](../npc/sidebar.md#layered-artist-models).
 
 | Goal                                    | File                                                     | Where to load it                                             |
 | --------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------ |
@@ -220,7 +198,7 @@ The PC and NPCs using the player model share `img/face/`. The style (`facestyle`
 | Add your own artwork                    | A ZIP with `img/` at its root                            | Framework settings → Import. Choices persist in this browser |
 | Change only the PC’s face and demeanour | JSON containing only `player`                            | Install the images first, then use Import                    |
 
-### Ship faces with a mod
+### Face style directories
 
 Keep the `img/face/` folder in your mod. For a style called Birch with a default pair of eyes and a Soft demeanour, include these three files at their game paths.
 
@@ -257,12 +235,12 @@ If the mod already loads images, add the three paths to its list. For BeautySele
 }
 ```
 
-Enable the image loader, the framework and your mod. Pick Birch → Soft in character creation or NPC settings. Players need no separate ZIP import. Missing artwork such as lashes uses the style’s default images first, then the game’s originals.
+Enable the image loader, the framework and your mod. Pick Birch → Soft in character creation or **Named NPC Settings**. Players need no separate ZIP import. Missing artwork such as lashes uses the style’s default images first, then the game’s originals.
 
 > [!TIP]
 > If the name appears but the picture is missing, check that the PNGs are in the mod archive and that the image loader lists each path with matching capitalisation.
 
-### Add a demeanour with one image
+### Adding a demeanour
 
 Name your own drawing `eyes.png`. Zip the `img` directory directly so the archive contains this path.
 
@@ -272,7 +250,7 @@ img/face/default/quiet/eyes.png
 
 Choose `Quiet` under the traditional face in character creation or at the mirror. You can also select it for one NPC. This example keeps the original head and uses default images for the other eye layers. An image-only pack leaves current selections intact.
 
-### Give a new face its own demeanour
+### Pairing a face style with a demeanour
 
 ```text
 img/face/willow/base-head.png
@@ -310,7 +288,7 @@ Use folder names such as `willow` and `quiet` as the saved values. Pick distinct
 
 These are common filenames. Match the dimensions, transparency and animation frames of the game's `img/face/default/` for your version. The shared `blush` and `blush-freckles` folders and `img/face/masks/` do not create demeanours.
 
-### Troubleshooting
+### Troubleshooting options and images
 
 | Problem                                         | What to try                                                                                                                                                      |
 | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -326,7 +304,7 @@ console.table(setup.faceStyleOptions);
 console.table(setup.faceVariantOptions[V.facestyle]);
 ```
 
-## Add clothing and equipment slots
+## Clothing and equipment slots
 
 Use the fields you need under `params.framework.clothes` in the `maplebirchAddon` entry. ModdedClothesAddon loads garments and edits. The framework registers special sets with the vanilla shop catalog.
 
@@ -379,7 +357,7 @@ In DoL 0.5.14.1, extra slots appear in the wardrobe tabs and the All list. The f
 
 The DoL 0.5.14.1 wardrobe takes an item object directly. Framework 5.7.x drops the old `wardrobewear` patch. On click, pass an item from the current wardrobe to `wardrobeWearItem` or a slot name to `wardrobeTakeOff`. Remove any writes to `$wear_<slot>`. This example assumes the off-hand slot is active and the player has opened the wardrobe.
 
-```twine
+```twee
 <<if selectWardrobe().handheld_left.length>>
   <<link "Equip the first off-hand item">>
     <<wardrobeWearItem `selectWardrobe().handheld_left[0]`>>
@@ -391,7 +369,3 @@ The DoL 0.5.14.1 wardrobe takes an item object directly. Framework 5.7.x drops t
   <</link>>
 <</if>>
 ```
-
----
-
-[Guide index](../README.md) · [中文](../../CN/char/model.md)

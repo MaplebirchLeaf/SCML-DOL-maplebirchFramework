@@ -1,23 +1,12 @@
-# 翻译
+# 翻译与语言切换
 
 [指南目录](../README.md) · [English](../../EN/tool/language.md)
 
-`School Library` 是原版段落名。即使界面显示“学校图书馆”，`passage` 仍填英文内部名。给自己的按钮翻译时只换玩家看到的文字。
+`maplebirch.t(key)` 按键读取译文。`maplebirch.auto(text)` 用于匹配现有文本。段落名、人物标识和资源路径保留原值。
 
-> [!TIP]
-> 对照 `maplebirch.auto("Sydney")` 和 `C.npc.Sydney.nam`。前者用于显示，后者让存档和日程找到同一个人。
+[翻译接口](#翻译接口) · [boot.json 导入](#bootjson-导入) · [翻译文件](#翻译文件) · [按键取词 t](#按键取词-t) · [文本匹配 auto](#文本匹配-auto) · [切换语言](#切换语言) · [脚本登记与查询](#脚本登记与查询) · [Twee 中的译文](#twee-中的译文)
 
-[用来做什么](#用来做什么) · [使用入口](#使用入口) · [通过 boot.json 导入](#通过-bootjson-导入) · [翻译文件](#翻译文件) · [t()](#t) · [auto()](#auto) · [切换语言](#切换语言) · [在脚本中手动写入翻译](#在脚本中手动写入翻译) · [在 SugarCube 中使用](#在-sugarcube-中使用) · [补充说明](#补充说明)
-
-## 用来做什么
-
-`Translator` 用于导入模组翻译文件，并在脚本或 SugarCube 内容中读取当前语言文本。适合处理模组选项、NPC 名称、按钮文本、提示文本等内容。
-
-目前支持 `CN` 和 `EN`。翻译文件应放在模组 ZIP 内。路径相对 ZIP 根目录。
-
----
-
-## 使用入口
+## 翻译接口
 
 ```javascript
 maplebirch.t(key);
@@ -35,9 +24,7 @@ flowchart LR
   T -->|缺失| F["返回 '[key]' 占位"]
 ```
 
----
-
-## 通过 boot.json 导入
+## boot.json 导入
 
 最简单的写法会自动查找 `translations/CN.json`、`translations/CN.yml`、`translations/CN.yaml`，以及对应的 `EN` 文件。存在多个格式时会按 **JSON → YML → YAML** 的顺序合并：
 
@@ -87,9 +74,9 @@ flowchart LR
 
 完整配置见 [boot.json 配置](../core/boot.md)。
 
----
-
 ## 翻译文件
+
+框架支持 `CN` 和 `EN`。翻译文件路径相对于 ZIP 根目录。键名建议采用 `modName:category.name`。
 
 JSON：
 
@@ -127,7 +114,7 @@ myMod:ui.leave: '离开图书馆'
 
 同一语言按文件列表顺序覆盖重名键；不同模组之间，后导入的模组优先。因此键名带上 `myMod:` 前缀，可以减少意外覆盖。
 
-## t()
+## 按键取词 t
 
 按翻译键读取当前语言文本。
 
@@ -147,9 +134,7 @@ maplebirch.t('missing.key'); // [missing.key]
 maplebirch.t('myMod:prefix', true);
 ```
 
----
-
-## auto()
+## 文本匹配 auto
 
 `auto()` 会尝试把已知文本转换成当前语言文本。
 
@@ -157,9 +142,10 @@ maplebirch.t('myMod:prefix', true);
 maplebirch.auto('Robin');
 ```
 
-适合处理原版 NPC 名称、标题或已被导入的源文本。如果没有匹配翻译，会返回原文本。
+适合转换已登记的人名和称号。找不到译文时，返回原文。
 
----
+> [!NOTE]
+> 相同的英文可能有不同译法。例如 `Golden` 在肤色选项中是「金色调」，在发色中是「金黄色」。只有文本时，`auto()` 无法区分这两个用途。界面上请分别使用 `maplebirch.t('npc.tone.golden')` 和 `maplebirch.t('colour.golden')`。
 
 ## 切换语言
 
@@ -178,9 +164,7 @@ maplebirch.on(':language', () => {
 > [!IMPORTANT]
 > 切换语言后，脚本自行写入的 DOM 节点不会自动更新，需要监听 `:language` 手动刷新，或在 SugarCube 中使用 `lanLink` / `lanButton` 等语言宏。
 
----
-
-## 在脚本中手动写入翻译
+## 脚本登记与查询
 
 ```javascript
 maplebirch.services.translator.set('myMod:button.save', {
@@ -197,13 +181,11 @@ if (maplebirch.services.translator.has('myMod:button.save')) {
 }
 ```
 
----
-
-## 在 SugarCube 中使用
+## Twee 中的译文
 
 使用翻译键时，可以直接调用 `maplebirch.t()`，不必再包一层 `language`：
 
-```twine
+```twee
 <h3><<= maplebirch.t('myMod:title')>></h3>
 <<link `maplebirch.t('myMod:enable')`>>
   <<set $myMod.enabled to true>>
@@ -213,17 +195,3 @@ if (maplebirch.services.translator.has('myMod:button.save')) {
 示例假定 `$myMod` 已由模组初始化。`<<= ...>>` 和 `<<link>>` 是 SugarCube 原有语法：前者输出译文，后者在生成链接时读取标签。
 
 需要在切换语言后刷新现有控件的标签时，使用 `lanLink`、`lanButton` 等语言宏。少量双语正文也可用 `language` 直接选择内容，写法见 [SugarCube 宏](macros.md#language)。普通单语言正文直接写文本即可。
-
----
-
-## 补充说明
-
-- 翻译键建议使用 `modName:category.name` 形式。
-
-- `t()` 适合明确翻译键，`auto()` 适合已有文本的自动匹配。
-- 语言文件路径以模组压缩包内部路径为准。
-- 切换语言后，如有自定义 DOM 文本，需要监听 `:language` 自行刷新。
-
----
-
-[指南目录](../README.md) · [English](../../EN/tool/language.md)

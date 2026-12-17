@@ -1,24 +1,18 @@
-# Mod loading
+# Mod loading and boot.json
 
 [Guide index](../README.md) · [中文](../../CN/core/boot.md)
 
-In the [bedroom example](../bedroom.md), the game can compile `widgets.twee` and still show no reminder. Open the ZIP. Does `additionFile` include `framework.js`? Does `params.script` use exactly the same path?
+ModLoader reads the archive manifest from `boot.json`. The `maplebirchAddon` entry in `addonPlugin` passes scripts and data to the framework through `params`. All paths are relative to the root of the mod ZIP.
 
-> [!TIP]
-> Copy just the fields you use from the combined example. Put functions, conditions and click handlers in your script.
+[Configuration scope](#configuration-scope) · [Manifest structure](#manifest-structure) · [script](#script) · [module](#module) · [language](#language) · [audio](#audio) · [framework](#framework) · [npc](#npc) · [Combined example](#combined-example)
 
-[Purpose](#purpose) · [Basic Structure](#basic-structure) · [params Fields](#params-fields) · [script](#script) · [module](#module) · [language](#language) · [audio](#audio) · [framework](#framework) · [npc](#npc) · [Full Example](#full-example)
+## Configuration scope
 
-> [!IMPORTANT]
-> Paths are relative to the mod ZIP root. Verify a minimal `script` entry first; add translations, audio, and NPC resources only as needed.
+Declare static assets and data in `params`. Put logic that depends on game variables, callbacks or player actions in a file listed in `script`. The [quick start](../bedroom.md) includes a complete minimal manifest.
 
-## Purpose
+## Manifest structure
 
-Use **`boot.json`** when your mod has fixed resources that can be declared at load time: scripts, translation files, audio folders, UI widgets, or basic NPC resources.
-
-Put complex conditions and runtime logic in JavaScript files loaded through **`script`**.
-
-## Basic Structure
+The following fragment defines `addonPlugin` in `boot.json`. Place the individual field examples below inside `params`.
 
 ```json
 "addonPlugin": [
@@ -35,16 +29,14 @@ Put complex conditions and runtime logic in JavaScript files loaded through **`s
 ]
 ```
 
-## params Fields
-
-| Field       | Purpose                                                                         |
-| :---------- | :------------------------------------------------------------------------------ |
-| `script`    | Load normal JavaScript files                                                    |
-| `module`    | Load earlier module-extension scripts                                           |
-| `language`  | Import translation files                                                        |
-| `audio`     | Import audio folders                                                            |
-| `framework` | Add UI widgets, traits, tips, bodywriting, foodstuff, antiques, or achievements |
-| `npc`       | Register NPC resources                                                          |
+| Field       | Purpose                                                                                    |
+| :---------- | :----------------------------------------------------------------------------------------- |
+| `script`    | Load normal JavaScript files                                                               |
+| `module`    | Load earlier module-extension scripts                                                      |
+| `language`  | Import translation files                                                                   |
+| `audio`     | Import audio folders                                                                       |
+| `framework` | Add UI widgets, traits, tips, bodywriting, foodstuff, antiques, locations, or achievements |
+| `npc`       | Register NPC resources                                                                     |
 
 ```mermaid
 flowchart LR
@@ -55,6 +47,8 @@ flowchart LR
 
 ## script
 
+Scripts run in array order. List each file in `additionFile` and omit it from `scriptFileList` to avoid running it twice.
+
 ```json
 "script": [
   "framework.js",
@@ -64,7 +58,7 @@ flowchart LR
 ]
 ```
 
-Use **`script`** for most mod logic: NPC registration, dynamic events, combat actions, character layers, and UI zones.
+Use `script` for most mod logic: NPC registration, dynamic events, combat actions, character layers, and UI zones.
 
 ## module
 
@@ -74,7 +68,7 @@ Use **`script`** for most mod logic: NPC registration, dynamic events, combat ac
 ]
 ```
 
-Use **`module`** only when you intentionally need earlier module-extension behavior. _Most mods do not need it._
+Use `module` only when you intentionally need earlier module-extension behavior. _Most mods do not need it._
 
 > [!TIP]
 > `module` runs during `afterInjectEarlyLoad` (before `preInit`), whereas `script` runs later in `afterRegisterMod2Addon`. Ordinary content mods only need `script`.
@@ -114,6 +108,28 @@ To split one language across several files, use an ordered array. Later files ov
 
 The object form's `file` field also accepts an array. Files for one language are merged before import; a missing or invalid specified file will not partially replace existing translations. The default `"language": ["CN", "EN"]` merges available JSON, YML, and YAML files in that order. See [Translator](../tool/language.md) for translation keys and runtime usage.
 
+Use an array to load several files for one language. Later files override earlier keys.
+
+```json
+"language": {
+  "CN": [
+    "i18n/CN/common.yml",
+    "i18n/CN/npc.yml"
+  ],
+  "EN": [
+    "i18n/EN/common.yml",
+    "i18n/EN/npc.yml"
+  ]
+}
+```
+
+Read the imported text by key or match existing text.
+
+```javascript
+maplebirch.t('myMod:text.key');
+maplebirch.auto('Known source text');
+```
+
 ## audio
 
 ```json
@@ -148,7 +164,56 @@ Equivalent JavaScript:
 maplebirch.tool.addTo('Options', 'MyModOptions');
 ```
 
-Register framework data:
+Use an array for multiple zones. A widget object can limit display by passage.
+
+```json
+"framework": [
+  {
+    "addto": "Options",
+    "widget": "MyModOptions"
+  },
+  {
+    "addto": "StatusBar",
+    "widget": "MyModStatus"
+  }
+]
+```
+
+```json
+"framework": {
+  "addto": "StatusBar",
+  "widget": {
+    "widget": "CombatStatus",
+    "passage": [
+      "Combat",
+      "Struggle"
+    ],
+    "exclude": [
+      "Victory"
+    ]
+  }
+}
+```
+
+### Trait definitions
+
+The `traits` array defines traits and their display conditions. See [Traits](../patch/rewards.md#traits) for the supported fields.
+
+```json
+"framework": {
+  "traits": [
+    {
+      "title": "my_trait",
+      "name": "My Trait",
+      "colour": "gold",
+      "has": "V.myMod?.trait === true",
+      "text": "Trait description"
+    }
+  ]
+}
+```
+
+### Data files and inline entries
 
 ```json
 "framework": [
@@ -181,16 +246,20 @@ Register framework data:
 ]
 ```
 
-A single **`framework`** object may contain multiple data fields. Each field accepts a path or array of paths to **`.json`**, **`.yaml`**, or **`.yml`** files. Files are read in order and use these formats:
+A single `framework` object may contain multiple data fields. Each field accepts a path or array of paths to `.json`, `.yaml`, or `.yml` files. Files are read in order and use these formats:
 
-| Field                                                                         | Content Format                                                         |
-| :---------------------------------------------------------------------------- | :--------------------------------------------------------------------- |
-| `traits`                                                                      | Array of trait configurations                                          |
-| `tips`                                                                        | Array of tip strings, or an object mapping categories to string arrays |
-| `bodywriting`, `feats`, `featBoosts`, `foodstuff`, `antiques`, `fish`, `bait` | Object keyed by unique id, or an array with `key` on each item         |
-| `locations`                                                                   | Object mapping fishing spots to fish weights                           |
+| Field                                                                         | Content Format                                                                                      |
+| :---------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------- |
+| `traits`                                                                      | Array of trait configurations                                                                       |
+| `tips`                                                                        | Array of tip strings, or an object mapping categories to string arrays                              |
+| `bodywriting`, `feats`, `featBoosts`, `foodstuff`, `antiques`, `fish`, `bait` | Object keyed by unique id, or an array with `key` on each item                                      |
+| `places`                                                                      | [Locations and housing](../patch/places.md#locations-and-housing) keyed by ID with a `parent` field |
+| `locations`                                                                   | Object mapping fishing spots to fish weights                                                        |
 
-These formats also work inline. For most keyed fields, later entries replace earlier entries with the same key. `fish`, `bait`, and `locations` target the vanilla 0.5.14.1 fishing system. `feats` preserves existing achievements and adds new entries in declaration order. See [Achievement Definitions](../patch/rewards.md#unlock-a-feat).
+> [!TIP]
+> Use `places` for housing and `locations` for fishing weights. Shop goods, ingredients and recipes share `foodstuff`. Fish supply missing ingredient defaults. See [Buying and consuming items](../patch/items.md#buying-and-consuming-items) to sell, grant and spend the same item.
+
+These formats also work inline. For most keyed fields, later entries replace earlier entries with the same key. `fish`, `bait`, and `locations` target the vanilla 0.5.14.1 fishing system. `feats` preserves existing achievements and adds new entries in declaration order. See [Feat Definitions](../patch/rewards.md#feats).
 
 `tips.json` may be a string array. This adds every entry to vanilla's always-enabled `general` category:
 
@@ -213,18 +282,18 @@ Vanilla categories continue to follow vanilla content settings. New categories a
 Inline `tips` string arrays contain tip text. When every entry ends with `.json`, `.yaml`, or `.yml`, they are read as file paths instead.
 
 > [!NOTE]
-> For `traits`, the `has` field accepts a boolean or an expression string evaluated as code—only use trusted expressions. See [Traits](../patch/rewards.md#display-a-trait) for details.
+> For `traits`, the `has` field accepts a boolean or an expression string evaluated as code—only use trusted expressions. See [Traits](../patch/rewards.md#traits) for details.
 
 Related docs:
 
-- [Patch Registration](../patch/catalog.md#publish-a-catalog)
-- [Traits](../patch/rewards.md#display-a-trait)
-- [Tips](../patch/catalog.md#add-one-tip-to-the-pool)
+- [Patch Registration](../patch/catalog.md#custom-data-extensions)
+- [Traits](../patch/rewards.md#traits)
+- [Tips](../patch/catalog.md#tips)
 - [Bodywriting](../patch/markings.md)
-- [Clothing](../char/model.md#add-clothing-and-equipment-slots)
-- [Foodstuff](../patch/items.md#define-ingredients-and-recipes)
-- [Fishing Extensions](../patch/items.md#add-a-fish-and-bait)
-- [Antiques](../patch/places.md#track-a-collectible)
+- [Clothing](../char/model.md#clothing-and-equipment-slots)
+- [Foodstuff](../patch/items.md#ingredients-and-recipes)
+- [Fishing Extensions](../patch/items.md#fish-and-bait)
+- [Antiques](../patch/places.md#antiques)
 
 ## npc
 
@@ -267,13 +336,13 @@ Related docs:
 
 Related docs:
 
-- [NPC Registration](../npc/profile.md#create-and-introduce-a-named-npc)
-- [NPC Transformation](../npc/sidebar.md#reflect-transformation-progress)
+- [NPC Registration](../npc/profile.md#registering-and-introducing-named-npcs)
+- [NPC Transformation](../npc/sidebar.md#npc-transformations)
 
 - [NPC Clothes](../npc/clothes.md)
-- [NPC Sidebar](../npc/sidebar.md#choose-a-portrait-or-model)
+- [NPC Sidebar](../npc/sidebar.md#display-modes)
 
-## Full Example
+## Combined example
 
 ```json
 "addonPlugin": [
@@ -302,6 +371,4 @@ Related docs:
 ]
 ```
 
----
-
-[Guide index](../README.md) · [中文](../../CN/core/boot.md) · [Page integration](../tool/zones.md) · [Events and saves](events.md)
+[Page integration](../tool/zones.md) · [Events and saves](events.md)

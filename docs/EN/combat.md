@@ -1,19 +1,12 @@
-# Combat
+# Combat actions and companions
 
 [Guide index](README.md) · [中文](../CN/combat.md)
 
-Switch between buttons and lists in combat settings. Both should preserve warning colours on native actions. Submit a turn and check that a companion acts only once.
+`maplebirch.combat.actions` extends combat buttons and lists. `maplebirch.combat.companions` handles companion turns, incoming hits and withdrawal.
 
-> [!WARNING]
-> Evaluate labels and conditions when drawing choices. Apply effects after selection and test loading a save during a turn.
+[Combat actions](#combat-actions) · [Action options](#action-options) · [Complete action example](#complete-action-example) · [Companion turns](#companion-turns) · [Companion API](#companion-api)
 
-[Put an action in the list](#put-an-action-in-the-list) · [Give a companion a turn](#give-a-companion-a-turn)
-
-## Put an action in the list
-
-### Purpose
-
-`maplebirch.combat.actions` adds modded action buttons to vanilla combat action lists, and can also attach the matching combat reaction text.
+## Combat actions
 
 Buttons use the vanilla `generateCombatAction` flow. In a human encounter, `effect` runs in the matching section of `effectsman`. With `combatType` set, effects for struggle, swarm, vore, machine and tentacle encounters run in their respective effect widgets.
 
@@ -27,7 +20,7 @@ flowchart LR
     D --> E["Reset $action to 0, update $actiondefault, run effect"]
 ```
 
-### Entry Point
+### Registration
 
 ```javascript
 maplebirch.combat.actions.reg(config);
@@ -39,7 +32,7 @@ You can register multiple actions at once:
 maplebirch.combat.actions.reg(configA, configB, configC);
 ```
 
-### Minimal Example
+### Action example
 
 ```javascript
 maplebirch.combat.actions.reg({
@@ -56,7 +49,7 @@ maplebirch.combat.actions.reg({
 
 Then define a normal Twine widget for the text and effects:
 
-```twine
+```twee
 :: My Mod Combat Effects [widget]
 <<widget "myModQuickStrikeEffect">>
   You strike with your left hand.
@@ -66,14 +59,14 @@ Then define a normal Twine widget for the text and effects:
 
 When the player selects this action, `$leftaction` becomes `myModQuickStrike`. During `effectsman`, the framework generates and runs a block similar to:
 
-```twine
+```twee
 <<if $leftaction is "myModQuickStrike">>
   <<set $leftaction to 0>><<set $leftactiondefault to "myModQuickStrike">>
   <<myModQuickStrikeEffect>>
 <</if>>
 ```
 
-### Config
+## Action options
 
 | Field          | Required | Description                                                        |
 | :------------- | :------- | :----------------------------------------------------------------- |
@@ -94,13 +87,13 @@ Most fields except `id` and `actionType` may be functions. Functions receive a `
 > [!TIP]
 > `order` inserts the mod action into the vanilla action list. Non-negative values are zero-based positions from the start, while negative values count back from the end. The default `-4` places the action before the last four vanilla entries. Use `ctx.originalCount` to place an action after the vanilla entries.
 
-### Keeping vanilla warnings
+### Game warning colours
 
 The native difficulty widget still runs for a vanilla action value. For a custom value, set `base` to the corresponding native action. For example, a mouth action with `base: 'kisslips'` uses vanilla checks for first kiss and blind stats. Avoid repeating that warning in `difficulty`.
 
 `base` only affects hints. Your mod controls the value and effect. The framework cannot infer effects from the label or supply a warning the native action lacks.
 
-### actionType
+### Action type
 
 | Value          | Meaning    |
 | :------------- | :--------- |
@@ -127,13 +120,13 @@ maplebirch.combat.actions.reg({
 });
 ```
 
-### effect
+### Modifying existing buttons
 
 Encounter types expose different lists: struggle has left hand, right hand, feet and mouth; swarm and machine have left hand, right hand and feet; vore has left and right hand; tentacle has left hand, right hand, feet, mouth, penis, vagina, anus and chest. Register only for lists the vanilla encounter generates.
 
 Use `combatType: ['Default', 'Struggle']` when one action belongs in several encounters.
 
-### Modify a Vanilla Button
+### Action effects
 
 Target an existing action by its original value. This changes its label, visibility or list position without replacing vanilla resolution:
 
@@ -164,14 +157,14 @@ effect: ctx =>
 
 The framework wraps the `effect` in an action check, resets the corresponding action variable to `0`, and updates the default action:
 
-```twine
+```twee
 <<set $leftaction to 0>>
 <<set $leftactiondefault to "action value">>
 ```
 
 Put more complex default-action handling, targeting, skill cost, or branching text inside your own effect widget.
 
-### Injection Position
+### Effect placement
 
 Vanilla combat reaction text is hardcoded in `effectsman`, but actions are roughly grouped by body/action section. The framework injects mod effects into the matching section:
 
@@ -189,7 +182,7 @@ This keeps a left-hand action reaction near the hand-action text instead of appe
 > [!NOTE]
 > Other encounters run the mod action once at the start of their effect widget, then continue vanilla resolution. Tentacle effects run in the outer `effectstentacles` widget, not once per tentacle.
 
-### Full Example
+## Complete action example
 
 ```javascript
 maplebirch.combat.actions.reg({
@@ -209,7 +202,7 @@ maplebirch.combat.actions.reg({
 });
 ```
 
-```twine
+```twee
 :: My Mod Combat Effects [widget]
 <<widget "myModMoonlightHealEffect">>
   <<if $myMod?.moonBlessing and (Time.hour gte 18 or Time.hour lte 6)>>
@@ -219,7 +212,7 @@ maplebirch.combat.actions.reg({
 <</widget>>
 ```
 
-### Named NPC Combat Widgets
+### Combat widgets for named NPCs
 
 Existing game branches call their widgets directly. When there is no matching NPC or event branch, the framework looks up a widget by the NPC's registered name. Lowercase the NPC name, join words with `-`, and keep the event's original case. The NPC must be listed in `setup.NPCNameList`.
 
@@ -231,7 +224,7 @@ Existing game branches call their widgets directly. When there is no matching NP
 
 Define the widget in a `[widget]` passage.
 
-```twine
+```twee
 <<widget "reaction-ellis-kissDeep">>
   Ellis pauses for a moment.
 <</widget>>
@@ -239,7 +232,7 @@ Define the widget in a `[widget]` passage.
 
 The game's fallback runs when the matching widget is missing. Speech respects `_silent`, and a widget can set `_noNameComment` to allow generic dialogue. The Ivory Wraith uses `speechWraith`. Robin's built-in `expose` reaction takes the combat slot.
 
-### Notes
+### Action checks
 
 > [!IMPORTANT]
 > Use `cond` for display checks without changing state; always recheck execution conditions in the `effect` widget (for example, stamina or story flags may have changed before resolution).
@@ -248,23 +241,23 @@ The game's fallback runs when the matching widget is missing. Speech respects `_
 - `effect` may output text, call macros, update variables, spend stamina, or change NPC state.
 - Set `combatType` if the action is only valid in a specific combat type.
 
-## Give a companion a turn
+## Companion turns
 
 Adds automatic cover and distraction to vanilla human and beast encounters. Companions use current characters from `$NPCName` or `$per_npc` and stay outside the enemy list. The framework handles turns, health, stun and end cleanup; content owns presence, support conditions and dialogue.
 
-Look up scene NPCs through [`V.NPCList`](npc/profile.md#read-a-profile-and-its-type). Scene slots are reused. The team stores references to named or persistent NPCs, resolves them from the active save each turn and skips duplicate settlement on redraw.
+Look up scene NPCs through [`V.NPCList`](npc/profile.md#character-lookup). Scene slots are reused. The team stores references to named or persistent NPCs, resolves them from the active save each turn and skips duplicate settlement on redraw.
 
-### Basic Usage
+### Companion setup
 
 The scene first establishes that the character is known, available and accompanying the player. Call once after vanilla combat initialization:
 
-```twine
+```twee
 <<companions-add `C.npc.Robin` 'myMod-robin-support'>>
 ```
 
 Add the response widget file to the mod's `tweeFileList`. This example grants 10% more damage and 10% less pain gain, with dialogue when support actually runs:
 
-```twine
+```twee
 :: My Mod Combat Support [widget]
 <<widget 'myMod-robin-support'>>
   <<switch _args[0].event>>
@@ -282,13 +275,13 @@ Add the response widget file to the mod's `tweeFileList`. This example grants 10
 <</widget>>
 ```
 
-Automatic support follows vanilla action resolution. Content need not add characters again on every passage render or call internal turn methods. For a dedicated active action, use the existing [combat action](#put-an-action-in-the-list) interface.
+Automatic support follows vanilla action resolution. Content need not add characters again on every passage render or call internal turn methods. For a dedicated active action, use the existing [combat action](#combat-actions) interface.
 
-### Characters and Responses
+### Characters and responses
 
 Named NPCs must be known (`init === 1`). Only actual objects in the current containers are accepted; name strings, copies and references retained from before loading are rejected. Enclose `C.npc.Robin` in backticks when passing it as a Twee macro argument. The vanilla containers can also be used directly:
 
-```twine
+```twee
 <<companions-add $NPCName[setup.NPCNameList.indexOf('Robin')] 'myMod-robin-support'>>
 <<companions-add $per_npc.hacker 'myMod-mickey-support'>>
 ```
@@ -322,13 +315,13 @@ Companions' `bonus` values add together. Vanilla `defiance` damage is multiplied
 
 Use NPC attributes according to their vanilla meanings: `Robin.dom` is confidence and `Kylar.rage` is jealousy.
 
-### Hits, Stun and Departure
+### Hits, stuns and withdrawal
 
 The add macro's third argument sets maximum health. It defaults to `100` and must be a positive finite number. Companion health is independent of enemy health and DoLX enemy difficulty multipliers.
 
 `_myModRobinHit` in the example is a temporary variable owned by the content. Only after the scene confirms that Robin was actually hit, record the result before this submission's `stateman`:
 
-```twine
+```twee
 <<set _myModRobinHit to [8, 1]>>
 ```
 
@@ -339,13 +332,13 @@ For several hits in one submission, the scene combines damage and retains the hi
 
 Specify one or several characters for early departure:
 
-```twine
+```twee
 <<companions-leave `C.npc.Robin` $per_npc.hacker>>
 ```
 
 No arguments or no valid characters means no action. Adding a character twice does not stack support. Rejoining preserves the encounter's health, stun, widget and settlement records; health reaching zero prevents rejoining this encounter. Each character's `leave` response runs once per submission. Zero health only stops support; content owns the aftermath.
 
-### Turns and Saves
+### Turns and saves
 
 ```mermaid
 flowchart TD
@@ -372,7 +365,7 @@ flowchart TD
 
 - Character and combat conditions are rechecked before each companion acts. Possessed, pending-transition and stunned states provide no new support. This entry point covers ordinary human/beast encounters; content still decides eligibility in complex mixed encounters.
 
-### Script API
+## Companion API
 
 Located at `maplebirch.combat.companions`. Prefer the two macros above for Twee integration.
 
@@ -384,7 +377,3 @@ Located at `maplebirch.combat.companions`. Prefer the two macros above for Twee 
 | `members`                           | Snapshots of valid companions still active in the encounter          |
 | `damage(amount)`                    | Returns damage with companion bonuses; does not deduct enemy health  |
 | `pain(amount, modifier = 4)`        | Returns pain with companion reduction; does not change pain directly |
-
----
-
-[Guide index](README.md) · [中文](../CN/combat.md)

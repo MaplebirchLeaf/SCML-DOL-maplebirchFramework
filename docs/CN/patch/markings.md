@@ -1,17 +1,12 @@
-# 纹身
+# 身体文字与图案
 
 [指南目录](../README.md) · [English](../../EN/patch/markings.md)
 
-在纹身选择页先测试一行文字。分类里能选到，才继续加图案。分别检查选择页、确认后的记录和人物显示，便于区分条件问题和资源路径问题。
+`maplebirch.tool.patch.bodywriting` 向原版 `setup.bodywriting` 添加文字或图案。登记后使用固定键查询，显示名称可以单独翻译。
 
-> [!NOTE]
-> 用固定的键引用图案。界面上的名字可以翻译，保存和查询时继续用同一个键。
+[登记接口](#登记接口) · [配置字段](#配置字段) · [文字纹身](#文字纹身) · [图案纹身](#图案纹身) · [显示条件与特殊内容](#显示条件与特殊内容) · [boot.json 配置](#bootjson-配置)
 
-[使用入口](#使用入口) · [最小写法](#最小写法) · [配置字段](#配置字段) · [文本纹身](#文本纹身) · [图案纹身](#图案纹身) · [条件或特殊内容](#条件或特殊内容) · [boot.json](#bootjson)
-
-纹身注册用于向原版 `setup.bodywriting` 中添加新的身体文字或图案，适合添加模组剧情标记、身体装饰、特殊符号等内容。框架会在合适的初始化时机把注册内容写入原版纹身数据。
-
-## 使用入口
+## 登记接口
 
 ```javascript
 maplebirch.tool.patch.bodywriting.add(key, config);
@@ -19,7 +14,7 @@ maplebirch.tool.patch.bodywriting.add(key, config);
 
 删除条目使用 `maplebirch.tool.patch.bodywriting.delete(key)`。注册操作在初始化时统一应用，也可调用 `maplebirch.tool.patch.bodywriting.apply()` 手动应用。删除时会同步移除 `setup.bodywriting_namebyindex` 中的索引映射。
 
-## 最小写法
+### 基本示例
 
 ```javascript
 maplebirch.tool.patch.bodywriting.add('my_mod_mark', {
@@ -64,7 +59,7 @@ maplebirch.tool.patch.bodywriting.add('my_mod_mark', {
 > [!WARNING]
 > 新增条目未指定 `index` 时，框架会自动使用当前最大索引之后的值；更新已有条目时沿用原索引。若显式指定了已被其他条目占用的 `index`，会在 `apply()` 时抛出错误。
 
-## 文本纹身
+## 文字纹身
 
 ```javascript
 maplebirch.tool.patch.bodywriting.add('my_mod_rune_text', {
@@ -92,7 +87,7 @@ maplebirch.tool.patch.bodywriting.add('my_mod_phoenix', {
 > [!IMPORTANT]
 > `sprites` 中填写的名称只负责引用图案标识，模组必须自行提供对应的纹身图案资源。
 
-## 条件或特殊内容
+## 显示条件与特殊内容
 
 ```javascript
 maplebirch.tool.patch.bodywriting.add('my_mod_magic_mark', {
@@ -116,7 +111,7 @@ maplebirch.tool.patch.bodywriting.add('my_mod_restricted_mark', {
 });
 ```
 
-## boot.json
+## boot.json 配置
 
 对象映射写法，_推荐用于一次注册多个条目_：
 
@@ -144,7 +139,7 @@ maplebirch.tool.patch.bodywriting.add('my_mod_restricted_mark', {
 }
 ```
 
-也可以引用 **`.json`**、**`.yaml`** 或 **`.yml`** 文件：
+也可以引用 `.json`、`.yaml` 或 `.yml` 文件：
 
 ```json
 {
@@ -154,7 +149,7 @@ maplebirch.tool.patch.bodywriting.add('my_mod_restricted_mark', {
 }
 ```
 
-数组写法也支持，但每一项必须带 **`key`**：
+数组写法也支持，但每一项必须带 `key`：
 
 ```yaml
 - key: my_mod_rune_text
@@ -173,7 +168,3 @@ maplebirch.tool.patch.bodywriting.add('my_mod_restricted_mark', {
     - phoenix_right
   degree: 3
 ```
-
----
-
-[指南目录](../README.md) · [English](../../EN/patch/markings.md)

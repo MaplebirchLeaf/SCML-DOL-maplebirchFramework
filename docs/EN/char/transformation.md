@@ -1,19 +1,12 @@
-# Transformations
+# Character transformations
 
 [Guide index](../README.md) · [中文](../../CN/char/transformation.md)
 
-Choose when the player should see the change. A hint beside a choice previews an effect. Apply growth when the choice succeeds. Check `coexistConditions` and layer order with existing ears or tails.
+`maplebirch.char.transformation` manages conditions, growth, decay and parts that can coexist. Preview effects next to a choice and apply changes when the player confirms it.
 
-> [!IMPORTANT]
-> A hint displays a name. Apply the change inside the click handler. Reopen the page to check that the preview leaves progress alone.
+[Transformation rules](#transformation-rules) · [Custom transformations](#custom-transformations) · [Configuration fields](#configuration-fields) · [Transformation data](#transformation-data) · [Examples](#examples) · [Choice previews](#choice-previews)
 
-[Configure parts and growth](#configure-parts-and-growth) · [Preview a choice](#preview-a-choice)
-
-## Configure parts and growth
-
-### Overview
-
-The transformation system lets a mod add custom body transformations (animal, divine, demonic, elemental, and so on), defining stages, traits, messages, and rendering layers.
+## Transformation rules
 
 ```javascript
 maplebirch.char.transformation.add(name, type, config);
@@ -36,9 +29,7 @@ flowchart TD
 > [!IMPORTANT]
 > Calling `maplebirch.char.transformation.add()` only registers definitions, parts, and layers — it does **not** grant transformation points or increase levels. In your story scenes, call `<<transform "dragon" 10>>` to change points, and let `<<transformationStateUpdate>>` evaluate thresholds and update `V.transformationParts`.
 
----
-
-### Animal Transformation Coexistence
+### Coexisting animal transformations
 
 Mods can register runtime conditions that let native and framework-registered `physical` transformations grow together:
 
@@ -48,9 +39,7 @@ maplebirch.char.transformation.coexistConditions.push(() => V.myMod?.hasCoexistT
 
 `coexist` is true when any condition returns `true`. Each update checks every animal form against its own growth thresholds, while skipping mutual suppression and natural decay. Explicit point losses and transformation removal still apply. Divine transformations are unaffected. With no active condition, the default rules apply. The familiar collar retains its existing behaviour.
 
----
-
-### Compatibility Hooks
+### Compatibility hooks
 
 Register branch adapters through `tool.onInit()` before save restoration, using `maplebirch.char.transformation.hooks`. Registration configures rules; read game variables when the callbacks execute. These use the existing `Hooks` API: `add(name, callback, order)` and `remove(name)`. Callbacks must be synchronous.
 
@@ -72,9 +61,7 @@ maplebirch.tool.onInit(() => {
 
 Adapters can extend `animalTransforms`, `animalMacros`, `historyTransforms`, and the existing build, decay, and suppression tables. Any true condition in `protectConditions` prevents passive decay and mutual suppression. Explicit point loss still applies. Register adapters once and keep `setup` callbacks from adding duplicate entries.
 
----
-
-### Rendering and Chimeras
+### Shared rendering and blending
 
 `layers` and `combat.layers` accept a layer map or a function returning one. Layer maps register immediately. Functions run during the game's `StoryInit` phase, when native `Renderer.CanvasModels` are available. Transformations and chimera conditions can therefore register in `onInit` before image resources are ready.
 
@@ -141,11 +128,9 @@ maplebirch.tool.onInit(() => {
 - The framework adds native defaults and mirror controls. The toggle lives at `$chimera[name][part]`, defaults to `true`, and preserves a saved `false`. One chimera name can have several distinct parts.
 - Select fusion images in the transformation's own `pre` and `layers`. Read the toggle with the native `isChimeraEnabled(name, part)`.
 
----
+## Custom transformations
 
-### Add a Custom Transformation
-
-#### Basic Structure
+### Configuration structure
 
 ```javascript
 // Register the transformation during mod initialization
@@ -263,11 +248,9 @@ maplebirch.tool.onInit(() => {
 });
 ```
 
----
+## Configuration fields
 
-### Configuration Reference
-
-#### Required Parameters
+### Required parameters
 
 | Field   | Type   | Description                                        |
 | :------ | :----- | :------------------------------------------------- |
@@ -275,7 +258,7 @@ maplebirch.tool.onInit(() => {
 | `type`  | string | Transformation type: `'physical'` or a custom type |
 | `parts` | Array  | Array of transformation part definitions           |
 
-#### Parts and Traits
+### Parts and traits
 
 Each part or trait object contains:
 
@@ -296,7 +279,7 @@ traits: [
 ];
 ```
 
-#### Level Configuration
+### Levels
 
 | Field    | Type     | Description                               |
 | :------- | :------- | :---------------------------------------- |
@@ -310,7 +293,7 @@ level: 6,
 update: [20, 40, 60, 80, 95, 100] // Level 1 at 20 build, Level 2 at 40 build...
 ```
 
-#### Decay and Suppression
+### Decay and suppression
 
 | Field                | Type       | Description                                                |
 | :------------------- | :--------- | :--------------------------------------------------------- |
@@ -333,7 +316,7 @@ suppressConditions: [
 ]
 ```
 
-#### Messages
+### Messages
 
 ```javascript
 message: {
@@ -350,7 +333,7 @@ message: {
 
 Message keys are language codes. No message is output when the current language has no entry. `translations` provides bilingual display names for parts and traits; see [Translator](../tool/language.md).
 
-#### Pre/Post Rendering Hooks
+### Preprocessing and postprocessing
 
 Top-level `pre` and `post` apply to `main`. Use them to adjust regular PC render options or add post-render effects. `combat.pre` and `combat.post` apply to the native combat PC model, `combatMainPc`.
 
@@ -368,13 +351,11 @@ post: options => {
 }
 ```
 
-#### Rendering Layers
+### Transformation layers
 
 Top-level `layers` register to `main`; `combat.layers` register to `combatMainPc` without a second manual registration. Use `maplebirch.char.use(layers, target)` for other models, with the actual name from `Renderer.CanvasModels`.
 
----
-
-### Transformation State Storage
+## Transformation data
 
 ```javascript
 V.maplebirch.transformation = {
@@ -397,11 +378,9 @@ V.transformationParts = {
 };
 ```
 
----
+## Examples
 
-### Complete Examples
-
-#### Example 1: Simple Fairy Transformation
+### Fairy transformation
 
 ```javascript
 maplebirch.char.transformation.add('fairy', 'physical', {
@@ -428,7 +407,7 @@ maplebirch.char.transformation.add('fairy', 'physical', {
 });
 ```
 
-#### Example 2: Elemental Transformation
+### Elemental transformation
 
 ```javascript
 maplebirch.char.transformation.add('fire_elemental', 'elemental', {
@@ -460,9 +439,7 @@ maplebirch.char.transformation.add('fire_elemental', 'elemental', {
 });
 ```
 
----
-
-### Shared Traits and Message Indices
+### Trait ownership and message indices
 
 > [!NOTE]
 > `up[n - 1]` describes entering level n, and `down[n - 1]` describes leaving level n. Both arrays are ordered from the lowest level upward.
@@ -472,11 +449,11 @@ Traits with the same name, such as vanilla `sharpEyes`, remain enabled while any
 > [!WARNING]
 > Part visibility and trait switches are stored separately in `V.transformationParts`. Rendering should check `isPartEnabled()`, rather than the level alone, so parts hidden in the mirror stay hidden.
 
-## Preview a choice
+## Choice previews
 
 Use `<<transform-hint "horse" "softbrown">>` outside a choice link to display a transformation label.
 
-```twine
+```twee
 <<link "Continue" "Next Passage">>
   <<transform "horse" 5>>
 <</link>>
@@ -487,7 +464,3 @@ The first argument is a framework translation key. The second is a CSS colour cl
 
 > [!NOTE]
 > This macro only renders a `| <label>` hint, matching vanilla animal-transformation hints. It does **not** change transformation progress (call `<<transform>>` in your link or action), and it outputs nothing when numerical hints are hidden by `blindStatsEnabled`.
-
----
-
-[Guide index](../README.md) · [中文](../../CN/char/transformation.md)

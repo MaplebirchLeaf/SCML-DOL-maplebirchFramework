@@ -2,16 +2,13 @@
 
 [指南目录](../README.md) · [English](../../EN/core/events.md)
 
-新游戏进入 `Start2` 时需要创建开关，读档时要保留玩家已经选过的值。让 `:variable` 负责初始化。要查看本次实际显示的段落，再监听 `:passageend`。
+用 `maplebirch.on` 监听框架事件。初始化存档字段时监听 `:variable`，读取已显示的段落时监听 `:passageend`。
 
-> [!NOTE]
-> `:variable` 在新游戏和读档时都会触发。用 `??=` 补默认值，可以保留玩家保存的 `0`、`false` 和空字符串。字段改名或类型变化可查[模组存档迁移](../tool/migration.md)。
+[事件监听](#事件监听) · [自定义事件](#自定义事件) · [框架事件表](#框架事件表) · [存档与读档](#存档与读档)
 
-[事件列表](#常用框架事件) · [存档与读档](#存档与读档) · [扩展玩家变量](#扩展-vplayer)
+## 事件监听
 
-## 监听游戏事件
-
-| 想做的事                             | 怎么写                                    |
+| 用途                                 | 调用方式                                  |
 | ------------------------------------ | ----------------------------------------- |
 | 每次读档或开局时补全数据             | `maplebirch.on(':variable', initData)`    |
 | 故事准备好后只运行一次               | `maplebirch.once(':storyready', prepare)` |
@@ -19,9 +16,9 @@
 | 取消上面的初始化监听                 | `maplebirch.off(':variable', initData)`   |
 
 > [!TIP]
-> `initData`、`prepare`、`refresh` 是你写的函数。传入函数名，别加 `()`。取消监听时传回原来的函数。
+> `initData`、`prepare`、`refresh` 是你写的函数。注册和移除监听时传入同一个函数引用。
 
-### 使用入口
+### 监听方法
 
 ```javascript
 maplebirch.on(eventName, callback, description);
@@ -31,36 +28,7 @@ await maplebirch.trigger(eventName, ...args);
 maplebirch.after(eventName, callback);
 ```
 
-#### DOM 控件
-
-`on()` 接收框架已转发的生命周期事件和 `trigger()` 发出的自定义事件。输入框的 `change`、链接的 `click` 等 DOM 事件仍由控件处理。
-
-自有 Twee 界面的刷新可以放在容器的 `onchange` 中。需要在原版链接执行前读取状态时，可通过 passage 生命周期给当前内容绑定捕获监听，避免长期监听整个 `document`：
-
-```javascript
-function capture(event) {
-  // 只观察带目标 passage 的链接，其它点击直接忽略。
-  if (!(event.target instanceof Element)) return;
-  const link = event.target.closest('a[data-passage]');
-  if (!link) return;
-
-  // 捕获阶段先于链接的普通点击处理，便于核对行动前的钱。
-  console.log({
-    destination: link.getAttribute('data-passage'),
-    moneyBefore: V.money
-  });
-}
-
-maplebirch.on(':passagerender', (_passage, content) => {
-  content.addEventListener('click', capture, true);
-});
-```
-
-旧内容移除后，其 DOM 监听可随节点回收。同一函数在同一节点上重复绑定不会增加监听次数。
-
----
-
-### 监听事件
+### 注册与移除监听
 
 ```javascript
 maplebirch.on(
@@ -90,8 +58,6 @@ maplebirch.on(':passagestart', handler);
 maplebirch.off(':passagestart', handler);
 ```
 
----
-
 ### 单次监听
 
 `once()` 只执行一次，可以用原函数引用提前取消。同一事件的 `on()` 和 `once()` 共用去重规则。
@@ -102,9 +68,65 @@ maplebirch.once(':storyready', () => {
 });
 ```
 
----
+### 事件完成回调
 
-### 触发自定义事件
+`after()` 在本轮监听结束后执行一次。示例使用已导入的 `myMod:title` 翻译键刷新标题。
+
+```javascript
+maplebirch.after(':language', () => {
+  // 页面上已有 .my-mod-title 时，更新其文字。
+  const title = document.querySelector('.my-mod-title');
+  if (title) title.textContent = maplebirch.t('myMod:title');
+});
+```
+
+`after()` 只处理一次。需要每次切换语言都刷新时，用下方的 `on(':language', ...)` 示例。
+
+有些启动事件还会保留最近一次参数：`:indexedDB`、`:idbReady`、`:sugarcube`、`:storyinit`、`:storyready`、`:modLoaderEnd`、`:language`。它们完成后才登记监听也能立即收到这次结果：
+
+```javascript
+// 即使故事已经准备好才加载这段脚本，也会执行一次。
+maplebirch.once(':storyready', () => {
+  console.log('故事已准备好，可以接入页面功能了。');
+});
+```
+
+### 语言切换示例
+
+```javascript
+maplebirch.on(':language', () => {
+  $('.my-mod-title').text(maplebirch.t('myMod:title'));
+});
+```
+
+### DOM 控件
+
+`on()` 接收框架已转发的生命周期事件和 `trigger()` 发出的自定义事件。输入框的 `change`、链接的 `click` 等 DOM 事件仍由控件处理。
+
+自有 Twee 界面的刷新可以放在容器的 `onchange` 中。需要在原版链接执行前读取状态时，可通过 passage 生命周期给当前内容绑定捕获监听，避免长期监听整个 `document`：
+
+```javascript
+function capture(event) {
+  // 只观察带目标 passage 的链接，其它点击直接忽略。
+  if (!(event.target instanceof Element)) return;
+  const link = event.target.closest('a[data-passage]');
+  if (!link) return;
+
+  // 捕获阶段先于链接的普通点击处理，便于核对行动前的钱。
+  console.log({
+    destination: link.getAttribute('data-passage'),
+    moneyBefore: V.money
+  });
+}
+
+maplebirch.on(':passagerender', (_passage, content) => {
+  content.addEventListener('click', capture, true);
+});
+```
+
+旧内容移除后，其 DOM 监听可随节点回收。同一函数在同一节点上重复绑定不会增加监听次数。
+
+## 自定义事件
 
 ```javascript
 maplebirch.on('myMod:refresh', data => {
@@ -118,32 +140,7 @@ await maplebirch.trigger('myMod:refresh', {
 
 `trigger()` 按注册顺序执行并等待异步回调。自定义事件建议使用 `myMod:eventName` 这样的模组名前缀，避免和其它模组冲突。
 
----
-
-### after
-
-想等这一轮监听都完成后再处理一次，用 `after()`。下面沿用已导入的 `myMod:title` 翻译键，刷新页面上的自有标题：
-
-```javascript
-maplebirch.after(':language', () => {
-  // 页面上已有 .my-mod-title 时，更新其文字。
-  const title = document.querySelector('.my-mod-title');
-  if (title) title.textContent = maplebirch.t('myMod:title');
-});
-```
-
-`after()` 只处理一次。需要每次切换语言都刷新时，用文末的 `on(':language', ...)` 示例。
-
-有些启动事件还会保留最近一次参数：`:indexedDB`、`:idbReady`、`:sugarcube`、`:storyinit`、`:storyready`、`:modLoaderEnd`、`:language`。它们完成后才登记监听也能立即收到这次结果：
-
-```javascript
-// 即使故事已经准备好才加载这段脚本，也会执行一次。
-maplebirch.once(':storyready', () => {
-  console.log('故事已准备好，可以接入页面功能了。');
-});
-```
-
-### 常用框架事件
+## 框架事件表
 
 ```mermaid
 flowchart LR
@@ -180,13 +177,14 @@ flowchart LR
 | `:onWeather`      | `change?`          | 天气切换时提供 `previousWeatherIndex` 和 `incomingWeatherIndex`，时间跳转后复查时无参数 |
 | `:audio`          | `event`            | 音频通知，读取 `type` 和 `data`                                                         |
 
-插件加载阶段见 [ModLoader 接入](../tool/zones.md#检查源码图片和补丁报告)。类型包导出的 `EventMap` 收录内置事件的参数。自定义事件可直接使用模组自己的名称。
+插件加载阶段见 [ModLoader 接入](../tool/zones.md#资源与诊断)。类型包导出的 `EventMap` 收录内置事件的参数。自定义事件可直接使用模组自己的名称。
 
 `:sugarcube`、`:storyinit`、`:onSave`、`:onLoad`、`:variable`、`:npcInit`、`:npcInject`、`:modifyWeather` 和 `:options` 在原版调用栈内同步执行。返回 Promise 会记录错误，框架会继续执行后续回调。
 
----
+## 存档与读档
 
-### 存档与读档
+> [!NOTE]
+> `:variable` 在新游戏和读档时都会触发。用 `??=` 补默认值可保留已有的 `0`、`false` 和空字符串。字段改名或类型变化见[存档迁移](../tool/migration.md)。
 
 > [!IMPORTANT]
 > `:onSave`、`:onLoad` 和 `:variable` 都必须同步执行。SugarCube 不会等待 Promise。
@@ -213,7 +211,7 @@ maplebirch.on(':variable', () => {
 });
 ```
 
-#### 扩展 V.player
+### 扩展 V.player
 
 原版在 `gameStartOnly` 创建玩家对象。需要给玩家补默认字段时，直接在 `:variable` 中处理。
 
@@ -269,14 +267,4 @@ maplebirch.on(':onLoad', save => {
 
 `use()` 成功后把修改写回存档，抛错时丢弃这次副本的修改；退出时恢复当前游戏变量。回调必须同步，不能在里面等待请求。`setup` 的静态注册仍放在启动阶段。
 
-### 示例：语言切换后刷新页面文本
-
-```javascript
-maplebirch.on(':language', () => {
-  $('.my-mod-title').text(maplebirch.t('myMod:title'));
-});
-```
-
----
-
-[指南目录](../README.md) · [English](../../EN/core/events.md) · [模块](modules.md) · [时间与天气](../dynamic/time.md)
+[模块](modules.md) · [时间与天气](../dynamic/time.md)

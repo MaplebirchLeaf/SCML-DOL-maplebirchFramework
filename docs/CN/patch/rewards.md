@@ -1,22 +1,19 @@
-# 特质与成就
+# 特质、成就与成就加成
 
 [指南目录](../README.md) · [English](../../EN/patch/rewards.md)
 
-打开侧栏的 Traits 和 Feats。前者描述角色当前具备的特质，后者记录已经达成的条件。决定奖励前，先想清楚状态消失后这一条还应不应该保留。
+特质描述人物当前状态，成就记录已达成的条件，「成就加成」在新游戏开始时生效。三个入口都在 `maplebirch.tool.patch` 下。
 
-> [!IMPORTANT]
-> 定义成就只提供名称等资料。达成条件后要由剧情调用 `<<earnFeat>>`，再检查成就页与下次开局。
+[特质](#特质) · [成就](#成就) · [成就加成](#成就加成)
 
-[展示特质](#展示特质) · [解锁成就](#解锁成就) · [发放开局奖励](#发放开局奖励)
-
-## 展示特质
+## 特质
 
 特质注册允许模组向原版角色特质面板添加自定义特质，通过 `maplebirch.tool.patch.traits.add(...traits)` 访问。
 
 > [!IMPORTANT]
 > 此接口只注册特质的显示条件与说明文本，**不会**自动赋予能力加成。描述中提到的任何数值效果都需要模组另行实现。示例中的勇气、毒抗和职业等字段均由模组维护在 `V.myMod` 中，并非原版变量。
 
-### 使用入口
+### 特质登记
 
 ```javascript
 maplebirch.tool.patch.traits.add(...traits);
@@ -24,7 +21,7 @@ maplebirch.tool.patch.traits.add(...traits);
 
 支持一次传入一个或多个特质配置对象。`title` 与 `name` 为必填；若重复注册相同的 `title` 和 `name`，后一次注册会覆盖先前的条目。
 
-### 最小示例
+### 特质示例
 
 ```javascript
 maplebirch.tool.patch.traits.add({
@@ -36,7 +33,7 @@ maplebirch.tool.patch.traits.add({
 });
 ```
 
-### 特质配置对象 (TraitConfig)
+### 特质字段
 
 | 字段      | 类型             | 说明                                       |
 | :-------- | :--------------- | :----------------------------------------- |
@@ -47,7 +44,7 @@ maplebirch.tool.patch.traits.add({
 | `has`     | boolean/function | 是否拥有该特质，默认 `false`               |
 | `text`    | string/function  | 特质描述文本，默认 `""`                    |
 
-### 已知分类与覆盖
+### 分类与覆盖
 
 `replace` 在渲染前匹配名称并保留原特质位置：字符串为精确匹配，正则可同时兼容中英文原版名称。未指定或未匹配到时，仍按 `name` 覆盖同名条目或追加到分类末尾。若已有特质的名称为函数，仅在该特质拥有（`has` 为真）时读取返回值进行匹配，隐藏特质的名称函数不会提前执行。此字段仅用于脚本注册：
 
@@ -78,7 +75,7 @@ maplebirch.tool.patch.traits.add({
 > [!NOTE]
 > 如果使用未在表中定义的分类名，框架会按原分类名创建或匹配分类。
 
-### 动态特质示例
+### 动态特质
 
 ```javascript
 maplebirch.tool.patch.traits.add({
@@ -95,7 +92,7 @@ maplebirch.tool.patch.traits.add({
 });
 ```
 
-### boot.json
+### 特质数据配置
 
 除了脚本 API，也可在 `boot.json` 的 `params.framework` 中通过数组批量注册 `traits`：
 
@@ -143,14 +140,14 @@ maplebirch.tool.patch.traits.add({
 }
 ```
 
-## 解锁成就
+## 成就
 
 模组可以通过启动脚本或 `boot.json` 添加成就。框架在 StoryInit 将定义加入原版 `setup.feats`。
 
 > [!IMPORTANT]
 > 注册成就仅将元数据写入 `setup.feats`，**不会**自动触发解锁。模组仍需在剧情达到对应条件时调用原版 `<<earnFeat "id">>` 宏来授予成就。
 
-### 启动脚本
+### 脚本登记
 
 在 StoryInit 前调用 `maplebirch.tool.patch.feats.add(id, config)`。配置有效且未重复时返回 `true`，否则返回 `false`。
 
@@ -167,7 +164,7 @@ feats.add('MyMod First Delivery', {
 
 使用稳定的成就 ID。相同 ID 以首次登记的有效定义为准，原版已有定义优先。
 
-### JSON 配置
+### 成就数据配置
 
 也可以在 `boot.json` 的 `maplebirchAddon` 配置中，将 `framework` 放入 `params`。
 
@@ -200,9 +197,9 @@ feats.add('MyMod First Delivery', {
 }
 ```
 
-配置也支持 YAML、内联数据和文件路径数组。参见 [boot.json 配置](../core/boot.md#framework注册数据文件)。
+配置也支持 YAML、内联数据和文件路径数组。参见 [boot.json 配置](../core/boot.md#数据文件与内联配置)。
 
-### 字段
+### 成就字段
 
 | 字段                | 说明                                      |
 | :------------------ | :---------------------------------------- |
@@ -221,7 +218,7 @@ feats.add('MyMod First Delivery', {
 > [!TIP]
 > 自定义 `filter` 时，请将 `'All'` 加入数组，否则该成就不会在「显示全部」筛选中列出。
 
-### 系列
+### 成就系列
 
 同系列成就使用相同的 `series` 和 `filter`，按进度从早到晚添加。在当前筛选下，原版成就页只显示该系列中首个符合显示条件的未获得成就。
 
@@ -229,23 +226,23 @@ feats.add('MyMod First Delivery', {
 
 在剧情达到对应条件时，通过原版宏授予成就。宏的参数使用定义中的 ID。
 
-```twine
+```twee
 <<earnFeat "MyMod First Delivery">>
 ```
 
 相关文档
 
-- [Patch 注册](catalog.md#发布一套数据接口)
-- [开局成就加成](#发放开局奖励)
+- [Patch 注册](catalog.md#自定义数据接口)
+- [成就加成](#成就加成)
 
-## 发放开局奖励
+## 成就加成
 
-`maplebirch.tool.patch.featBoosts.add(key, config)` 把模组加成加入原版的成就加成菜单，使用原版的成就、V 币预算、购买等级与退款界面。
+`maplebirch.tool.patch.featBoosts.add(key, config)` 向开局的「成就加成」菜单添加一项加成。解锁条件、购买等级和退款沿用原版规则。
 
 > [!IMPORTANT]
 > 购买、退款和菜单展示本身**不会**授予任何玩法效果。`effect` 只在拥有成就点的新周目开局时通过原版 `applyFeatBoosts` 流程执行，当前角色不会在购买时提前获得效果。
 
-### 注册
+### 登记成就加成
 
 请在启动时注册，早于原版的 `setupFeatBoosts` 初始化。使用模组前缀区分加成标识。配置有效时返回 `true`，无效配置返回 `false`。
 
@@ -280,11 +277,11 @@ maplebirch.tool.patch.featBoosts.add('myMod:boost', {
 > [!NOTE]
 > 未指定 `max` 时，上限为已获得的前置成就数量乘以 `maxMultiplier`（默认 `1`）；无前置时按一项计算。`name`、`missing`、`text`、`upgrade` 在脚本中可为字符串或无参数函数，展示时经 `maplebirch.auto()` 翻译；在 `boot.json` 中请使用普通字符串。
 
-### 补齐效果 widget
+### 加成效果 widget
 
 **widgets.twee** — 加入 `tweeFileList`；宏名与上方 `effect` 保持一致。
 
-```twine
+```twee
 :: My Mod Feat Boost [widget]
 <<widget "myModFeatBoost">>
   /* 新周目可能尚无自己的变量对象，只创建缺失项。 */
@@ -306,7 +303,7 @@ maplebirch.tool.patch.traits.add({
 });
 ```
 
-### JSON 配置
+### 加成数据配置
 
 也可在 `boot.json` 的 `framework` 中单独配置：
 
@@ -334,15 +331,11 @@ maplebirch.tool.patch.traits.add({
 }
 ```
 
-配置也支持 YAML、内联数据和文件路径数组，详见 [boot.json 配置](../core/boot.md#framework注册数据文件)。
+配置也支持 YAML、内联数据和文件路径数组，详见 [boot.json 配置](../core/boot.md#数据文件与内联配置)。
 
-### 结算
+### 应用加成
 
 框架包装原版的两个宏：
 
 - `setupFeatBoosts`：原版初始化后补充模组加成。普通重开保留购买，原版导入与重置流程重新计算上限并清空购买。
 - `applyFeatBoosts`：在原版清理加成数据前执行已购买的 `effect`。
-
----
-
-[指南目录](../README.md) · [English](../../EN/patch/rewards.md)

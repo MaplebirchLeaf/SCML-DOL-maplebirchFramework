@@ -1,20 +1,12 @@
-# Modules
+# Modules and lifecycle
 
 [Guide index](../README.md) · [中文](../../CN/core/modules.md)
 
-Try `maplebirch.get('npc') === maplebirch.npc` in the console. The module is called `npc` inside the framework. ModLoader sees a package named `maplebirch`. Keep these two names distinct when declaring dependencies.
+Use `maplebirch.define()` for code that depends on other modules or needs several initialization stages. Load ordinary scripts through [`params.script`](boot.md#script).
 
-> [!IMPORTANT]
-> Module dependencies order work inside the framework. ModLoader checks `dependenceInfo` before scripts run. Place the framework before mods that depend on it.
+[Module registration](#module-registration) · [Module lookup](#module-lookup) · [Lifecycle methods](#lifecycle-methods) · [Dependency rules](#dependency-rules) · [Loading diagnostics](#loading-diagnostics) · [Clear local framework data](#clear-local-framework-data)
 
-[Registering A Module](#registering-a-module) · [Accessing Custom Modules](#accessing-custom-modules) · [Default options](#default-options) · [Exposed Modules](#exposed-modules) · [Reading Modules](#reading-modules) · [Module States](#module-states) · [Lifecycle Hooks](#lifecycle-hooks) · [Dependency Rules](#dependency-rules) · [Inspecting diagnostics](#inspecting-diagnostics)
-
-> [!NOTE]
-> This page is for extending framework modules or investigating load failures. Ordinary content mods can load code through `script` in `boot.json`.
-
-Use `maplebirch.define()` when your code depends on another module or needs separate steps to load resources, create data and refresh the interface.
-
-## Registering A Module
+## Module registration
 
 ```javascript
 maplebirch.define(name, module, dependencies);
@@ -63,7 +55,7 @@ maplebirch.define(
 );
 ```
 
-## Accessing Custom Modules
+### Accessing a custom module
 
 Register custom feature modules under their full names and read them with `maplebirch.get(name)`. They do not need `exposed`. Missing or disabled modules return `undefined`, so use an optional chain or check first:
 
@@ -102,7 +94,7 @@ declare module '@scml-dol-maplebirch/types' {
 
 Core modules such as `tool`, `npc`, and `char` are mounted by the framework and retain their short entry points.
 
-## Default options
+### Option defaults
 
 Register default options in the module's `preInit()`:
 
@@ -123,7 +115,7 @@ Register defaults in `preInit()` without creating `$options` yourself. The frame
 
 For nested objects, only missing or `undefined` keys are filled. Existing `false`, `0`, `null`, custom arrays and unregistered keys are retained. Defaults and player settings do not share references.
 
-## Exposed Modules
+### Exposing a module
 
 Exposure is optional and normally unnecessary for new feature modules. `exposed: true` mounts the module at `maplebirch[name]`. Only exposed API modules without lifecycle methods enter the `EXPOSED` state.
 
@@ -146,7 +138,7 @@ Use `exposed: 'window'` to mount a module at `window[name]`; registration fails 
 
 Set `protected: true` at registration to keep a required entry point enabled. For example, `maplebirch.define('MyGuide', { protected: true, Init() {} }, ['tool'])`. The module panel omits its toggle, `setModuleStates` rejects changes to it, and previous disable settings have no effect. Normal initialization order and access rules still apply. Use protected dependencies for this entry point so it can initialize even when players disable optional modules. Players can still disable the entire mod in ModLoader.
 
-## Reading Modules
+## Module lookup
 
 ```javascript
 const npcModule = maplebirch.get('npc');
@@ -166,7 +158,7 @@ If `npcModule` is `undefined`, check whether NPC is enabled in the modules panel
 | `state`           | Current module state                                 |
 | `source`          | Source mod name when recorded by the loader          |
 
-## Module States
+### Module states
 
 Current `ModuleState` values:
 
@@ -180,7 +172,7 @@ Current `ModuleState` values:
 
 Completing `preInit` does not change the public module state. The module enters `MOUNTED` only after main initialization succeeds.
 
-## Lifecycle Hooks
+## Lifecycle methods
 
 ```mermaid
 flowchart LR
@@ -241,7 +233,10 @@ class MyModule {
 maplebirch.define('myModule', new MyModule(), ['npc']);
 ```
 
-## Dependency Rules
+## Dependency rules
+
+> [!IMPORTANT]
+> Module dependencies control initialization inside the framework. ModLoader checks `dependenceInfo` before running scripts. Place the framework before mods that depend on it.
 
 > [!WARNING]
 > Disabling a module cascades to all transitive dependents, and changes take effect only after reloading the game.
@@ -259,12 +254,12 @@ maplebirch.define('myModPreview', preview, ['myModWardrobe']);
 - If the preview fails to start, check the wardrobe and NPC first. A disabled or failed dependency prevents the preview from starting.
 - To disable both custom modules together, pass `{ myModWardrobe: false, myModPreview: false }`. Protected modules cannot be disabled in the panel.
 
-## Inspecting diagnostics
+## Loading diagnostics
 
 Select **Copy diagnostics** in the framework settings to copy the game version, language, mod load order, disabled modules and failed patches to the clipboard.
 
 > [!NOTE]
-> In the game, **Restore Defaults** resets only your current options. If you used **Save Current Settings**, you can still select **Load Saved Settings** to get them back. In ModLoader debug mode, **Clear local framework data** asks before deleting the framework database, including module settings, repair history, API keys and cached mod credentials. Game saves are kept.
+> **Restore Defaults** resets current options. **Load Saved Settings** restores settings previously saved on this device.
 
 For development, read `maplebirch.export` in the console for detailed logs.
 
@@ -275,6 +270,20 @@ console.log(maplebirch.export);
 > [!TIP]
 > Inside a module lifecycle method, call `this.log(message, level)` for a module-scoped record. Use `maplebirch.log(message, level)` in ordinary scripts.
 
----
+## Clear local framework data
 
-[Guide index](../README.md) · [中文](../../CN/core/modules.md)
+Use this procedure to take a copy of the current game back to an installation without the framework.
+
+1. Return to a standard game passage that allows saving. Keep a backup, especially if a mod controls the current scene.
+2. Enable debug mode in the framework panel in ModLoader. Select **Clear local framework data** and confirm.
+3. After clearing, open **Saves** → **Export/Import**. Choose **Save to file** or select **Get Save Data** and copy the full text. Stay in the same passage until export finishes. Avoid loading a save or refreshing the page.
+4. Import the copy into the game without the framework. Check the current location, characters and inventory.
+
+| Scope        | Removed data                                                                                                                                                  |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Current game | `V.maplebirch`, `V.options.maplebirch` and corresponding passage history data, plus framework-added appearance fields, registered entries and equipment slots |
+| IndexedDB    | The `maplebirch` database, including settings, imported assets, cached credentials and mod data stored there                                                  |
+| localStorage | Saved options, notice status, player and NPC pet positions, cloud connection settings and the remembered token                                                |
+
+> [!IMPORTANT]
+> Export is manual. Existing save slots, autosaves and remote saves remain unchanged. Loading an original slot restores its framework fields. Independent mod variables and the effects of earlier story choices may remain.

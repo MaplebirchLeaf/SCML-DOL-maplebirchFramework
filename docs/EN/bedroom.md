@@ -1,26 +1,27 @@
-# Show tomorrow’s school reminder in the orphanage bedroom
+# Quick start
 
 [Guide index](README.md) · [中文](../CN/bedroom.md)
 
-Return to the orphanage bedroom after starting a game. Add a line below the passage telling the player whether they have school tomorrow. Let the player turn it off in Options.
+Create an installable mod with three files. The example displays a school reminder at the end of `Bedroom`, adds a toggle to Options and saves the player's choice.
 
-Check the game’s answers in the console first.
+[Files](#files) · [Script and widgets](#script-and-widgets) · [Packaging and loading](#packaging-and-loading) · [Checking output and saves](#checking-output-and-saves) · [Related APIs](#related-apis)
 
-```javascript
-// The internal passage title is Bedroom even in a translated game.
-console.log(SugarCube.State.passage);
-// DoL handles the school calendar, including weekends and holidays.
-console.log(Time.tomorrow, Time.isSchoolDay(Time.tomorrow));
-// Compare with today's answer.
-console.log(Time.schoolDay);
+## Files
+
+Place these files at the root of `SchoolNote.mod.zip`.
+
+```text
+SchoolNote.mod.zip
+├── boot.json
+├── framework.js
+└── widgets.twee
 ```
 
-> [!NOTE]
-> `Time` is the DoL game clock. Reading it when the player enters the bedroom is enough for this display. To award something when sleep crosses midnight, use a [time event](dynamic/time.md).
+`boot.json` declares dependencies and paths. `framework.js` initializes save data and assigns zones. `widgets.twee` defines the reminder and its toggle.
 
-## Put the reminder on the right page
+## Script and widgets
 
-Save this as `framework.js`. The `Footer` zone runs at the end of a passage. Restrict it to `Bedroom` so opening the wardrobe or stepping into the hallway hides the reminder.
+Save the script as `framework.js`. The `:variable` event runs on new games and loads. The `??=` assignment keeps an existing `false` value.
 
 ```javascript
 // Supply the default once. Preserve an explicit false when loading a save.
@@ -29,13 +30,13 @@ maplebirch.on(':variable', () => {
 });
 
 // These are widget names. Put their text in widgets.twee.
-maplebirch.tool.zone.addTo('Footer', { passage: 'Bedroom', widget: 'schoolNote' });
-maplebirch.tool.zone.addTo('Options', 'schoolNoteOptions');
+maplebirch.tool.addTo('Footer', { passage: 'Bedroom', widget: 'schoolNote' });
+maplebirch.tool.addTo('Options', 'schoolNoteOptions');
 ```
 
-Save the following as `widgets.twee`. Both widgets read `$schoolNote.show`. A change in Options takes effect the next time the bedroom renders.
+Define both widgets in `widgets.twee`. They share `$schoolNote.show`. The change takes effect on the next visit to the bedroom.
 
-```twine
+```twee
 :: School Note Widgets [widget]
 <<widget "schoolNote">>
   <<if $schoolNote.show>>
@@ -54,9 +55,9 @@ Save the following as `widgets.twee`. Both widgets read `$schoolNote.show`. A ch
 <</widget>>
 ```
 
-## Load the ZIP
+## Packaging and loading
 
-Place `boot.json` and both files at the root of the archive. ModLoader compiles `tweeFileList`. The `additionFile` list includes the script in the ZIP and `params.script` asks the framework to execute it.
+Zip the three files, then install and enable the ZIP in ModLoader. List Twee files in `tweeFileList`, include the script in `additionFile` and load it through `params.script`.
 
 ```json
 {
@@ -82,7 +83,7 @@ Place `boot.json` and both files at the root of the archive. ModLoader compiles 
 > [!IMPORTANT]
 > Load the framework before `SchoolNote`. This example requires framework `5.7.0` or later. Use the same version range in `dependenceInfo` and `modVersion`. Keep the same script out of `scriptFileList` to avoid running it twice.
 
-## Test in a new game
+## Checking output and saves
 
 | Action                              | Expected result            | First check                                      |
 | ----------------------------------- | -------------------------- | ------------------------------------------------ |
@@ -92,9 +93,19 @@ Place `boot.json` and both files at the root of the archive. ModLoader compiles 
 | Save, refresh and reload            | The option stays off       | Does initialization overwrite the choice?        |
 | Turn it back on and sleep overnight | The line uses a new date   | Compare with `Time.isSchoolDay(Time.tomorrow)`   |
 
-## Where to go next
+To verify the passage and calendar, run this in the console while in the bedroom.
 
-- Place the reminder under the native quest markers with [`CaptionDescription`](tool/zones.md).
-- Show a message only on the first return home with an [`append` event](dynamic/state.md).
-- Translate the line with [`lanSwitch`](tool/macros.md#lanswitch).
-- Include an image, a soundtrack or a second script in [`boot.json`](core/boot.md).
+```javascript
+// The internal passage title is Bedroom even in a translated game.
+console.log(SugarCube.State.passage);
+// DoL handles the school calendar, including weekends and holidays.
+console.log(Time.tomorrow, Time.isSchoolDay(Time.tomorrow));
+// Compare with today's answer.
+console.log(Time.schoolDay);
+```
+
+## Related APIs
+
+The [worked example](library.md) adds a schedule condition, NPC memory and one-time reminder to the same mod.
+
+[Page zones](tool/zones.md) · [Time events](dynamic/time.md) · [Bilingual text](tool/macros.md#lanswitch) · [Mod loading](core/boot.md)

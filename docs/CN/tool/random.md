@@ -1,19 +1,20 @@
-# 随机数
+# 随机数与种子
 
 [指南目录](../README.md) · [English](../../EN/tool/random.md)
 
-玩家刷新同一个选项时，抽到的书要不要换？只允许抽一次，就把结果写进 `V`。需要按同一顺序继续抽取，才保存随机数生成器的状态。
+`maplebirch.tool.rand` 生成可复现的随机序列。单次抽取可以直接保存结果，连续抽取则保存生成器状态。正态分布等数值采样见[数值计算](numpy.md)。
 
-> [!TIP]
-> 调试时把抽取次数也记下来。一次额外的界面查询就可能改变后面的结果。
+[随机工具选择](#随机工具选择) · [创建生成器](#创建生成器) · [生成器接口](#生成器接口) · [回退与恢复](#回退与恢复) · [保存生成器状态](#保存生成器状态) · [随机遭遇示例](#随机遭遇示例)
 
-## 用来做什么
+## 随机工具选择
 
-`maplebirch.tool.rand` 用于创建可复现的随机数生成器。它适合需要保存种子、回放随机结果、回退随机流程或调试随机事件的场景。
+| 需求                           | 入口                                  |
+| ------------------------------ | ------------------------------------- |
+| 临时取值或抽选一项             | [`random` 和 `either`](values.md)     |
+| 固定种子、回退或读档后继续抽取 | `maplebirch.tool.rand.create`         |
+| 按指定分布采样                 | [`maplebirch.numpy.random`](numpy.md) |
 
-如果只是临时取一个普通随机数，可以使用 [工具函数](values.md) 中的 `random()` 或 `either()`。如果希望 _同一个状态产生同一串结果_，使用 **`maplebirch.tool.rand.create()`**。
-
-## 使用入口
+## 创建生成器
 
 ```javascript
 const rng = maplebirch.tool.rand.create();
@@ -31,7 +32,7 @@ const rng = maplebirch.tool.rand.create(V.myMod.rand);
 > [!TIP]
 > 读档后再用 `V.myMod.rand` 创建生成器，就能接着上次的顺序抽取。每次都传一个新的 `{}` 会丢掉之前的进度。
 
-## 最小示例
+### 基本示例
 
 ```javascript
 const rng = maplebirch.tool.rand.create();
@@ -42,7 +43,19 @@ const percent = rng.percent(); // 1-100
 const index = rng.int(5); // 0-5
 ```
 
-## API
+### 按人物标识生成种子
+
+从稳定的人物标识生成种子。每次重建都会从相同的第一项开始，切换槽位也可以保持同一发型。
+
+```javascript
+const { rand } = maplebirch.tool;
+const rng = rand.create({ seed: rand.seedOf('per:cafe:clerk') });
+const style = rng.int(0, 3);
+```
+
+这里可能得到 0、1、2、3。需要正态分布时，把同一个生成器传给 [`maplebirch.numpy.random.from(rng)`](numpy.md)。
+
+## 生成器接口
 
 | API                                   | 说明                           |
 | :------------------------------------ | :----------------------------- |
@@ -62,7 +75,7 @@ const index = rng.int(5); // 0-5
 
 `int(max)` 和 `percent()` 每调用一次都会推进随机指针。
 
-## 设置种子
+### 设置种子
 
 设置 `seed` 会清空历史并重新开始随机序列：
 
@@ -88,7 +101,7 @@ roll(100); // 每次结果一致
 roll(100); // 与上方一致
 ```
 
-## 百分比判定
+### 百分比判定
 
 `percent()` 返回 `1-100`，适合百分比判断。
 
@@ -103,7 +116,7 @@ if (rng.percent() <= 30) {
 }
 ```
 
-## 范围随机数
+### 范围与抽取
 
 `int(max)` 返回 `0` 到 `max` 之间的整数，最大值包含在结果范围内。
 
@@ -157,7 +170,7 @@ rng.forward(1);
 
 这适合调试、历史回退，或在某些流程中重新计算同一次随机结果。
 
-## 保存到存档
+## 保存生成器状态
 
 如果希望随机序列跟随存档，推荐保存完整状态对象：
 
@@ -170,7 +183,7 @@ const rng = maplebirch.tool.rand.create(V.myMod.rand);
 
 状态对象包含 `seed`、`history` 和 `index`。如果只保存 `seed`，可以复现从头开始的序列。如果保存完整状态，则可以精确恢复已经走过的随机历史。
 
-## 示例：随机遭遇
+## 随机遭遇示例
 
 ```javascript
 function createEncounterRng() {
@@ -191,7 +204,7 @@ function randomEncounter() {
 }
 ```
 
-## 示例：固定道具池
+### 固定物品池
 
 ```javascript
 function generateLoot(seed) {
@@ -213,7 +226,3 @@ function generateLoot(seed) {
   };
 }
 ```
-
----
-
-[指南目录](../README.md) · [English](../../EN/tool/random.md)

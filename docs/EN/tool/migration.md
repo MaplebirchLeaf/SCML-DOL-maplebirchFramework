@@ -1,13 +1,14 @@
-# Mod save migration
+# Mod save migrations
 
 [Guide index](../README.md) · [中文](../../CN/tool/migration.md)
 
-Suppose a mod used `show` for the bedroom reminder and now needs `settings.show`. The player may already have switched it off. Try the change on an isolated object and check that `false` moves with the field.
+`maplebirch.tool.migration` updates a mod's own save data by version. Migrations run only when the mod calls `run`. Add defaults for new fields during [save initialization](../core/events.md#save-and-load).
 
-> [!IMPORTANT]
-> `tool.migration` runs only when a mod calls `run`. When integrating with [save and load](../core/events.md#save-and-load), pass only your own save object. The framework leaves old fields alone.
+[Moving a field](#moving-a-field) · [Versions and execution order](#versions-and-execution-order) · [Migration helpers](#migration-helpers) · [Filling defaults](#filling-defaults)
 
-## Move an option
+## Moving a field
+
+Move `show` to `settings.show` and keep the original boolean value.
 
 ```javascript
 const migrator = maplebirch.tool.migration.create();
@@ -21,7 +22,7 @@ migrator.run(note, '1.1.0');
 console.log(note); // { version: '1.1.0', settings: { show: false } }
 ```
 
-## Versions and Execution Order
+## Versions and execution order
 
 Use numeric version segments such as `1.0.0`. A missing `data.version` is treated as `0.0.0`.
 
@@ -57,7 +58,7 @@ For a save at `1.0.0` targeting `1.2.0`, registered steps determine the route:
 
 Selection first looks for the current version as an exact start, then falls back to `'*'`. Within each group, it chooses the highest destination no later than the target. `data.version` updates only after each successful step. A single `run()` call executes at most 100 steps.
 
-## Utility Methods
+## Migration helpers
 
 The callback's second argument provides the same helpers as `migrator.utils`.
 
@@ -75,7 +76,7 @@ The callback's second argument provides the same helpers as `migrator.utils`.
 
 Moving to the same path keeps the value; moving an object into its own descendant is rejected. An existing destination property is overwritten by `move()`.
 
-## Filling Defaults
+## Filling defaults
 
 ```javascript
 const migrator = maplebirch.tool.migration.create();

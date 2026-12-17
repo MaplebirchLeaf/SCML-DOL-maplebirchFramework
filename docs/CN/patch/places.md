@@ -1,25 +1,72 @@
-# 地点与收藏
+# 地点、住房与古董
 
 [指南目录](../README.md) · [English](../../EN/patch/places.md)
 
-从学校走到街上，先看 `V.location` 什么时候改变。地点图片按自己的地点 ID 配置。物品捐给博物馆后，再到藏品页核对发现、捐赠和展示状态。
+`tool.patch.location.add` 登记地点和住房，`location.configure` 配置地点图片。古董由 `tool.patch.antiques` 管理。
 
-> [!TIP]
-> 测试地点时来回切换条件。测试藏品时先检查未发现状态，再走一次发现与捐赠流程。
+[地点与住房](#地点与住房) · [地点图片](#地点图片) · [古董](#古董)
 
-[调整地点图片](#调整地点图片) · [跟踪藏品状态](#跟踪藏品状态)
+## 地点与住房
 
-## 调整地点图片
+以下示例在宅邸街（`domus`）添加一间可租赁的阁楼。启动脚本通过 `location.add` 登记地点。`housing.passage` 指定回家时进入的段落，`housing.available` 检查入住条件。租房剧情在玩家付款后设置 `V.myMod.rented`。
+
+```javascript
+const { location } = maplebirch.tool.patch;
+location.add('my_loft', {
+  parent: 'domus',
+  descr: 'Loft',
+  housing: {
+    passage: 'My Loft',
+    available: () => V.myMod?.rented === true
+  }
+});
+location.add('my_balcony', { parent: 'my_loft', location: false, outside: true });
+```
+
+进入房间时使用原版 `<<location>>`。站在阳台时，`$location` 仍是 `my_loft`，`$sublocation` 变为 `my_balcony`，`$outside` 为 1。区域和街区沿用上级地点。
+
+```twee
+:: My Loft
+<<location "my_loft">>
+[[Balcony|My Balcony]]
+
+:: My Balcony
+<<location "my_balcony">>
+[[Loft|My Loft]]
+```
+
+在自制地图或回家菜单里列出当前可用的住房。每次调用都会重新检查 `available`。
+
+```twee
+<<for _home range maplebirch.tool.patch.location.homes()>>
+  <<link _home.name _home.passage>><</link>><br>
+<</for>>
+```
+
+| 配置                 | 用途                                                          |
+| -------------------- | ------------------------------------------------------------- |
+| `parent`、`descr`    | 已有的上级地点 ID 和可选的显示名。同名原版地点保留原样。      |
+| `location: false`    | 作为子地点，沿用上级的 `$location`。默认使用新地点自己的 ID。 |
+| `area`、`bus`        | 设为 `true` 时，将该地点设为区域或街区。                      |
+| `outside`、`tanning` | 指定室外或室内及日晒系数。住房默认在室内。                    |
+| `housing`            | `passage` 为回家段落，省略 `available` 时始终列出。           |
+
+> [!NOTE]
+> `homes()` 返回模组登记的可用住房，每项包含 `id`、`name` 和 `passage`。租约、钥匙和其他进门路径由剧情管理。原版孤儿院的睡眠事件不会自动移到新住房。
+
+纯数据可写入 `params.framework.places`，键为地点 ID，值为上表配置。需要动态判断时使用脚本。`params.framework.locations` 仍用于钓点。更换背景图使用下方的 `configure`。
+
+## 地点图片
 
 地点配置用于修改或补充原版 `setup.LocationImages` 和 `setup.Locations`，适合根据天气、时间、事件状态等条件，为地点添加不同图层或替换图片配置。
 
-### 使用入口
+### 图片配置接口
 
 ```javascript
 maplebirch.tool.patch.location.configure(locationId, config, options);
 ```
 
-### 最小写法
+### 图片示例
 
 ```javascript
 maplebirch.tool.patch.location.configure(
@@ -36,7 +83,9 @@ maplebirch.tool.patch.location.configure(
 
 这会向 `lake_ruin` 的 `base.bloodmoon` 配置中合并一个条件。
 
-### 参数
+### 图片参数
+
+`locationId` 指定地点，`config` 定义图片，`options` 控制合并方式。
 
 #### locationId
 
@@ -72,7 +121,7 @@ maplebirch.tool.patch.location.configure(
 | `element`   | 指定图层内元素                                            |
 | `overwrite` | 是否覆盖整个地点配置                                      |
 
-### 按图层添加条件
+### 图层条件
 
 同时指定 `layer` 和 `element`，可以只添加或更新图层中的一个元素：
 
@@ -104,7 +153,7 @@ maplebirch.tool.patch.location.configure(
 );
 ```
 
-### 合并完整配置
+### 合并配置
 
 不传 `layer` 和 `element` 时，会把 `config` 合并到该地点配置中。多次配置同一地点时，默认也会合并：
 
@@ -181,44 +230,42 @@ maplebirch.tool.patch.location.configure(
 );
 ```
 
-## 跟踪藏品状态
+## 古董
 
-用于向博物馆古董系统添加新的古董文本和收藏状态。
+在启动脚本或 `boot.json` 中登记古董。玩家发现古董后，可以在「日志」的「古董」一栏查看记录，再到博物馆找温特捐赠。
 
 > [!IMPORTANT]
-> 框架只负责注册文本和默认收藏状态（`notFound`），**不会**提供图标资源、发现剧情或奖励。模组仍需自行提供 `icon` 图标文件、发现剧情以及 `Museum <name>` 段落。
+> 框架登记古董的文本和初始状态 `notFound`。模组需提供图标、发现古董的剧情和 `Museum <name>` 段落，并在剧情中设置奖励。
 
-### 使用入口
+### 登记古董
 
 ```javascript
 maplebirch.tool.patch.antiques.add(key, config);
 ```
 
-在启动脚本中注册。框架在 `museumAntiqueText` 执行后合并文本，在 `museumdonate` 执行后调用原版 `museumAntiqueStatus`。新游戏及读档只补齐缺失的收集条目，保留已有进度。
+每件古董使用唯一的 `key`。发现、对话和捐赠时使用同一个键。新游戏和读档时只补齐缺失的条目，保留已记录的进度。
 
-`inject(data)` 是手动合并入口，返回传入的对象。通常无需调用。
-
-### 最小示例
+### 脚本示例
 
 ```javascript
 maplebirch.tool.patch.antiques.add('antiquemyitem', {
-  hint: '温特说：“找一件奇妙的小遗物吧。”',
+  hint: '温特提到一件遗物。',
   museum: '奇妙的遗物陈列在展台上。',
   name: 'Curious Relic',
   cn_name: '奇妙遗物',
-  journal: '一件奇妙的小遗物。',
+  journal: '一件刻有花纹的遗物。',
   journalName: '小遗物',
   icon: 'antiques/my-relic.png'
 });
 ```
 
-### 配置字段
+### 古董字段
 
 | 字段          | 说明                       | 必填   |
 | :------------ | :------------------------- | :----- |
 | `hint`        | 温特的提示文本             | 是     |
 | `museum`      | 古董放入博物馆后的展示文本 | 是     |
-| `name`        | 真实名称（用于段落拼接）   | 是     |
+| `name`        | 用于查找段落的英文名称     | 是     |
 | `cn_name`     | 中文显示名称               | 否     |
 | `journal`     | 日志描述                   | 是     |
 | `journalName` | 日志中使用的名称           | 否     |
@@ -228,24 +275,24 @@ maplebirch.tool.patch.antiques.add('antiquemyitem', {
 > [!NOTE]
 > `name` 会用于拼接原版入口 `Museum <name>`（即使在中文版中也是如此）。示例保留 `Curious Relic` 和 `Old Coin`，模组须提供 `Museum Curious Relic` 与 `Museum Old Coin` 两个段落；中文显示名称请填写在 `cn_name` 中，其余描述文本可直接写中文。
 
-### 状态流转
+### 发现与捐赠
 
-古董状态仍由原版 **`<<museumAntiqueStatus key status>>`** 控制。常见状态流转：
+古董状态仍由原版 `<<museumAntiqueStatus key status>>` 控制。通常按以下顺序变化。
 
 ```text
 notFound -> found -> talk -> museum
 ```
 
-也存在 **`stolen`**、**`recovered`** 状态。发现古董的剧情需要在 passage 中自行编写：
+`stolen` 和 `recovered` 分别表示失窃和追回。以下代码放在玩家首次取得古董的段落中。
 
-```twine
+```twee
 <<set $antiqueMoney += 4000>>
 <<museumAntiqueStatus "antiquemyitem" "found">>
 ```
 
-在 DoL 0.5.14.1 中，Winter 本周的提示存放在 `$museum.antiqueHint`。卸载提供古董的模组后，框架会清除失效的当前提示。重新启用模组时会恢复古董状态和已获得的日记提示。
+温特本周的提示保存在 `$museum.antiqueHint`。卸载提供古董的模组后，框架会清除失效的当前提示。重新启用模组时会恢复古董状态和已获得的日志提示。
 
-### boot.json
+### 通过 boot.json 登记古董
 
 对象映射写法，_推荐用于一次注册多个条目_：
 
@@ -254,20 +301,20 @@ notFound -> found -> talk -> museum
   "framework": {
     "antiques": {
       "antiquemyitem": {
-        "hint": "温特说：“找一件奇妙的小遗物吧。”",
+        "hint": "温特提到一件遗物。",
         "museum": "奇妙的遗物陈列在展台上。",
         "name": "Curious Relic",
         "cn_name": "奇妙遗物",
-        "journal": "一件奇妙的小遗物。",
+        "journal": "一件刻有花纹的遗物。",
         "journalName": "小遗物",
         "icon": "antiques/my-relic.png"
       },
       "antiquemycoin": {
-        "hint": "温特说：“找一枚小小的旧硬币吧。”",
+        "hint": "温特正在寻找一枚旧硬币。",
         "museum": "旧硬币陈列在一个小展柜中。",
         "name": "Old Coin",
         "cn_name": "旧硬币",
-        "journal": "一枚小小的旧硬币。",
+        "journal": "一枚旧硬币。",
         "icon": "antiques/my-coin.png"
       }
     }
@@ -275,7 +322,7 @@ notFound -> found -> talk -> museum
 }
 ```
 
-也可以引用 **`.json`**、**`.yaml`** 或 **`.yml`** 文件。文件内部可以使用同样的对象映射格式：
+也可以引用 `.json`、`.yaml` 或 `.yml` 文件。文件内部可以使用同样的对象映射格式：
 
 ```json
 {
@@ -285,26 +332,22 @@ notFound -> found -> talk -> museum
 }
 ```
 
-数组写法也支持，但每一项必须带 **`key`**：
+数组写法也支持，但每一项必须带 `key`：
 
 ```yaml
 - key: antiquemyitem
-  hint: '温特说：“找一件奇妙的小遗物吧。”'
+  hint: '温特提到一件遗物。'
   museum: 奇妙的遗物陈列在展台上。
   name: Curious Relic
   cn_name: 奇妙遗物
-  journal: '一件奇妙的小遗物。'
+  journal: '一件刻有花纹的遗物。'
   journalName: 小遗物
   icon: antiques/my-relic.png
 - key: antiquemycoin
-  hint: '温特说：“找一枚小小的旧硬币吧。”'
+  hint: '温特正在寻找一枚旧硬币。'
   museum: 旧硬币陈列在一个小展柜中。
   name: Old Coin
   cn_name: 旧硬币
-  journal: '一枚小小的旧硬币。'
+  journal: '一枚旧硬币。'
   icon: antiques/my-coin.png
 ```
-
----
-
-[指南目录](../README.md) · [English](../../EN/patch/places.md)

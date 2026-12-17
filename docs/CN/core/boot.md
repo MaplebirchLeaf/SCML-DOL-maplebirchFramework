@@ -1,40 +1,18 @@
-# 模组加载
+# 模组加载与 boot.json
 
 [指南目录](../README.md) · [English](../../EN/core/boot.md)
 
-[卧室提醒](../bedroom.md)里，`widgets.twee` 能编译，`schoolNote` 却没出现在页面上。打开 ZIP 查两处。`additionFile` 里有没有 `framework.js`？`params.script` 里的路径是否和它完全相同？
+ModLoader 根据 `boot.json` 加载资源。框架读取 `addonPlugin` 中的 `maplebirchAddon` 配置，按 `params` 指定的方式处理脚本和数据。所有路径都相对于模组 ZIP 的根目录。
 
-> [!TIP]
-> 用文末的组合示例时，只复制实际需要的字段。函数、条件与点击后的结算留在脚本里。
+[配置范围](#配置范围) · [基本结构](#基本结构) · [script](#script) · [module](#module) · [language](#language) · [audio](#audio) · [framework](#framework) · [npc](#npc) · [组合示例](#组合示例)
 
-[适用场景](#适用场景) · [基本结构](#基本结构)
+## 配置范围
 
-> [!IMPORTANT]
-> 路径均相对模组 ZIP 根目录。先用最小 `script` 配置确认模组能加载，再按需要增加语言、音频和 NPC 资源。
-
-## 适用场景
-
-当模组需要使用 **`maplebirchFramework`** 的脚本加载、语言导入、音频导入、区域挂载或 NPC 资源注册时，可以在 **`boot.json`** 中配置 **`maplebirchAddon`**。
-
-适合写在 **`boot.json`** 里的内容：
-
-- 固定脚本文件：例如 `framework.js`、`npc.js`、`combat.js`
-- 翻译文件：例如 `language/cn.yml`、`language/en.yml`
-- 音频目录：例如 `audio`、`audio/bgm`
-- 固定区域 widget：例如模组选项页、状态栏显示
-- 基础 NPC 数据、NPC 状态、NPC 侧边栏资源
-
-不建议写在 `boot.json` 里的内容：
-
-- 需要复杂条件判断的逻辑
-- 需要读取游戏状态后才决定的内容
-- 大段 JavaScript 代码
-
-这些内容应放入 **`script`** 加载的 JavaScript 文件中。
-
----
+固定资源和数据可以直接写入 `params`。依赖游戏变量、函数或玩家操作的逻辑放在 `script` 指定的文件中。普通模组可从[快速开始](../bedroom.md)开始。
 
 ## 基本结构
+
+以下是 `boot.json` 中的 `addonPlugin` 字段。后续的单字段示例均放在 `params` 内。
 
 ```json
 "addonPlugin": [
@@ -51,16 +29,16 @@
 ]
 ```
 
-所有文件路径以模组压缩包内部路径为准。**`params`** 是配置主体，常用字段如下：
+所有文件路径以模组压缩包内部路径为准。`params` 是配置主体，常用字段如下：
 
-| 字段        | 说明                                                          |
-| :---------- | :------------------------------------------------------------ |
-| `script`    | 加载普通 JavaScript 脚本                                      |
-| `module`    | 加载更早执行的模块脚本                                        |
-| `language`  | 导入翻译文件                                                  |
-| `audio`     | 导入音频目录                                                  |
-| `framework` | 添加区域 widget，注册特质、小贴士、纹身、食物、古董或钓鱼数据 |
-| `npc`       | 注册 NPC 相关资源                                             |
+| 字段        | 说明                                                                |
+| :---------- | :------------------------------------------------------------------ |
+| `script`    | 加载普通 JavaScript 脚本                                            |
+| `module`    | 加载更早执行的模块脚本                                              |
+| `language`  | 导入翻译文件                                                        |
+| `audio`     | 导入音频目录                                                        |
+| `framework` | 添加区域 widget，注册特质、小贴士、纹身、食物、古董、地点或钓鱼数据 |
+| `npc`       | 注册 NPC 相关资源                                                   |
 
 ```mermaid
 flowchart LR
@@ -69,11 +47,11 @@ flowchart LR
   C --> D["beforePatchModToGame<br/>分发已注册的 Boot 处理器"]
 ```
 
----
+## script
 
-### script
+`script` 按数组顺序执行。将每个文件加入 `additionFile`，不要在 `scriptFileList` 中重复加载。
 
-**`script`** 是最常用的脚本加载字段。大多数模组功能都应放在这里。
+`script` 是最常用的脚本加载字段。大多数模组功能都应放在这里。
 
 ```json
 "script": [
@@ -96,17 +74,15 @@ flowchart LR
 适合在 `script` 中处理：
 
 - 调用 `maplebirch.tool.addTo()` 添加区域 widget
-- 注册时间、状态、天气事件
+- 注册时间、剧情和天气事件
 - 注册 NPC、NPC 状态、NPC 日程
 - 注册战斗按钮
 - 注册角色图层或转化
 - 初始化模组自己的 `setup` 数据
 
----
+## module
 
-### module
-
-**`module`** 比 **`script`** 更早执行，适合需要参与框架模块扩展的脚本。
+`module` 比 `script` 更早执行，适合需要参与框架模块扩展的脚本。
 
 ```json
 "module": [
@@ -114,14 +90,12 @@ flowchart LR
 ]
 ```
 
-多数模组不需要使用 **`module`**。如果只是注册 NPC、事件、战斗按钮或选项页，使用 **`script`** 即可。
+多数模组不需要使用 `module`。如果只是注册 NPC、事件、战斗按钮或选项页，使用 `script` 即可。
 
 > [!TIP]
 > `module` 会在 `afterInjectEarlyLoad` 阶段执行（早于 `preInit`），而 `script` 在 `afterRegisterMod2Addon` 阶段执行。普通内容模组只需使用 `script`。
 
----
-
-### language
+## language
 
 用于导入翻译文件。
 
@@ -182,9 +156,7 @@ maplebirch.auto('Known source text');
 
 更多说明见 [翻译服务](../tool/language.md)。
 
----
-
-### audio
+## audio
 
 用于导入模组内的音频目录。
 
@@ -211,9 +183,7 @@ await maplebirch.audio.playFromMod('你的模组名', 'trackName');
 
 更多说明见 [音频管理](../audio.md)。
 
----
-
-### framework：添加区域 widget
+## framework
 
 用于把 widget 添加到框架支持的页面区域。
 
@@ -263,11 +233,9 @@ maplebirch.tool.addTo('Options', 'MyModOptions');
 }
 ```
 
-更多区域名称和 widget 配置见 [区域管理系统](../tool/zones.md#选择区域并挂上-widget)。
+更多区域名称和 widget 配置见 [区域管理系统](../tool/zones.md#区域挂载)。
 
----
-
-### framework：注册特质
+### 特质配置
 
 用于添加自定义特质。
 
@@ -296,13 +264,11 @@ maplebirch.tool.addTo('Options', 'MyModOptions');
 > [!WARNING]
 > `has` 可以写布尔值，也可以写判断表达式。表达式会作为代码执行，只应写可信内容。
 
-更多说明见 [特质注册](../patch/rewards.md#展示特质)。
+更多说明见 [特质注册](../patch/rewards.md#特质)。
 
----
+### 数据文件与内联配置
 
-### framework：注册数据文件
-
-**`framework`** 支持把常见数据直接写在 **`boot.json`**，也支持引用模组压缩包内的 **`.json`**、**`.yaml`** 或 **`.yml`** 文件。
+`framework` 支持把常见数据直接写在 `boot.json`，也支持引用模组压缩包内的 `.json`、`.yaml` 或 `.yml` 文件。
 
 ```json
 "framework": [
@@ -335,16 +301,20 @@ maplebirch.tool.addTo('Options', 'MyModOptions');
 ]
 ```
 
-同一个 **`framework`** 对象可以声明多个数据字段。每个字段都支持文件路径或路径数组。多个文件按顺序读取，内容使用下表中的格式：
+同一个 `framework` 对象可以声明多个数据字段。每个字段都支持文件路径或路径数组。多个文件按顺序读取，内容使用下表中的格式：
 
-| 字段                                                                          | 内容格式                                      |
-| :---------------------------------------------------------------------------- | :-------------------------------------------- |
-| `traits`                                                                      | 特质配置数组                                  |
-| `tips`                                                                        | 提示文本数组，或分类到文本数组的对象          |
-| `bodywriting`、`feats`、`featBoosts`、`foodstuff`、`antiques`、`fish`、`bait` | 以唯一标识为键的对象，或每项包含 `key` 的数组 |
-| `locations`                                                                   | 钓点到鱼类权重的对象                          |
+| 字段                                                                          | 内容格式                                                                       |
+| :---------------------------------------------------------------------------- | :----------------------------------------------------------------------------- |
+| `traits`                                                                      | 特质配置数组                                                                   |
+| `tips`                                                                        | 提示文本数组，或分类到文本数组的对象                                           |
+| `bodywriting`、`feats`、`featBoosts`、`foodstuff`、`antiques`、`fish`、`bait` | 以唯一标识为键的对象，或每项包含 `key` 的数组                                  |
+| `places`                                                                      | [地点与住房](../patch/places.md#地点与住房)，键为地点 ID，上级用 `parent` 指定 |
+| `locations`                                                                   | 钓点到鱼类权重的对象                                                           |
 
-这些内容也可以直接内联。大部分按键登记的字段以后读条目覆盖同键数据。`fish`、`bait` 和 `locations` 对应原版 0.5.14.1 的钓鱼系统。`feats` 保留已有成就，按定义顺序添加新条目。参见[成就定义](../patch/rewards.md#解锁成就)。
+> [!TIP]
+> 新增住宅用 `places`，调整钓点用 `locations`。商品、食材和菜谱共用 `foodstuff`，鱼种只补缺少的食材字段。[购买与消耗](../patch/items.md#购买与消耗)示范如何上架、发放和扣除同一件物品。
+
+这些内容也可以直接内联。大部分按键登记的字段以后读条目覆盖同键数据。`fish`、`bait` 和 `locations` 对应原版 0.5.14.1 的钓鱼系统。`feats` 保留已有成就，按定义顺序添加新条目。参见[成就定义](../patch/rewards.md#成就)。
 
 `tips.json` 可以直接写字符串数组，默认加入原版始终启用的 `general` 分类：
 
@@ -368,18 +338,16 @@ maplebirch.tool.addTo('Options', 'MyModOptions');
 
 相关文档：
 
-- [Patch 注册](../patch/catalog.md#发布一套数据接口)
-- [特质注册](../patch/rewards.md#展示特质)
-- [小贴士注册](../patch/catalog.md#先给提示池加一句话)
+- [Patch 注册](../patch/catalog.md#自定义数据接口)
+- [特质注册](../patch/rewards.md#特质)
+- [小贴士注册](../patch/catalog.md#小贴士)
 - [身体文字](../patch/markings.md)
-- [服装](../char/model.md#添加衣物与装备部位)
-- [食物注册](../patch/items.md#设置食材与菜谱)
-- [钓鱼扩展](../patch/items.md#加入渔获和鱼饵)
-- [古董注册](../patch/places.md#跟踪藏品状态)
+- [服装](../char/model.md#衣物与装备部位)
+- [食物注册](../patch/items.md#食材与菜谱)
+- [钓鱼扩展](../patch/items.md#渔获与鱼饵)
+- [古董](../patch/places.md#古董)
 
----
-
-### npc
+## npc
 
 用于注册 NPC 相关资源。
 
@@ -399,10 +367,10 @@ maplebirch.tool.addTo('Options', 'MyModOptions');
 
 | 字段              | 说明                                                                                                                  |
 | :---------------- | :-------------------------------------------------------------------------------------------------------------------- |
-| `NamedNPC`        | 注册命名 NPC                                                                                                          |
+| `NamedNPC`        | 注册已命名 NPC                                                                                                        |
 | `Stats`           | 注册 NPC 状态                                                                                                         |
 | `Transformation`  | 按 NPC 名称注册独立的转化配置                                                                                         |
-| `Types`           | 按原版 `type` 设置[NPC 类型](../npc/profile.md#类型与默认属性)。周期放在 `NamedNPC` 每项的第二个参数 `pregnancy` 中。 |
+| `Types`           | 按原版 `type` 设置[NPC 类型](../npc/profile.md#种族与默认属性)。周期放在 `NamedNPC` 每项的第二个参数 `pregnancy` 中。 |
 | `Sidebar.image`   | 导入 NPC 静态侧边栏图片                                                                                               |
 | `Sidebar.clothes` | 导入 NPC 衣柜配置                                                                                                     |
 | `Sidebar.config`  | 导入 NPC 侧边栏模型资源配置                                                                                           |
@@ -460,16 +428,14 @@ maplebirch.tool.addTo('Options', 'MyModOptions');
 
 相关说明：
 
-- [NPC 注册](../npc/profile.md#创建并安排一个具名人物)
-- [NPC 转化](../npc/sidebar.md#让外观跟随转化进度)
+- [NPC 注册](../npc/profile.md#已命名-npc-的登记与出场)
+- [NPC 转化](../npc/sidebar.md#npc-转化)
 
 - [NPC 状态](../npc/social.md)
 - [NPC 服装](../npc/clothes.md)
-- [NPC 侧边栏](../npc/sidebar.md#选择立绘和模型)
+- [NPC 侧边栏](../npc/sidebar.md#显示方式)
 
----
-
-### 完整示例
+## 组合示例
 
 ```json
 "addonPlugin": [
@@ -520,6 +486,4 @@ maplebirch.tool.addTo('Options', 'MyModOptions');
 ]
 ```
 
----
-
-[指南目录](../README.md) · [English](../../EN/core/boot.md) · [页面接入](../tool/zones.md) · [事件与存档](events.md)
+[页面接入](../tool/zones.md) · [事件与存档](events.md)

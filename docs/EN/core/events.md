@@ -2,14 +2,11 @@
 
 [Guide index](../README.md) · [中文](../../CN/core/events.md)
 
-When a fresh game reaches `Start2`, supply the default for the option. When a save loads, keep the player’s choice. Use `:variable` for initialization and `:passageend` to see which passage was shown.
+Subscribe to framework events with `maplebirch.on`. Use `:variable` to initialize save fields and `:passageend` to inspect a displayed passage.
 
-> [!NOTE]
-> `:variable` fires on new games and loaded saves. Use `??=` to preserve `0`, `false` and empty strings. For renames and type changes see [mod save migration](../tool/migration.md).
+[Subscriptions](#subscriptions) · [Custom events](#custom-events) · [Framework events](#framework-events) · [Save and load](#save-and-load)
 
-[Event list](#common-events) · [Save and load](#save-and-load) · [Player variables](#extending-vplayer)
-
-## Listen for game events
+## Subscriptions
 
 | Goal                                                | Call                                      |
 | --------------------------------------------------- | ----------------------------------------- |
@@ -21,7 +18,7 @@ When a fresh game reaches `Start2`, supply the default for the option. When a sa
 > [!TIP]
 > Supply your own `initData`, `prepare` and `refresh` functions. Pass each function without `()`. To remove a listener, pass the original function again.
 
-### Entry Points
+### Listener methods
 
 ```javascript
 maplebirch.on(eventName, callback, description);
@@ -31,7 +28,75 @@ await maplebirch.trigger(eventName, ...args);
 maplebirch.after(eventName, callback);
 ```
 
-#### DOM controls
+### Adding and removing listeners
+
+```javascript
+maplebirch.on(
+  ':passagestart',
+  () => {
+    console.log('passage started');
+  },
+  'myMod:passage-hook'
+);
+```
+
+Remove it:
+
+```javascript
+maplebirch.off(':passagestart', 'myMod:passage-hook');
+```
+
+You can also remove a listener by passing the same function reference.
+
+```javascript
+function handler() {
+  console.log('Passage started');
+}
+maplebirch.on(':passagestart', handler);
+maplebirch.off(':passagestart', handler);
+```
+
+### One-time listeners
+
+`once()` runs once. Use the original function reference to cancel it before the event fires. The same event will not accept a duplicate function across `on()` and `once()`.
+
+```javascript
+maplebirch.once(':storyready', () => {
+  setup.myModReady = true;
+});
+```
+
+### After an event
+
+Use `after()` for one callback after this round of listeners finishes. This example uses the imported `myMod:title` translation key and an existing title element:
+
+```javascript
+maplebirch.after(':language', () => {
+  const title = document.querySelector('.my-mod-title');
+  if (title) title.textContent = maplebirch.t('myMod:title');
+});
+```
+
+`after()` runs once. Use `on(':language', ...)` to refresh after every language change.
+
+`:indexedDB`, `:idbReady`, `:sugarcube`, `:storyinit`, `:storyready`, `:modLoaderEnd` and `:language` retain their latest arguments. Listeners registered after they finish can receive that result immediately:
+
+```javascript
+// Runs once even if the story was ready before this script loaded.
+maplebirch.once(':storyready', () => {
+  console.log('The story is ready for page integration.');
+});
+```
+
+### Language change example
+
+```javascript
+maplebirch.on(':language', () => {
+  $('.my-mod-title').text(maplebirch.t('myMod:title'));
+});
+```
+
+### DOM controls
 
 `on()` receives lifecycle events forwarded by the framework and custom events sent with `trigger()`. Controls handle DOM events such as input `change` and link `click`.
 
@@ -58,27 +123,9 @@ maplebirch.on(':passagerender', (_passage, content) => {
 
 The listener can be collected with the old content instead of remaining on `document`. Registering the same function on the same node again does not add another listener.
 
-### Example
+## Custom events
 
-```javascript
-maplebirch.on(
-  ':passagestart',
-  () => {
-    console.log('passage started');
-  },
-  'myMod:passage-hook'
-);
-```
-
-Remove it:
-
-```javascript
-maplebirch.off(':passagestart', 'myMod:passage-hook');
-```
-
-### Custom Events
-
-`trigger()` runs listeners in registration order and waits for asynchronous callbacks. Use a mod prefix such as `myMod:eventName`. Registering the same function twice for one event returns `false`, even across `on()` and `once()`. Cancel either listener with the original function reference.
+`trigger()` runs listeners in registration order and waits for asynchronous callbacks. Use a mod prefix such as `myMod:eventName`. Reusing the same listener for one event returns `false`.
 
 ```javascript
 maplebirch.on('myMod:refresh', data => {
@@ -90,7 +137,7 @@ await maplebirch.trigger('myMod:refresh', {
 });
 ```
 
-### Common Events
+## Framework events
 
 ```mermaid
 flowchart LR
@@ -127,33 +174,14 @@ flowchart LR
 | `:onWeather`      | `change?`          | Vanilla provides `previousWeatherIndex` and `incomingWeatherIndex`. A time jump rechecks weather without arguments |
 | `:audio`          | `event`            | Audio notification with `type` and `data`                                                                          |
 
-See [ModLoader integration](../tool/zones.md#inspect-sources-images-and-patch-reports) for addon phases. The type package exports `EventMap` with the built-in argument lists. Use your own names for custom events.
+See [ModLoader integration](../tool/zones.md#resources-and-diagnostics) for addon phases. The type package exports `EventMap` with the built-in argument lists. Use your own names for custom events.
 
 `:sugarcube`, `:storyinit`, `:onSave`, `:onLoad`, `:variable`, `:npcInit`, `:npcInject`, `:modifyWeather` and `:options` run synchronously during the vanilla call. If a callback returns a promise, the framework reports an error and continues to the next listener.
 
-### After an Event
+## Save and load
 
-Use `after()` for one callback after this round of listeners finishes. This example uses the imported `myMod:title` translation key and an existing title element:
-
-```javascript
-maplebirch.after(':language', () => {
-  const title = document.querySelector('.my-mod-title');
-  if (title) title.textContent = maplebirch.t('myMod:title');
-});
-```
-
-`after()` runs once. Use `on(':language', ...)` to refresh after every language change.
-
-`:indexedDB`, `:idbReady`, `:sugarcube`, `:storyinit`, `:storyready`, `:modLoaderEnd` and `:language` retain their latest arguments. Listeners registered after they finish can receive that result immediately:
-
-```javascript
-// Runs once even if the story was ready before this script loaded.
-maplebirch.once(':storyready', () => {
-  console.log('The story is ready for page integration.');
-});
-```
-
-### Save and Load
+> [!NOTE]
+> `:variable` runs for new games and loads. Use `??=` to preserve `0`, `false` and empty strings. See [save migrations](../tool/migration.md) for renamed fields or type changes.
 
 > [!IMPORTANT]
 > `:onSave`, `:onLoad` and `:variable` callbacks must run synchronously. SugarCube does not wait for promises.
@@ -180,7 +208,7 @@ maplebirch.on(':variable', () => {
 });
 ```
 
-#### Extending V.player
+### Extending V.player
 
 Vanilla creates the player in `gameStartOnly`. Supply defaults directly in `:variable`.
 
@@ -236,6 +264,4 @@ maplebirch.on(':onLoad', save => {
 
 `use()` writes changes back on success and discards the copy's changes on error, restoring the live variables afterward. Keep its callback synchronous; do not await requests inside it. Static `setup` registration still belongs in startup initialization.
 
----
-
-[Guide index](../README.md) · [中文](../../CN/core/events.md) · [Modules](modules.md) · [Time and weather](../dynamic/time.md)
+[Modules](modules.md) · [Time and weather](../dynamic/time.md)

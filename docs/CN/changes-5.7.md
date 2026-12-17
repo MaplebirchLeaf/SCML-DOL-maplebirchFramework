@@ -2,14 +2,11 @@
 
 [指南目录](README.md) · [English](../EN/changes-5.7.md)
 
-在表中搜索原来的调用名，逐项检查注册位置、回调参数和返回值。框架只初始化当前版本需要的字段。文末单列 DoL 0.5.14.1 的变化。
+从 5.6.x 更新时，按旧名称查找对应接口。表中列出调用方式、执行时机和存档字段的变化。
 
-> [!WARNING]
-> SugarCube 自带 `<<remember>>`。只替换用于 NPC 的旧写法，保留原有的变量持久化语句。
+[人物标识与事件 ID](#人物标识与事件-id) · [事件与初始化](#事件与初始化) · [动态事件与数据扩展](#动态事件与数据扩展) · [宏与人物](#宏与人物) · [翻译键](#翻译键) · [DoL 0.5.14.1 接入变化](#dol-05141-接入变化)
 
-[人物与事件速查](#人物与事件速查) · [事件与初始化](#事件与初始化) · [动态事件与 Patch](#动态事件与-patch) · [宏与人物](#宏与人物) · [DoL 0.5.14.1 接入变化](#dol-05141-接入变化)
-
-## 人物与事件速查
+## 人物标识与事件 ID
 
 | 之前的写法                                                    | 现在用什么                                                                               |
 | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
@@ -22,11 +19,11 @@
 | `maplebirch.npc.fluids.decay`、`maplebirch.weather`、`notice` | `maplebirch:decayFluids`、`maplebirch:refreshWeather`、`maplebirch:notice`               |
 
 > [!IMPORTANT]
-> 目标为 DoL 0.5.14.x。框架不会搬运或清空旧字段。`tool.migration` 是模组作者可主动使用的工具，只处理调用方交给它的数据。
+> 目标为 DoL 0.5.14.x。框架不会自动迁移旧字段。`tool.migration` 是模组作者可主动使用的工具，只处理调用方交给它的数据。
 
 ## 事件与初始化
 
-下表中的旧名称已移除。事件顺序与参数见[框架事件](core/events.md#监听游戏事件)。
+下表中的旧名称已移除。事件顺序与参数见[框架事件](core/events.md#事件监听)。
 
 | 旧名称                                                                                        | 5.7.x                                                                                                          | 用途                                                           |
 | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
@@ -36,10 +33,10 @@
 | `tool.zone.install()`                                                                         | 删除这次调用，DoL 入口会自动安装段落处理                                                                       | 用 `tool.addTo()` 向已有区域添加内容                           |
 | `CoreEvents`                                                                                  | `EventMap`                                                                                                     | 从类型包导入，按事件名查询回调参数                             |
 | `:addon:afterEarlyLoad`                                                                       | `:addon:early`                                                                                                 | 原版早期脚本加载完成                                           |
-| `:addon:repair`、`:addon:preparePatch`                                                        | `:addon:prepare`                                                                                               | 内置修复先执行，随后处理模组配置                               |
+| `:addon:preparePatch`                                                                         | `:addon:prepare`                                                                                               | 处理模组配置前触发                                             |
 | `:addon:beforePatch`                                                                          | `:addon:zones`                                                                                                 | 框架应用区域修改。需要先提交修改时用 `:import`                 |
 | `:addon:patchStart`                                                                           | `:addon:patch`                                                                                                 | 开始合并游戏脚本                                               |
-| `:addon:verify`、`:addon:afterPatch`                                                          | `:addon:patched`                                                                                               | 合并结束，框架先校验修复结果                                   |
+| `:addon:afterPatch`                                                                           | `:addon:patched`                                                                                               | 合并结束后触发                                                 |
 | `:addon:afterPreload`                                                                         | `:addon:preload`                                                                                               | 预加载结束                                                     |
 | `:rest-options`                                                                               | `:options`                                                                                                     | 成功重置或恢复设置后收到 `reset` 或 `restore`                  |
 | `tool.zone.onInit(...)`、`tool.onInit({ init })`、`tool.onInit({ name, func })`               | `tool.onInit(fn)` 或 `tool.onInit('WidgetName')`                                                               | 函数与 `once(':storyinit', fn)` 共用队列，字符串交给 Init 区域 |
@@ -50,43 +47,48 @@
 
 已有的无参回调仍可使用。`:variable` 的第一个参数是原版宏名，`:language` 收到语言代码，`:onWeather` 在原版天气切换时收到新旧索引。若 `once()` 和 `on()` 对同一事件使用相同函数，第二次登记会返回 `false`。
 
-## 动态事件与 Patch
+## 动态事件与数据扩展
 
 下表用 `dynamic` 表示 `maplebirch.dynamic`，用 `patch` 表示 `maplebirch.tool.patch`。同一格中的成员共用前缀，参数顺序保持不变。已有的 `State`、`Time`、`Weather` 管理器调用也需要把 `register` 和 `unregister` 改为 `add` 和 `remove`。
 
-| 旧入口                                                                                | 5.7.x 入口                                                                                                         |
-| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `dynamic.regStateEvent` / `delStateEvent`                                             | `dynamic.State.add` / `remove`                                                                                     |
-| `dynamic.regTimeEvent` / `delTimeEvent`                                               | `dynamic.Time.add` / `remove`                                                                                      |
-| `dynamic.regWeatherEvent` / `delWeatherEvent`                                         | `dynamic.Weather.add` / `remove`                                                                                   |
-| `dynamic.trigger`                                                                     | `dynamic.State.trigger`                                                                                            |
-| `dynamic.StateEvents` / `TimeEvents`                                                  | `dynamic.State.events` / `dynamic.Time.events`                                                                     |
-| `dynamic.timeTravel`                                                                  | `dynamic.Time.timeTravel`                                                                                          |
-| `dynamic.addWeather`                                                                  | `dynamic.Weather.addWeatherData`                                                                                   |
-| `patch.addTraits` / `traitsData` / `injectTraits`                                     | `patch.traits.add` / `data` / `inject`                                                                             |
-| `patch.configureLocation` / `locationData` / `applyLocation`                          | `patch.location.configure` / `data` / `apply`                                                                      |
-| `patch.addBodywriting` / `deleteBodywriting` / `bodywritingData` / `applyBodywriting` | `patch.bodywriting.add` / `delete` / `data` / `apply`                                                              |
-| `patch.addFish` / `addBait` / `configureFishingLocation` / `applyFishing`             | `patch.fishing.add` / `addBait` / `configure` / `apply`                                                            |
-| `patch.fishData` / `fishingLocationData`                                              | `patch.fishing.data` / `locations`                                                                                 |
-| `patch.addFoodstuff` / `foodstuffData` / `applyFoodstuff`                             | `patch.foodstuff.add` / `data` / `apply`                                                                           |
-| `patch.addAntiques` / `antiquesData` / `injectAntiques`                               | `patch.antiques.add` / `data` / `inject`                                                                           |
-| `patch.addTips` / `tipsData` / `applyTips` / `injectTips`                             | `patch.tips.add` / `data` / `apply` / `inject`                                                                     |
-| `patch.set` / `slot` / `slots`、`patch.clothes`                                       | [`char.clothes.set` / `slot` / `slots`](char/model.md#添加衣物与装备部位)，文件配置仍用 `params.framework.clothes` |
+| 旧入口                                                                                | 5.7.x 入口                                                                                                                   |
+| ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `dynamic.regStateEvent` / `delStateEvent`                                             | `dynamic.State.add` / `remove`                                                                                               |
+| `dynamic.regTimeEvent` / `delTimeEvent`                                               | `dynamic.Time.add` / `remove`                                                                                                |
+| `dynamic.regWeatherEvent` / `delWeatherEvent`                                         | `dynamic.Weather.add` / `remove`                                                                                             |
+| `dynamic.trigger`                                                                     | `dynamic.State.trigger`                                                                                                      |
+| `dynamic.StateEvents` / `TimeEvents`                                                  | `dynamic.State.events` / `dynamic.Time.events`                                                                               |
+| `dynamic.timeTravel`                                                                  | `dynamic.Time.timeTravel`                                                                                                    |
+| `dynamic.addWeather`                                                                  | `dynamic.Weather.addWeatherData`                                                                                             |
+| `patch.addTraits` / `traitsData` / `injectTraits`                                     | `patch.traits.add` / `data` / `inject`                                                                                       |
+| `patch.configureLocation` / `locationData` / `applyLocation`                          | `patch.location.configure` / `data` / `apply`                                                                                |
+| `patch.addBodywriting` / `deleteBodywriting` / `bodywritingData` / `applyBodywriting` | `patch.bodywriting.add` / `delete` / `data` / `apply`                                                                        |
+| `patch.addFish` / `addBait` / `configureFishingLocation` / `applyFishing`             | `patch.fishing.add` / `addBait` / `configure` / `apply`                                                                      |
+| `patch.fishData` / `fishingLocationData`                                              | `patch.fishing.data` / `locations`                                                                                           |
+| 自动生成的 `foodstuff.index`                                                          | 用物品键读取 `setup.foodstuff[key]` 与 `V.foodstuff[key]`。剧情扣除用 [`patch.foodstuff.consume`](patch/items.md#购买与消耗) |
+| `npc.Sidebar.appearance.colours`                                                      | `char.colours(kind, current)`，玩家和 NPC 共用色板                                                                           |
+| `patch.addFoodstuff` / `foodstuffData` / `applyFoodstuff`                             | `patch.foodstuff.add` / `data` / `apply`                                                                                     |
+| `patch.addAntiques` / `antiquesData` / `injectAntiques`                               | `patch.antiques.add` / `data` / `inject`                                                                                     |
+| `patch.addTips` / `tipsData` / `applyTips` / `injectTips`                             | `patch.tips.add` / `data` / `apply` / `inject`                                                                               |
+| `patch.set` / `slot` / `slots`、`patch.clothes`                                       | [`char.clothes.set` / `slot` / `slots`](char/model.md#衣物与装备部位)，文件配置仍用 `params.framework.clothes`               |
 
-- [自定义 Patch](patch/catalog.md#发布一套数据接口) 删除 `legacy` 配置，用 `patch.扩展名.方法名` 调用。不同扩展可以各自定义 `add`，扩展名不能与 Patch 的已有成员重名。
+- [自定义 Patch](patch/catalog.md#自定义数据接口) 删除 `legacy` 配置，用 `patch.扩展名.方法名` 调用。不同扩展可以各自定义 `add`，扩展名不能与 Patch 的已有成员重名。
 - [存档默认值](core/events.md#存档与读档) 放到 `:variable`。新档在开局页和确认开局后各执行一次，用 `??=` 保留玩家的选择。
 - [自定义服装部位](char/model.md#装备部位) 使用 DoL 0.5.14.1 的 `wardrobeWearItem` 和 `wardrobeTakeOff`，移除旧版衣柜的选择变量。
 
 ## 宏与人物
 
-| 原调用                                                                   | 5.7.x                                                                                                                           |
-| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| 宏安装阶段 `'storyinit'` 等                                              | 旧短名仍有效。最后一个参数可直接传 `:variable`、`:passageend` 或自定义事件名，遵循 [once 的时机](tool/macros.md#按事件安装宏)。 |
-| 依赖自动创建的 `V.maplebirch.player.clothing`                            | 新档省去空对象，已有数据保留。当前穿着读 `V.worn`，人物扩展在 [`:variable`](core/events.md#扩展-vplayer) 中按需初始化。         |
-| `combat.CombatAction`                                                    | [`combat.actions`](combat.md#让动作出现在列表里)，原有 `reg`、`modify`、`remove` 用法不变                                       |
-| `npc.vanillaNPCConfig`、`npc.applyStatDefaults`                          | 用 `npc.add` 创建人物，用 `npc.addStats` 添加社交属性。                                                                         |
-| `char.patchCanvasModel`、`char.faceStyleImagePaths`、`char.faceStyleMap` | 用 `char.use` 加图层，`char.mask` 设遮罩。脸型和仪态按 [图片目录](char/model.md#加入脸型资源) 打包。                            |
-| 用 `npcPregnancyEnabled` 判断命名人物                                    | 0.5.14.1 读取 `nnpcPregnancyEnabled`。人物条件与名单见 [NPC 怀孕](npc/profile.md#怀孕与周期)。                                  |
+> [!WARNING]
+> SugarCube 自带 `<<remember>>`。仅将旧版 NPC 记忆调用改为 `<<npcRemember>>`。
+
+| 原调用                                                                   | 5.7.x                                                                                                                       |
+| ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| 宏安装阶段 `'storyinit'` 等                                              | 旧短名仍有效。最后一个参数可直接传 `:variable`、`:passageend` 或自定义事件名，遵循 [once 的时机](tool/macros.md#安装时机)。 |
+| 依赖自动创建的 `V.maplebirch.player.clothing`                            | 新档省去空对象，已有数据保留。当前穿着读 `V.worn`，人物扩展在 [`:variable`](core/events.md#扩展-vplayer) 中按需初始化。     |
+| `combat.CombatAction`                                                    | [`combat.actions`](combat.md#战斗动作)，原有 `reg`、`modify`、`remove` 用法不变                                             |
+| `npc.vanillaNPCConfig`、`npc.applyStatDefaults`                          | 用 `npc.add` 创建人物，用 `npc.addStats` 添加社交属性。                                                                     |
+| `char.patchCanvasModel`、`char.faceStyleImagePaths`、`char.faceStyleMap` | 用 `char.use` 加图层，`char.mask` 设遮罩。脸型和仪态按 [图片目录](char/model.md#脸型与仪态资源) 打包。                      |
+| 用 `npcPregnancyEnabled` 判断已命名 NPC                                  | 0.5.14.1 读取 `nnpcPregnancyEnabled`。人物条件与名单见 [NPC 怀孕](npc/profile.md#怀孕与周期)。                              |
 
 ## 翻译键
 
@@ -113,22 +115,22 @@
 | `$gwylanSeen` 中的 `partners`                                                          | 在 `variablesStart2` 或 `backComp` 完成后调用 `Memories.Gwylan.has("loveInterest")`                                                        |
 | 给人物追加剧情标记                                                                     | 直接用 [`<<npcRemember>>` 和 `<<npcRecall>>`](npc/memory.md)。脚本用 `npc.memory(name).add(key)` 判断首次发生，需要次数与时间时用 `record` |
 | 脚本替换 Robin、Sydney、Kylar、Bailey、Gwylan 的日程                                   | [`npc.Schedule.get(name).bind().when(...)`](npc/schedule.md) 可读取 `date.original` 后再调整结果                                           |
-| `npc.lineage`、`npc.species`                                                           | [`npc.addType(type, config)`](npc/profile.md#类型与默认属性)，人物只读写原版 `type`，后代使用 `species`                                    |
+| `npc.lineage`、`npc.species`                                                           | [`npc.addType(type, config)`](npc/profile.md#种族与默认属性)，人物只读写原版 `type`，后代使用 `species`                                    |
 | `npc.types.add`、`npc.types.apply`                                                     | `npc.addType(type, config)`、`npc.setType(person, type)`。用 `npc.types.get(type)` 查询定义。                                              |
 | `npc.type.importantNPCs` 等社交分组                                                    | `npc.groups.importantNPCs`、`npc.groups.specialNPCs`、`npc.groups.loveInterestNpcs`                                                        |
 | `npc.scene.get()`、`scene.list`                                                        | `V.NPCList[V.index]`、`V.NPCList`                                                                                                          |
-| `npc.profile(name).data`                                                               | 直接读写 `C.npc[name]`。[资料提示](npc/profile.md#查询人物资料与种族)只返回当次展示数据。                                                  |
+| `npc.profile(name).data`                                                               | 直接读写 `C.npc[name]`。[资料提示](npc/profile.md#人物查询)只返回当次展示数据。                                                            |
 | `npc.Pregnancy`、`params.npc.Pregnancy`                                                | [`npc.add(data, { pregnancy })`](npc/profile.md#怀孕与周期)，读写原版记录                                                                  |
 | 日程 ID 和排序配置                                                                     | [`when(condition, location)`](npc/schedule.md)，按声明顺序匹配，`remove(condition)` 删除                                                   |
-| 自定义 `difficulty` 替换提示                                                           | 改为追加。新动作值可用 [`base`](combat.md#让动作出现在列表里) 复用原版提示                                                                 |
+| 自定义 `difficulty` 替换提示                                                           | 改为追加。新动作值可用 [`base`](combat.md#战斗动作) 复用原版提示                                                                           |
 | `schedule.location`                                                                    | 仍返回地点字符串。需要同时读取地点和活动时用 [`schedule.current`](npc/schedule.md)                                                         |
-| 玩家扩展字段                                                                           | 在 [`:variable`](core/events.md#监听游戏事件) 中用 `V.player.myMod ??= {}` 补默认值                                                        |
+| 玩家扩展字段                                                                           | 在 [`:variable`](core/events.md#事件监听) 中用 `V.player.myMod ??= {}` 补默认值                                                            |
 | `$player.virginity.handholding`                                                        | 由原版迁移到 `$player.heldHandsWith`。在剧情中调用 `<<holdHands "LibraryClerk" "romantic">>`                                               |
 | 手动改恋爱槽                                                                           | 用 `isPossibleLoveInterest` 检查资格、`isLoveInterest` 检查占槽，再用 `<<loveInterestAdd>>` 或 `<<loveInterestRemove>>`                    |
 | `V.maplebirch.npc.libraryclerk` 的 `bodydata`、`outfits`、`Seen`、`FirstSeen`          | 身体与套装查 `C.npc.LibraryClerk`。记忆查 `Memories.LibraryClerk`，其余剧情变量直接查对应的 `V` 字段                                       |
 | 同一对象的 `clothes`、`location`                                                       | `maplebirch.npc.Clothes.wardrobe.worn("LibraryClerk")` 与 `maplebirch.npc.Schedule.get("LibraryClerk").location`                           |
 | 遍历 `Object.keys(C.npc)`                                                              | 按游戏顺序列出姓名用 `setup.NPCNameList`，读取当前存档的人物数据用 `V.NPCName`。                                                           |
-| `$options.maplebirch.npcsidebar.tan`、`nnpc.tan`                                       | 角色肤色用 `C.npc[name].skincolour`（0–100）。[转化](npc/sidebar.md#让外观跟随转化进度)中用 `nnpc.skincolour` 临时调整本次绘制。           |
+| `$options.maplebirch.npcsidebar.tan`、`nnpc.tan`                                       | 角色肤色用 `C.npc[name].skincolour`（0–100）。[转化](npc/sidebar.md#npc-转化)中用 `nnpc.skincolour` 临时调整本次绘制。                     |
 | `$maplebirch.npc_fluid_seconds`、`npc.fluids.advance()`                                | 游戏时钟负责计时。用 `$options.maplebirch.npcsidebar.fluid_minutes` 设置间隔，默认 60 分钟。旧档累计的余秒不再使用。                       |
 | `npc.Sidebar.hair_type(type)`                                                          | `npc.Sidebar.hairStyles(type)` 返回侧发或刘海的选项。存档里的 `hair_side_type`、`hair_fringe_type` 保持不变。                              |
 | `npc.Sidebar.init`、`npc.Sidebar.config`                                               | 分别改为 `mount`、`loadAssets`。模组仍在 `boot.json` 填写 `params.npc.Sidebar.config`。                                                    |
@@ -142,6 +144,4 @@
 
 框架在 `:storyinit` 选择一个兼容分支，顺序为 DoLX、NewWorld、DoLP。DoLX 的版本串也包含 DoLP，框架只安装 DoLX 的规则。模组无需手动安装分支。
 
----
-
-[指南目录](README.md) · [English](../EN/changes-5.7.md) · [事件与存档](core/events.md) · [NPC 记忆](npc/memory.md)
+[事件与存档](core/events.md) · [NPC 记忆](npc/memory.md)

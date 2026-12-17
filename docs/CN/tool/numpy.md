@@ -1,8 +1,14 @@
 # 数值计算
 
-[指南目录](../README.md) · [English](../../EN/tool/numpy.md) · [可复现的随机数](random.md)
+[指南目录](../README.md) · [English](../../EN/tool/numpy.md)
 
-奶茶店连续三天记录了早班和晚班的客流量。哪天最忙？如果把晚班工时提高一半，哪天需要多排人手？
+`maplebirch.numpy` 提供数组、矩阵、统计和概率分布函数。输入与输出使用数字和普通数组。示例中的 `np` 是局部变量。
+
+[按行统计示例](#按行统计示例) · [数组与坐标轴](#数组与坐标轴) · [统计与曲线](#统计与曲线) · [矩阵](#矩阵) · [随机分布与读档](#随机分布与读档)
+
+## 按行统计示例
+
+示例中每行代表一天，两列分别记录早班和晚班客流量。`axis = 1` 表示分别汇总每一行。
 
 ```javascript
 const np = maplebirch.numpy;
@@ -17,7 +23,7 @@ const workload = np.matmul(visits, [1, 1.5]); // [24, 30, 26]
 ```
 
 > [!NOTE]
-> `maplebirch.numpy` 是框架内置的 TypeScript 数值工具，提供一部分与 NumPy 同名的操作。`np` 只是示例中的局部变量。结果用数字和普通数组表示，可以直接写入故事变量。无需加载 Python、WebAssembly 或联网下载资源。
+> 这是框架内置的 TypeScript 数值工具，只提供部分 NumPy 同名操作，无需安装 Python。
 
 ## 数组与坐标轴
 

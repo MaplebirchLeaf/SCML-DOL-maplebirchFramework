@@ -2,12 +2,13 @@
 
 [指南目录](../README.md) · [English](../../EN/tool/migration.md)
 
-假设旧版模组把卧室提醒开关存在 `show`，新版准备改成 `settings.show`。这个开关可能早已被玩家关掉。拿一份独立数据先试一遍，确认 `false` 跟着字段移动。
+`maplebirch.tool.migration` 按版本更新模组自己的存档数据。只有主动调用 `run` 才会执行迁移。新增字段可以直接在[存档初始化](../core/events.md#存档与读档)时补齐。
 
-> [!IMPORTANT]
-> `tool.migration` 只在模组主动调用 `run` 时执行。实际接入[读档事件](../core/events.md#存档与读档)时，只传你自己的存档对象。框架不自动迁移旧字段。
+[字段迁移示例](#字段迁移示例) · [版本与执行顺序](#版本与执行顺序) · [迁移工具](#迁移工具) · [填充默认值](#填充默认值)
 
-## 移动一个开关
+## 字段迁移示例
+
+将 `show` 移到 `settings.show`，保留原来的布尔值。
 
 ```javascript
 const migrator = maplebirch.tool.migration.create();

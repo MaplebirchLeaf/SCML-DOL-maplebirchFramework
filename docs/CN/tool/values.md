@@ -1,25 +1,12 @@
-# 数据操作
+# 通用工具函数
 
 [指南目录](../README.md) · [English](../../EN/tool/values.md)
 
-要比较换装前后的结果，先用 `maplebirch.utils.clone` 复制需要比较的衣物数据。直接保存同一个对象的引用，等到属性改变时，两边都会显示新值。
+`maplebirch.utils` 提供复制、比较、合并、查询和格式转换等操作。合并会修改目标对象。需要保留模板时，先用 `clone` 复制。
 
-> [!WARNING]
-> 合并前确认目标对象归谁所有。要保留原模板时，请先复制一份，再对副本操作。
+[调用方式](#调用方式) · [函数索引](#函数索引) · [clone](#clone) · [merge / append / cover](#merge--append--cover) · [contains](#contains) · [random / either](#random--either) · [字节与 Base64](#字节与-base64) · [全局函数](#全局函数)
 
-工具函数是框架提供给模组脚本共用的一组基础 API，用来减少重复代码。它们覆盖几类常见需求：
-
-- 克隆、比较、合并对象或数组。
-- 判断数组、对象、`Set`、`Map`、字符串中是否包含某些内容。
-- 从数组中随机取值，或按权重取值。
-- 转换字符串命名格式。
-- 限制数字范围。
-- 检查图片资源。
-- 处理文本、JSON、字节和 Base64。
-
-框架初始化时会安装一部分原型/静态方法，同时也会把常用工具挂到全局，方便模组脚本直接使用。
-
-## 推荐写法
+## 调用方式
 
 对已有值操作时，优先使用 `maplebirch.utils` 函数式工具。数组与字符串的实例方法（`contains`/`convert` 等）仍然保留：
 
@@ -66,7 +53,7 @@ const input = 145;
 const value = Math.clamp(input, 0, 100); // 100
 ```
 
-## 原型方法与静态方法
+### 实例方法与静态方法
 
 > [!WARNING]
 > `maplebirch.utils.merge`、`append`、`cover` 都会**修改并返回第一个参数**。如果你不想影响原数据，请改用 `Object.merge()`、`Object.append()`、`Object.cover()`、`Array.merge()`、`Array.append()`、`Array.cover()` 静态方法。
@@ -98,7 +85,7 @@ const list = Array.append(base, extra); // ['home', 'schoolNote:library']
 
 如果你不想影响原数据，优先使用 `Object.merge()`、`Object.append()`、`Object.cover()`、`Array.merge()`、`Array.append()`、`Array.cover()`。
 
-## 常用方法总览
+## 函数索引
 
 | 方法                                                | 说明                                           |
 | :-------------------------------------------------- | :--------------------------------------------- |
@@ -219,7 +206,7 @@ const result = Object.merge(
 const options = Object.merge(defaults, modDefaults, playerOptions);
 ```
 
-## mergefn / appendfn / coverfn
+### mergefn / appendfn / coverfn
 
 过滤版本会在每个字段合并前调用过滤函数。
 
@@ -427,7 +414,7 @@ if (result) {
 > [!TIP]
 > 重试已缓存的失败图片前，先调用 `maplebirch.host.modLoader.resources.clear(path)` 清除缓存。存在性查询、路径归一化见 [图片资源](zones.md#图片资源)。
 
-## 字节与 Base64 工具
+## 字节与 Base64
 
 这些函数适合云存档、导入导出、压缩数据、网络请求等场景。
 
@@ -539,7 +526,3 @@ loadImage(src);
 ```
 
 新代码更推荐 `maplebirch.utils` 函数式写法或静态方法，因为阅读时更容易看出“谁是被操作的数据”。
-
----
-
-[指南目录](../README.md) · [English](../../EN/tool/values.md)

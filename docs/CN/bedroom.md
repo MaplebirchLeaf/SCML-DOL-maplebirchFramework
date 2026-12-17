@@ -1,26 +1,27 @@
-# 在孤儿院卧室显示明天的上课提醒
+# 快速开始
 
 [指南目录](README.md) · [English](../EN/bedroom.md)
 
-新游戏开始后，回到孤儿院的卧室。我们要在正文下方显示一行字，告诉玩家明天是否上课。玩家可以在选项页关掉它。
+用三个文件创建一个可安装的模组。示例在 `Bedroom` 段落末尾显示上课提醒，在选项页添加开关，并将选择保存在存档中。
 
-原版已经知道明天是不是上课日。打开游戏控制台，分别试试这三行。
+[文件结构](#文件结构) · [脚本与 widget](#脚本与-widget) · [打包与加载](#打包与加载) · [验证显示与存档](#验证显示与存档) · [相关接口](#相关接口)
 
-```javascript
-// 人在卧室时，标题应该是 Bedroom。汉化界面也用内部标题。
-console.log(SugarCube.State.passage);
-// 读游戏日历。周末、假期和跨月都由 DoL 判断。
-console.log(Time.tomorrow, Time.isSchoolDay(Time.tomorrow));
-// 对照今天是否上课。
-console.log(Time.schoolDay);
+## 文件结构
+
+`SchoolNote.mod.zip` 的根目录包含以下文件。
+
+```text
+SchoolNote.mod.zip
+├── boot.json
+├── framework.js
+└── widgets.twee
 ```
 
-> [!NOTE]
-> `Time` 是 DoL 的游戏时钟。这里在进入卧室时读取一次即可。要在玩家睡过午夜后结算一次奖励，才需要[时间事件](dynamic/time.md)。
+`boot.json` 声明依赖和资源路径。`framework.js` 初始化变量并指定显示区域。`widgets.twee` 定义提醒和开关。
 
-## 先让提醒在正确的页面出现
+## 脚本与 widget
 
-把脚本保存为 `framework.js`。`Footer` 在段落末尾运行，`passage` 把显示范围限定在卧室。打开衣柜或走到走廊时，这一行就会消失。
+将下列脚本保存为 `framework.js`。`:variable` 会在新游戏与读档时触发。`??=` 保留存档中已有的 `false`。
 
 ```javascript
 // 只在这份存档还没有选项时提供默认值。读档时保留玩家选过的 false。
@@ -29,19 +30,19 @@ maplebirch.on(':variable', () => {
 });
 
 // 这里传 widget 的名字，实际文字在 widgets.twee。
-maplebirch.tool.zone.addTo('Footer', { passage: 'Bedroom', widget: 'schoolNote' });
-maplebirch.tool.zone.addTo('Options', 'schoolNoteOptions');
+maplebirch.tool.addTo('Footer', { passage: 'Bedroom', widget: 'schoolNote' });
+maplebirch.tool.addTo('Options', 'schoolNoteOptions');
 ```
 
-保存下面的内容为 `widgets.twee`。两个 widget 共用 `$schoolNote.show`。选项改变后，下一次进入卧室就能看到结果。
+在 `widgets.twee` 中定义两个 widget。两者共用 `$schoolNote.show`，下次进入卧室时显示新的选项状态。
 
-```twine
+```twee
 :: School Note Widgets [widget]
 <<widget "schoolNote">>
   <<if $schoolNote.show>>
     <div id="school-note">
       <<if Time.isSchoolDay(Time.tomorrow)>>
-        <span class="gold">明天上课。睡前记得看看校服放在哪里。</span>
+        <span class="gold">明天上课。</span>
       <<else>>
         明天不用上课。
       <</if>>
@@ -54,9 +55,9 @@ maplebirch.tool.zone.addTo('Options', 'schoolNoteOptions');
 <</widget>>
 ```
 
-## 装进 ModLoader
+## 打包与加载
 
-把下面的 `boot.json` 和刚才两个文件放在压缩包根目录。`tweeFileList` 交给 ModLoader 编译，`additionFile` 把脚本收进包，`params.script` 让框架执行脚本。
+将三个文件压缩为 ZIP，通过 ModLoader 安装并启用。`tweeFileList` 列出 Twee 文件，`additionFile` 包含脚本，`params.script` 指定由框架执行的脚本。
 
 ```json
 {
@@ -82,9 +83,9 @@ maplebirch.tool.zone.addTo('Options', 'schoolNoteOptions');
 > [!IMPORTANT]
 > 加载列表中先放框架，再放 `SchoolNote`。本例需要框架 `5.7.0` 或更高版本。`dependenceInfo` 和 `modVersion` 应填写相同的版本范围。避免把同一脚本再写进 `scriptFileList`。
 
-## 从新档走一遍
+## 验证显示与存档
 
-| 操作                   | 应该看到什么       | 没出现时先查哪里                           |
+| 操作                   | 预期结果           | 检查项                                     |
 | ---------------------- | ------------------ | ------------------------------------------ |
 | 进入卧室               | 页面末尾出现一句话 | `SugarCube.State.passage` 是否为 `Bedroom` |
 | 走出卧室               | 提醒消失           | 是否误把 `passage` 填成地点名              |
@@ -92,9 +93,19 @@ maplebirch.tool.zone.addTo('Options', 'schoolNoteOptions');
 | 存档后刷新并读档       | 选项仍然关闭       | 初始化是否覆盖了玩家的选择                 |
 | 打开选项，睡一晚       | 按新的明天重新判断 | 用 `Time.isSchoolDay(Time.tomorrow)` 核对  |
 
-## 接下来改哪里
+如提醒与预期不符，在卧室的控制台检查段落名与原版日历。
 
-- 想把提醒放到原版任务提示下面，查 [`CaptionDescription`](tool/zones.md)。
-- 想在首次回家时只提示一次，查 [`append` 事件](dynamic/state.md)。
-- 想沿用中英文切换，查 [`lanSwitch`](tool/macros.md#lanswitch)。
-- 想给模组加图片、音乐或第二个脚本，查 [`boot.json`](core/boot.md)。
+```javascript
+// 人在卧室时，标题应该是 Bedroom。汉化界面也用内部标题。
+console.log(SugarCube.State.passage);
+// 读游戏日历。周末、假期和跨月都由 DoL 判断。
+console.log(Time.tomorrow, Time.isSchoolDay(Time.tomorrow));
+// 对照今天是否上课。
+console.log(Time.schoolDay);
+```
+
+## 相关接口
+
+下一篇 [综合示例](library.md) 使用同一模组演示日程条件、人物记忆和一次性提醒。
+
+[页面区域](tool/zones.md) · [时间事件](dynamic/time.md) · [双语文本](tool/macros.md#lanswitch) · [模组加载](core/boot.md)

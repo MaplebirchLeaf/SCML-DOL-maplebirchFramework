@@ -2,10 +2,16 @@
 
 [指南目录](../README.md) · [English](../../EN/npc/schedule.md)
 
-在 `School Library` 里按 F12。先把段落名、玩家地点、悉尼的地点并排打印出来。
+`maplebirch.npc.Schedule` 按游戏日期和时间查询人物的地点与活动。已命名 NPC 使用姓名，已保存的普通 NPC 使用 `per:` 标识。
+
+[段落与地点查询](#段落与地点查询) · [普通 NPC 的日程](#普通-npc-的日程) · [已命名 NPC 的日程](#已命名-npc-的日程) · [覆盖原版日程](#覆盖原版日程) · [自定义日程](#自定义日程) · [日期查询方法](#日期查询方法)
+
+## 段落与地点查询
+
+`SugarCube.State.passage` 是段落名，`V.location` 是玩家所在区域。日程单独返回 NPC 所在地点。以下示例在学校图书馆渲染完成后运行。
 
 ```javascript
-// 等原版段落渲染完再看。三个值分别回答“哪一页、玩家在哪、悉尼在哪”。
+// 段落渲染完成后，分别读取段落名、玩家所在地和悉尼的日程地点。
 console.table({
   passage: SugarCube.State.passage,
   player: V.location,
@@ -13,14 +19,26 @@ console.table({
 });
 ```
 
-原版 `game/overworld-town/loc-school/library.twee` 把 `$location` 设成 `school`。`library` 是悉尼日程里的地点值。用 `$location is "library"` 判断玩家，会让入口一直不出现。
+三个结果可能分别为 `School Library`、`school` 和 `library`。原版 `sydneySchedule` 会写入临时变量。查询结果为空时，检查 `T.sydney_location`，避免重复执行日程。
 
-> [!NOTE]
-> 原版的 `sydneySchedule` 会写临时变量。框架只读本段落已计算的结果。拿到空字符串，先看 `T.sydney_location` 是否有值，别为显示一个标签重跑日程。
+## 普通 NPC 的日程
 
-想在悉尼值班时显示一次借书对话，见 [NPC 记忆](memory.md)。下面的例子只在模组自己的复习开关 `V.schoolNote.study` 为真时添加活动。
+沿用[店员的存档键](profile.md)。脚本启动时登记日程。店员平日八点上班，十八点下班，周末整天休息。
 
-## 查询和改写日程
+```javascript
+const { Schedule } = maplebirch.npc;
+const offDuty = { location: '', activity: 'offDuty' };
+Schedule.set('per:cafe:clerk', plan =>
+  plan
+    .at(8, 'cafe')
+    .at(18, offDuty)
+    .when({ weekDay: [1, 7] }, offDuty)
+);
+```
+
+进入段落时用 `Schedule.present('cafe')` 查询此刻按框架日程在店里的人物标识。店员尚未创建、已下班或已经移除时，查询结果不包含这位店员。由剧情决定谁实际出场。`when` 也接受[日期与周期条件](../dynamic/time.md)。
+
+## 已命名 NPC 的日程
 
 ```javascript
 // 先读原版，尤其注意初遇之前 Robin 可能没有地点。
@@ -39,7 +57,7 @@ plan.when(studying, { location: 'orphanage', activity: 'study' });
 // plan.remove(studying);
 ```
 
-### 让原版也读取结果
+## 覆盖原版日程
 
 下面是独立的写法。`bind()` 会影响这个角色的整份日程，先读 `date.original`，保留原版已经安排的上课、睡眠和特殊剧情。
 
@@ -66,7 +84,7 @@ npc.Schedule.get('Sydney')
 
 `bind()` 影响整份日程。配置对象可写 `native: true`。只移除自己的规则请传入原条件函数。用 `bind(false)` 停止整份日程对原版的覆盖。Bailey 和 Gwylan 依赖原版提供对应地点入口，Avery 只可读取已算出的状态。写死在段落里的出场条件仍由剧情控制。
 
-### 新人物的一天
+## 自定义日程
 
 ```javascript
 maplebirch.npc.Schedule.set('LibraryClerk', schedule =>
@@ -79,7 +97,7 @@ maplebirch.npc.Schedule.set('LibraryClerk', schedule =>
 
 `Schedule.set` 会替换整份日程。也可在 `npc.add` 的第二项提供 `schedule`，或用配置对象写成 `daily: [{ time: [6, 21], location: 'library' }]` 和 `special: [{ condition, location }]`。
 
-### 修改和移除
+### 修改与移除规则
 
 ```javascript
 const plan = maplebirch.npc.Schedule.get('LibraryClerk');
@@ -95,7 +113,7 @@ plan.remove(visit);
 
 按声明顺序采用首个命中的条件。没有条件命中就读当前小时，缺失时向前查找，可跨午夜。没有日常安排才沿用原版。后写入的 `at` 覆盖同一时段。要替换整份日程可用 `Schedule.set(name, config)`，用 `Schedule.clear(name)` 清空。
 
-### 增强日期对象
+## 日期查询方法
 
 `condition` 和动态 `location` 函数会收到增强日期对象。它基于 `DateTime` 和 `Time`，并补充了一些便捷属性与方法。
 

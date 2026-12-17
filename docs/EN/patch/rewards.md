@@ -1,22 +1,19 @@
-# Traits and feats
+# Traits, feats and feat boosts
 
 [Guide index](../README.md) · [中文](../../CN/patch/rewards.md)
 
-Open Traits and Feats from the sidebar. Traits describe the character now. Feats record accomplishments. Decide whether the entry should remain when the triggering condition disappears.
+Traits describe a character's current state. Feats record completed goals. Feat Boosts apply to a new game. All three use `maplebirch.tool.patch`.
 
-> [!IMPORTANT]
-> A feat definition supplies metadata. Call `<<earnFeat>>` when the condition is met, then check the feat page and the next new game.
+[Traits](#traits) · [Feats](#feats) · [Feat Boosts](#feat-boosts)
 
-[Display a trait](#display-a-trait) · [Unlock a feat](#unlock-a-feat) · [Grant a starting bonus](#grant-a-starting-bonus)
-
-## Display a trait
+## Traits
 
 Trait registration lets a mod add custom traits to the vanilla trait display via `maplebirch.tool.patch.traits.add(...traits)`.
 
 > [!IMPORTANT]
 > This API only registers visibility and description text; it does **not** grant gameplay bonuses automatically. Any stat effects described in `text` must be implemented separately by your mod. The example courage, resistance, and class values belong to your own story under `V.myMod` and are not native fields.
 
-### Entry Point
+### Trait registration
 
 ```javascript
 maplebirch.tool.patch.traits.add(...traits);
@@ -24,7 +21,7 @@ maplebirch.tool.patch.traits.add(...traits);
 
 Accepts one or more trait config objects. `title` and `name` are required; registering the same `title` and `name` again updates the existing entry.
 
-### Basic Example
+### Trait example
 
 ```javascript
 maplebirch.tool.patch.traits.add({
@@ -36,7 +33,7 @@ maplebirch.tool.patch.traits.add({
 });
 ```
 
-### Trait Config
+### Trait fields
 
 | Field     | Type             | Description                                                                 |
 | :-------- | :--------------- | :-------------------------------------------------------------------------- |
@@ -47,7 +44,7 @@ maplebirch.tool.patch.traits.add({
 | `has`     | boolean/function | Whether the trait is active, defaults to `false`                            |
 | `text`    | string/function  | Description text, defaults to `""`                                          |
 
-### Known Categories
+### Categories and overrides
 
 `replace` matches names before rendering and keeps the original position. Strings match exactly, while regular expressions can match both English and Chinese native names. If absent or unmatched, registration retains same-name replacement and append behavior. If an existing trait has a function as its name, matching reads its return value only while the trait is active; hidden name functions are left unevaluated. This field is available through script registration:
 
@@ -78,7 +75,7 @@ Built-in categories use the native keys below (automatically translated in Chine
 > [!NOTE]
 > Unknown category names are kept as-is when creating or matching categories.
 
-### Dynamic Trait
+### Dynamic traits
 
 ```javascript
 maplebirch.tool.patch.traits.add({
@@ -95,7 +92,7 @@ maplebirch.tool.patch.traits.add({
 });
 ```
 
-### boot.json
+### Trait data
 
 `traits` registers multiple entries as an array under `params.framework` in `boot.json`:
 
@@ -143,14 +140,14 @@ External `.json`, `.yaml`, or `.yml` files are also supported:
 }
 ```
 
-## Unlock a feat
+## Feats
 
-Mods can add achievements through a startup script or `boot.json`. The framework adds the definitions to vanilla's `setup.feats` during StoryInit.
+Mods can add feats through a startup script or `boot.json`. The framework adds the definitions to vanilla's `setup.feats` during StoryInit.
 
 > [!IMPORTANT]
-> Registering a feat only defines its metadata in `setup.feats`; it does **not** award the achievement automatically. Your mod must still call vanilla `<<earnFeat "id">>` in a passage when the condition is met.
+> Registering a feat only defines its metadata in `setup.feats`; it does **not** award the feat automatically. Your mod must still call vanilla `<<earnFeat "id">>` in a passage when the condition is met.
 
-### Startup Script
+### Registering feats in a script
 
 Call `maplebirch.tool.patch.feats.add(id, config)` before StoryInit. It returns `true` if the configuration is valid and not already registered, or `false` otherwise.
 
@@ -165,9 +162,9 @@ feats.add('MyMod First Delivery', {
 });
 ```
 
-Use stable achievement IDs. The first valid definition added for an ID takes precedence among mod entries. Existing vanilla definitions take priority.
+Use stable feat IDs. The first valid definition added for an ID takes precedence among mod entries. Existing vanilla definitions take priority.
 
-### JSON Configuration
+### Feat data
 
 You can also add `framework` to the `maplebirchAddon` entry's `params` in `boot.json`.
 
@@ -181,7 +178,7 @@ You can also add `framework` to the `maplebirchAddon` entry's `params` in `boot.
 }
 ```
 
-`data/feats.json` accepts an object keyed by achievement ID or an array with `key` on each entry. These two achievements belong to the same series.
+`data/feats.json` accepts an object keyed by feat ID or an array with `key` on each entry. These two feats belong to the same series.
 
 ```json
 {
@@ -202,50 +199,50 @@ You can also add `framework` to the `maplebirchAddon` entry's `params` in `boot.
 
 YAML, inline data and arrays of file paths are also supported. See [boot.json Configuration](../core/boot.md#framework).
 
-### Fields
+### Feat fields
 
-| Field               | Description                                                                           |
-| :------------------ | :------------------------------------------------------------------------------------ |
-| `title`             | Achievement title, required                                                           |
-| `description`       | Achievement description, required                                                     |
-| `hint`              | Clue shown before the achievement is earned, optional                                 |
-| `difficulty`        | Vanilla difficulty, required integer from 1 to 5                                      |
-| `series`            | Series ID, omitted for standalone achievements                                        |
-| `filter`            | Array of filter categories, defaults to `['All', 'General']`                          |
-| `hidden`            | `true` hides the achievement until it is earned, optional                             |
-| `softLockable`      | `true` makes the achievement subject to the vanilla soft-mode lock, optional          |
-| `pregnancyLockable` | `true` makes the achievement subject to the vanilla pregnancy settings lock, optional |
+| Field               | Description                                                                    |
+| :------------------ | :----------------------------------------------------------------------------- |
+| `title`             | Feat title, required                                                           |
+| `description`       | Feat description, required                                                     |
+| `hint`              | Clue shown before the feat is earned, optional                                 |
+| `difficulty`        | Vanilla difficulty, required integer from 1 to 5                               |
+| `series`            | Series ID, omitted for standalone feats                                        |
+| `filter`            | Array of filter categories, defaults to `['All', 'General']`                   |
+| `hidden`            | `true` hides the feat until it is earned, optional                             |
+| `softLockable`      | `true` makes the feat subject to the vanilla soft-mode lock, optional          |
+| `pregnancyLockable` | `true` makes the feat subject to the vanilla pregnancy settings lock, optional |
 
-`title`, `description` and `hint` accept strings or `[English, Chinese]` pairs. Bilingual text follows the game language. With a `hint`, the vanilla achievement screen shows the clue and hides the title until it is earned.
+`title`, `description` and `hint` accept strings or `[English, Chinese]` pairs. Bilingual text follows the game language. With a `hint`, the vanilla feat screen shows the clue and hides the title until it is earned.
 
 > [!TIP]
-> Include `'All'` in a custom `filter` array so the achievement appears under Show All.
+> Include `'All'` in a custom `filter` array so the feat appears under Show All.
 
-### Series
+### Feat series
 
-Give achievements in a series the same `series` and `filter` values, and add them in progression order. For the selected filter, the vanilla achievement screen shows only the first eligible locked achievement in the series.
+Give feats in a series the same `series` and `filter` values, and add them in progression order. For the selected filter, the vanilla feat screen shows only the first eligible locked feat in the series.
 
-### Awarding Achievements
+### Awarding a feat
 
-Use the native macro when gameplay meets the achievement's condition. Pass the ID used in the definition.
+Use the native macro when gameplay meets the feat's condition. Pass the ID used in the definition.
 
-```twine
+```twee
 <<earnFeat "MyMod First Delivery">>
 ```
 
 Related docs
 
-- [Patch Registration](catalog.md#publish-a-catalog)
-- [Starting Feat Boosts](#grant-a-starting-bonus)
+- [Patch Registration](catalog.md#custom-data-extensions)
+- [Feat Boosts](#feat-boosts)
 
-## Grant a starting bonus
+## Feat Boosts
 
 `maplebirch.tool.patch.featBoosts.add(key, config)` adds a mod boost to the native feat booster menu, using the game's feats, VrelCoin budget, purchase levels and refund controls.
 
 > [!IMPORTANT]
 > Purchasing, refunding, and displaying a boost do **not** grant any gameplay effects on their own. `effect` runs only through the native `applyFeatBoosts` new-game booster flow when the player starts a new game with feat points—never immediately upon purchase.
 
-### Registration
+### Registering feat boosts
 
 Register during startup, before vanilla calls `setupFeatBoosts`. Prefix boost keys with your mod's name. `add()` returns `true` when accepted, or `false` if validation fails.
 
@@ -280,11 +277,11 @@ maplebirch.tool.patch.featBoosts.add('myMod:boost', {
 > [!NOTE]
 > Without `max`, the limit is the number of earned prerequisite feats multiplied by `maxMultiplier` (default `1`); a boost with no prerequisites counts as one. In scripts, `name`, `missing`, `text`, and `upgrade` accept strings or callbacks returning strings and pass through `maplebirch.auto()`. In `boot.json`, use plain strings.
 
-### Define the effect widget
+### Boost effect widget
 
 **widgets.twee** — add to `tweeFileList`; keep the name identical to `effect` above.
 
-```twine
+```twee
 :: My Mod Feat Boost [widget]
 <<widget "myModFeatBoost">>
   /* The new game may not have mod state yet; only create missing data. */
@@ -306,7 +303,7 @@ maplebirch.tool.patch.traits.add({
 });
 ```
 
-### JSON Configuration
+### Boost data
 
 Alternatively, add a separate entry under `framework` in `boot.json`:
 
@@ -336,13 +333,9 @@ Alternatively, add a separate entry under `framework` in `boot.json`:
 
 YAML, inline data and arrays of file paths are also supported. See [boot.json Configuration](../core/boot.md#framework).
 
-### Application
+### Applying boosts
 
 The framework wraps two native macros:
 
 - `setupFeatBoosts`: adds mod boosts after native initialization. Ordinary reopening preserves purchases; native import and reset flows recalculate limits and clear purchases.
 - `applyFeatBoosts`: runs purchased `effect` sources before vanilla cleans up the boost data.
-
----
-
-[Guide index](../README.md) · [中文](../../CN/patch/rewards.md)

@@ -2,22 +2,15 @@
 
 [Guide index](../README.md) · [中文](../../CN/dynamic/time.md)
 
-Sleep from 7 am Sunday to 7 am Monday. One date changed and 24 hours passed. Use `onDay` to update today’s timetable. To charge for elapsed hours compare `prevDate` with `currentDate`. Counting callbacks would miss skipped intervals.
+`dynamic.Time` handles elapsed time and calendar conditions. `dynamic.Weather` handles weather changes and rendering. One action can cross several intervals. Compare `prevDate` and `currentDate` to calculate elapsed time.
 
-> [!IMPORTANT]
-> One action can span several hours. Use the start and end times to count elapsed intervals. Test midnight and rewinds separately.
+[Time events](#time-events) · [Calendar and recurrence rules](#calendar-and-recurrence-rules) · [Time travel](#time-travel) · [Time event parameters](#time-event-parameters) · [Weather events](#weather-events) · [Weather rendering](#weather-rendering) · [Custom weather and date exceptions](#custom-weather-and-date-exceptions)
 
-[Count the intervals crossed in one action](#count-the-intervals-crossed-in-one-action) · [React when rain starts and stops](#react-when-rain-starts-and-stops)
+## Time events
 
-## Count the intervals crossed in one action
+Time events use the game clock. The examples store progress in `V.myMod.time`. See [events and saves](../core/events.md) for initialization.
 
-A daily help reset or a progress update after every ten hours can start with a time event. Register the rule as the script loads; the framework checks which events apply when the game advances time.
-
-Those hours are **game time**. Leaving a page open for a real-world hour does not trigger `onHour` by itself.
-
-Start with a daily reset below, then explore accumulated time and time travel. The examples keep progress in `V.myMod.time`; see the [development workflow](../bedroom.md) if saved-state initialization is still unfamiliar.
-
-### 1. Registration and execution order
+### Registration and execution order
 
 ```javascript
 maplebirch.dynamic.Time.add('onDay', 'myMod:newDay', {
@@ -59,7 +52,7 @@ Unit events run only when their elapsed-time or boundary conditions apply; accum
 | `onAfter`                              | Process after all unit events                                       |
 | `onTimeTravel`                         | Process time travel separately from normal advancement              |
 
-### 2. Elapsed time versus crossed boundaries
+### Elapsed time and interval boundaries
 
 A default unit event checks when at least one complete unit elapsed or its boundary was crossed. `exact: true` requires a boundary crossing; it does not require ending exactly on that boundary.
 
@@ -74,7 +67,7 @@ A default unit event checks when at least one complete unit elapsed or its bound
 >
 > `currentDate` is the final date. Processing production for three elapsed days requires your mod to define its own catch-up behavior; one callback does not supply three separate historical dates.
 
-### 3. Complete example: reset a daily usage flag
+### Daily reset
 
 Prepare these saved fields in `framework.js`; the later examples use them too:
 
@@ -84,7 +77,6 @@ maplebirch.on(':variable', () => {
   V.myMod ??= {};
   V.myMod.time ??= {};
   V.myMod.time.helpUsed ??= false;
-  V.myMod.time.elapsedSeconds ??= 0;
   V.myMod.time.rewardCount ??= 0;
   V.myMod.time.halfDuration ??= false;
 });
@@ -105,7 +97,7 @@ The actual successful help action sets `$myMod.time.helpUsed = true`; check it b
 
 `helpUsed` is saved; event registration is rebuilt on startup. Time travel only triggers `onTimeTravel` and will not run this daily reset. If your feature permits a reset through time travel, implement that policy explicitly in a travel event.
 
-### 4. Count each accumulated ten-hour interval
+### Accumulated time and remainder
 
 This uses the framework accumulator after the initialization above:
 
@@ -124,32 +116,46 @@ maplebirch.dynamic.Time.add('onHour', 'myMod:elapsedReward', {
 
 Advancing `25` hours at once gives `count: 2` and leaves `5` hours in the accumulator. This only records settlement count; implement actual money or item effects in this branch when needed.
 
-> [!WARNING]
-> Before choosing this version, consider where the remainder lives:
->
-> - Its remainder lives in the event object, not the save. Restarting loses it; switching saves does not switch to a save-specific remainder.
-> - Time accumulates even when `cond` is false. At the threshold, the count is consumed before checking eligibility. This does not mean “count only time while the condition holds”.
-> - Seconds through weeks accumulate elapsed seconds; months and years use calendar differences. Time travel does not feed these normal unit accumulators.
+> [!NOTE]
+> The remaining five hours follow the save. Complete intervals are consumed before checking the date, condition and cooldown. Skipped intervals never pay out later. Seconds through weeks use elapsed seconds. Months and years use calendar changes.
 
-**If the ten-hour progress belongs to the save, replace the preceding version with this one. Do not register both.** It saves both the remainder and settlement count:
+## Calendar and recurrence rules
+
+Use `date` to check the date at the end of an action. For example, show a weekend shop reminder at most once per game hour.
 
 ```javascript
-maplebirch.dynamic.Time.add('onAfter', 'myMod:elapsedReward', {
-  action: data => {
-    const state = V.myMod.time;
-    const period = 10 * maplebirch.dynamic.Time.TimeConstants.secondsPerHour;
-    state.elapsedSeconds += Math.max(0, data.diffSeconds ?? 0);
-    const count = Math.floor(state.elapsedSeconds / period);
-    // Save the remaining seconds so the next session resumes at the same point.
-    state.elapsedSeconds %= period;
-    state.rewardCount += count;
+const clock = maplebirch.dynamic.Time;
+const weekend = { weekDay: [1, 7] };
+clock.add('onAfter', 'cafe:open', {
+  date: weekend,
+  cooldown: 3600,
+  action: () => {
+    V.myMod.time.notice = true;
   }
 });
 ```
 
-This counts normally advanced game time, not real offline time. Each advancement updates the remainder, and loading restores saved progress. One `25`-hour advancement and five `5`-hour advancements give the same result. To restrict it to training or work, identify the actual actions whose duration counts; the location after advancement does not prove that the entire interval was spent working.
+`weekDay` runs from 1 for Sunday to 7 for Saturday. Combine it with `year`, `month` and `day` to require all fields. Check today with `clock.matches(weekend)` or share the rule with an [NPC schedule](../npc/schedule.md).
 
-### 5. Adjust a normal action's duration
+Use `dates` to process each delivery even after sleeping through several. This shop receives stock every 14 days starting on the specified date.
+
+```javascript
+maplebirch.once(':storyinit', () => {
+  const delivery = { from: new DateTime(2022, 9, 4).timeStamp, every: 14 };
+  clock.add('onAfter', 'cafe:delivery', {
+    action(data) {
+      for (const date of clock.dates(data, delivery)) {
+        V.myMod.time.lastDelivery = date.timeStamp;
+        V.myMod.time.stock = (V.myMod.time.stock ?? 0) + 12;
+      }
+    }
+  });
+});
+```
+
+`from` aligns to midnight on the supplied date and defaults to timestamp 0. Use a positive whole number of days for `every`. `dates` yields midnights crossed moving forward, including the endpoint. For counts alone, `clock.periods(data, 3600)` returns the number of hourly boundaries crossed, negative when moving backward. An optional third argument sets the reference timestamp.
+
+## Changing the duration of an action
 
 Using the initialized `halfDuration` option, this halves the duration of normal advancement:
 
@@ -167,7 +173,7 @@ Your settings UI or story controls the flag, which defaults to `false`. `onBefor
 
 All `onBefore` callbacks share the same data and modify it in priority order. The final valid `passed` is supplied to native time handling. `0` is valid; a negative, nonnumeric, or nonfinite final value falls back to the original duration. This example affects all normal advancement. For a specific action, have that action provide an explicit context and check it in `cond`. It does not change time-travel targets.
 
-### 6. Time travel
+## Time travel
 
 After a successful jump the framework emits `:timeChange`, then dispatches `onTimeTravel`. The weather module uses this event to recheck weather conditions. If the jump fails, the framework restores the date and weather keypoints and skips success notifications. The previous `dynamic.Time.onTravel` method has been removed. Use `dynamic.Time.add()` to add a time travel callback.
 
@@ -208,16 +214,18 @@ maplebirch.dynamic.Time.add('onTimeTravel', 'myMod:recordTravel', {
 
 Do not mix absolute and relative fields expecting both to apply. The target must be within the game's supported date range.
 
-### Configuration and callback reference
+## Time event parameters
 
-| Option         | Meaning                                                                                            |
-| :------------- | :------------------------------------------------------------------------------------------------- |
-| `action(data)` | Synchronously handle this change                                                                   |
-| `cond(data)`   | Read-only eligibility check; defaults to true                                                      |
-| `priority`     | Descending order within a type; defaults to `0`                                                    |
-| `once`         | Remove this runtime registration after triggering; not a saved flag                                |
-| `exact`        | Require crossing the corresponding unit boundary                                                   |
-| `accumulate`   | `{ unit, target }`; unit is `sec/min/hour/day/week/month/year`; target is floored and at least `1` |
+| Option         | Meaning                                                                                              |
+| :------------- | :--------------------------------------------------------------------------------------------------- |
+| `action(data)` | Synchronously handle this change                                                                     |
+| `cond(data)`   | Read-only eligibility check; defaults to true                                                        |
+| `priority`     | Descending order within a type; defaults to `0`                                                      |
+| `once`         | Remove this runtime registration after triggering; not a saved flag                                  |
+| `exact`        | Require crossing the corresponding unit boundary                                                     |
+| `date`         | Require all calendar fields to match. Check the start date before a move and the end date afterward. |
+| `cooldown`     | Minimum game seconds since the last successful trigger. Defaults to `0`.                             |
+| `accumulate`   | `{ unit, target }`; unit is `sec/min/hour/day/week/month/year`; target is floored and at least `1`   |
 
 Callbacks after normal advancement can read these fields. Types mark some fields optional; `onBefore` does not contain the full result:
 
@@ -234,13 +242,13 @@ Callbacks after normal advancement can read these fields. Types mark some fields
 | `direction`                    | `forward` or `backward`                                                                                      |
 | `triggeredByAccumulator`       | Accumulated trigger's `unit`, `target`, and `count`                                                          |
 
-### Verify boundaries
+### Boundary checks
 
 With a separate save, check advancement within an hour, across an hour with less than one hour elapsed, across several hours, across midnight, saving/restarting/loading, and forward/backward travel. Check settlement counts for long jumps and save-specific remainder behavior. Avoid repeatedly experimenting with jump rewards in a real playthrough.
 
 [State events](state.md) can turn these flags into page notices or scenes; grant rewards at actual settlement.
 
-## React when rain starts and stops
+## Weather events
 
 A rain notice can begin in `onEnter` and finish in `onExit`. Weather events follow the moments a condition becomes active or inactive, making them useful for behavior that starts and ends with the weather.
 
@@ -248,7 +256,7 @@ Register in a loading script, then let weather-change notifications drive the ch
 
 `maplebirch.dynamic.Weather` also offers weather-data and renderer integration. Those have different roles from event callbacks and are covered separately below.
 
-### Complete example: rain and clearing notices
+### Rain starting and stopping
 
 **framework.js**
 
@@ -291,7 +299,7 @@ for (const [state, widget] of [
 
 **widgets.twee** — include in boot.json's `tweeFileList`.
 
-```twine
+```twee
 :: My Mod Weather Notices [widget]
 <<widget "myModRainBegins">>
   <span class="blue">Raindrops begin to fall.</span><br><br>
@@ -304,7 +312,7 @@ for (const [state, widget] of [
 
 Result: a rain transition queues one notice for the next eligible page; continuing rain does not enter again. Restarting or switching saves does not restore the runtime active set, so do not use onEnter as proof that a one-time reward is due. The standalone checks, matching examples, and renderer integration remain below.
 
-### 1. A directly usable event
+### Registering a weather event
 
 Put this in a script loaded through `params.script`:
 
@@ -350,7 +358,7 @@ maplebirch.dynamic.Weather.remove('myMod:rainyDay');
 > [!WARNING]
 > Removal clears the event and its runtime active record; it **does not call `onExit`**. Clean up any applied effect before explicitly unregistering it.
 
-### 2. Cold nights: express midnight wrapping explicitly
+### Conditions across midnight
 
 For a more specific event, suppose we want cold autumn or winter nights: clear or partly cloudy, at most `5` degrees, from 20:00 until before 06:00. Built-in fields and `condition` can describe that together:
 
@@ -374,17 +382,18 @@ maplebirch.dynamic.Weather.add('myMod:coldNight', {
 > [!TIP]
 > `{ min: 20, max: 6 }` is an ordinary inclusive interval, not a wrapped interval. No normal hour can be both at least `20` and at most `6`. Use `||` for the two parts, as above, with `06:00` explicitly excluded.
 
-Checks are driven by weather notifications. A condition based only on time, quests, or location needs an appropriate check when that state changes; a weather event alone does not guarantee execution precisely at `20:00`. Prefer [time events](#count-the-intervals-crossed-in-one-action) for time-only conditions and [state events](state.md) for page conditions.
+Checks are driven by weather notifications. A condition based only on time, quests, or location needs an appropriate check when that state changes; a weather event alone does not guarantee execution precisely at `20:00`. Prefer [time events](#time-events) for time-only conditions and [state events](state.md) for page conditions.
 
-### 3. Options and matching fields
+### Weather conditions
 
-| Option        | Meaning                                                      |
-| :------------ | :----------------------------------------------------------- |
-| `condition()` | Read-only eligibility check; defaults to true                |
-| `onEnter()`   | Synchronous entry callback                                   |
-| `onExit()`    | Synchronous exit callback                                    |
-| `priority`    | Descending check order; defaults to `0`                      |
-| `once`        | Remove immediately after first entry; no later exit callback |
+| Option        | Meaning                                                            |
+| :------------ | :----------------------------------------------------------------- |
+| `cooldown`    | Minimum game seconds between entries. Exits still run immediately. |
+| `condition()` | Read-only eligibility check; defaults to true                      |
+| `onEnter()`   | Synchronous entry callback                                         |
+| `onExit()`    | Synchronous exit callback                                          |
+| `priority`    | Descending check order; defaults to `0`                            |
+| `once`        | Remove immediately after first entry; no later exit callback       |
 
 Built-in fields:
 
@@ -404,16 +413,16 @@ A scalar uses strict equality; an array accepts any listed value; `{ min, max }`
 
 All fields and `condition` must match. Query your own nested state directly in `condition`, such as `V.myMod?.weatherQuest === 'active'`, rather than moving quest flags to the native variables root for field matching.
 
-### 4. Active state and saves
+### Active state and saves
 
 > [!IMPORTANT]
-> The previous active state lives in a runtime set, not the save. A matching first check after restart can enter again. Loading a different save within one runtime does not restore that save's active set either.
+> Loading clears active weather events and restores their cooldowns. The first matching check can enter again once the cooldown has expired.
 
 Query `Weather` directly when you need the current weather. A saved boolean maintained only through `onEnter`/`onExit` can disagree with the runtime active record after loading.
 
 For a one-time weather quest, store completion in your own saved object and check it in the entry callback. `once: true` only controls this runtime; it does not replace that flag and is unsuitable for effects that rely on `onExit` to undo their changes.
 
-### 5. Renderer layers and effects
+## Weather rendering
 
 These APIs accept actual layer/effect names and fields from the target game's renderer:
 
@@ -429,7 +438,7 @@ Modes `replace` (default), `merge`, and `concat` use the framework's cover, merg
 
 Register early through the recommended `script` loader. Matching layer modifications are applied and consumed during layer creation. Effect modifications look up objects in the native effects table and clear the queue after processing. Missing effects are not created automatically; late registration does not guarantee an existing layer is immediately updated.
 
-### 6. Custom weather and date exceptions
+## Custom weather and date exceptions
 
 Both use `maplebirch.dynamic.Weather.addWeatherData(data)`, with different structures:
 
@@ -442,12 +451,8 @@ A type may also provide `iconType`. Units, valid values, and resource names foll
 
 Register data during script loading; initialization later adds it to the native configuration. Duplicate weather-type names are skipped; exceptions are appended. A return value of `true` or `undefined` reflects the registration kind, not whether the weather has occurred. Late registration does not automatically rerun initialization.
 
-### Verification path
+### Checking weather events
 
 Start with the log event: inactive → active → still active → inactive should enter and exit once each. Then check startup while already active, loading, restarting, removal, `once`, and midnight wrapping. For visuals, separately verify that the target layer/effect exists and the renderer reads the modified fields.
 
-[Development workflow](../bedroom.md) · [Time events](#count-the-intervals-crossed-in-one-action) · [State events](state.md)
-
----
-
-[Guide index](../README.md) · [中文](../../CN/dynamic/time.md)
+[Development workflow](../bedroom.md) · [Time events](#time-events) · [State events](state.md)

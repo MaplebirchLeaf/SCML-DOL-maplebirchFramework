@@ -1,31 +1,28 @@
-# 学校图书馆，从一句对话到下一次见面
+# 综合示例 · 日程、记忆与一次性事件
 
-[指南目录](README.md) · [English](../EN/library.md) · [上一节 · 卧室提醒](bedroom.md)
+[指南目录](README.md) · [English](../EN/library.md)
 
-第一次请悉尼推荐一本书，悉尼从还书篮里抽出一本递给你。回到卧室，页面末尾多了一句“睡前还有时间读两页书”。再回卧室，这句提醒消失了。等你下次见到值班的悉尼，对方却记得问你读完没有。
+本例扩展[快速开始](bedroom.md)中的 `SchoolNote`。日程决定对话是否可用，人物记忆记录玩家的选择，独立的存档字段控制一次性提醒。
 
-这里有两件事要分别记。**悉尼记得这次对话，卧室只需要提醒一次。** 如果让两边共用一个开关，提醒一消失，悉尼也会把对话忘掉。
+[文件结构](#文件结构) · [段落、区域与日程地点](#段落区域与日程地点) · [注册入口与事件](#注册入口与事件) · [记录选择与显示提醒](#记录选择与显示提醒) · [验证触发条件](#验证触发条件) · [常见问题](#常见问题)
 
-> [!NOTE]
-> 这是一段模组对话。用到的是 DoL 的图书馆段落和悉尼日程。原版的借书记录、物品栏和人物日程都保持原样。
+## 文件结构
 
-## 准备文件
-
-接着[卧室提醒](bedroom.md)的 `SchoolNote` 往下写。保留原来的三个文件，把本页两段代码分别追加到脚本和 Twee 文件末尾，重新打包。已经复制过记忆或剧情事件专题中的同名示例时，用本页的版本替换它们。
+保留 `boot.json`。将本页脚本和 Twee 代码分别追加到对应文件，重新打包。已经登记过同名事件或 widget 时，用本页代码替换原定义。
 
 ```text
 SchoolNote.mod.zip
-├── boot.json       继续使用上一节的依赖和路径
+├── boot.json       沿用快速开始中的依赖和路径
 ├── framework.js    追加图书馆入口和卧室事件
 └── widgets.twee    追加对话与提醒
 ```
 
-## 第一步　确认谁在图书馆
+## 段落、区域与日程地点
 
-在游戏里进入学校图书馆，打开控制台输入下面的代码。
+进入学校图书馆并等待段落渲染完成，在控制台查询三个独立的值。
 
 ```javascript
-// 等原版段落渲染完再看。三个值分别回答“哪一页、玩家在哪、悉尼在哪”。
+// 段落渲染完成后，分别读取段落名、玩家所在地和悉尼的日程地点。
 console.table({
   passage: SugarCube.State.passage,
   player: V.location,
@@ -33,7 +30,7 @@ console.table({
 });
 ```
 
-| 查什么         | 值班时的结果     | 用在哪里                           |
+| 数据来源       | 值班时的结果     | 用途                               |
 | -------------- | ---------------- | ---------------------------------- |
 | 当前段落       | `School Library` | 把 widget 放到这一页               |
 | 玩家所在区域   | `school`         | 如果整座学校都能触发，才用这个条件 |
@@ -42,13 +39,13 @@ console.table({
 > [!TIP]
 > 开局周日，悉尼的地点可能是 `temple`。等到学期内的周一下午三点再看。特殊剧情也会改变安排，最终以[原版日程的实际结果](npc/schedule.md)为准。
 
-## 第二步　把入口和提醒放在不同的页面
+## 注册入口与事件
 
-把这段代码追加到 `framework.js`。图书馆每次渲染都要检查悉尼在不在，所以直接用 `Footer`。卧室的阅读提醒需要触发后就清除，所以选 `append`。
+在 `framework.js` 中把对话入口限定到 `School Library`。`append` 事件仅在进入 `Bedroom` 且 `readLater` 为 `true` 时触发。
 
 ```javascript
 // 追加到学校图书馆。只有原版日程确认人在场时才显示选项。
-maplebirch.tool.zone.addTo('Footer', {
+maplebirch.tool.addTo('Footer', {
   passage: 'School Library',
   widget: 'libraryReading'
 });
@@ -65,13 +62,13 @@ maplebirch.dynamic.State.add('append', 'schoolNote:reading', {
 });
 ```
 
-`V.schoolNote` 已经由上一节的 `:variable` 回调创建。第一次点击前没有 `readLater` 字段，`cond` 就不会通过。检查条件时只读取状态。
+`V.schoolNote` 已经由快速开始中的 `:variable` 回调创建。第一次点击前没有 `readLater` 字段，`cond` 就不会通过。检查条件时只读取状态。
 
-## 第三步　等玩家点击再写入
+## 记录选择与显示提醒
 
-把下面两个 `[widget]` 段落追加到 `widgets.twee`。进入图书馆只会绘制链接。玩家点下链接后，`<<linkreplace>>` 才会执行里面的代码，把选项换成递书的回应。
+在 `widgets.twee` 中添加以下段落。`<<linkreplace>>` 将记忆写入和提醒设置推迟到点击时。示例不修改原版借书记录或物品栏。
 
-```twine
+```twee
 :: Library Reading [widget]
 <<widget "libraryReading">>
   <<if maplebirch.npc.Schedule.get("Sydney").location is "library" and !$combat>>
@@ -99,19 +96,19 @@ maplebirch.dynamic.State.add('append', 'schoolNote:reading', {
 > [!IMPORTANT]
 > `bookReminder` 直接输出正文。`action` 在输出前已将 `readLater` 改回 `false`，如果在 widget 中再次判断这个字段，提醒就永远不会显示。
 
-## 第四步　检查新档、重访和读档
+## 验证触发条件
 
-| 操作                   | 悉尼的记忆 | 卧室提醒 | 页面结果                   |
-| ---------------------- | ---------- | -------- | -------------------------- |
-| 悉尼不在时进入图书馆   | 无         | 无       | 没有选项                   |
-| 值班时进门，看一眼就走 | 无         | 无       | 下次还能请悉尼推荐         |
-| 值班时点击推荐         | 有         | 待显示   | 当场看到递书的回应         |
-| 先去别的地点           | 有         | 待显示   | 不会提前消耗提醒           |
-| 第一次回卧室           | 有         | 已显示   | 出现阅读提醒               |
-| 第二次回卧室           | 有         | 已显示   | 阅读提醒消失               |
-| 再次见到值班的悉尼     | 有         | 已显示   | 出现追问，不再显示推荐链接 |
+| 操作                 | 悉尼的记忆 | 卧室提醒 | 页面结果                   |
+| -------------------- | ---------- | -------- | -------------------------- |
+| 悉尼不在时进入图书馆 | 无         | 无       | 没有选项                   |
+| 值班时进入并直接离开 | 无         | 无       | 下次还能请悉尼推荐         |
+| 值班时点击推荐       | 有         | 待显示   | 当场看到递书的回应         |
+| 先去别的地点         | 有         | 待显示   | 不会提前消耗提醒           |
+| 第一次回卧室         | 有         | 已显示   | 出现阅读提醒               |
+| 第二次回卧室         | 有         | 已显示   | 阅读提醒消失               |
+| 再次见到值班的悉尼   | 有         | 已显示   | 出现追问，不再显示推荐链接 |
 
-### 同一次点击，为什么换页前后存档结果不同？
+### 点击与换页后的存档差异
 
 用 DoL 0.5.14.1 的 `SugarCube.Save.serialize()` 导出，再用 `SugarCube.Save.deserialize()` 载入。把下面四个时点的存档分开比较。
 
@@ -127,9 +124,9 @@ maplebirch.dynamic.State.add('append', 'schoolNote:reading', {
 
 回到日程显示 `library` 的学校图书馆。控制台查询 `maplebirch.npc.memory('Sydney').history('library:asked').length`，结果应为 `1`。再次渲染追问不会新增记录。
 
-## 没看到预期结果时
+## 常见问题
 
-- **连入口都没有**　检查 `SugarCube.State.passage`、`T.sydney_location` 和 `V.combat`。再查[区域与段落过滤](tool/zones.md#配置对象)。
-- **进入页面就记住了**　检查 `<<npcRemember>>` 是否在链接正文里面。只预览选项不该写入[人物记忆](npc/memory.md)。
-- **每次回卧室都提醒**　检查 `action` 和 `cond` 是否使用同一个字段。对照[事件执行顺序](dynamic/state.md#执行顺序)。
+- **对话入口未显示**　检查 `SugarCube.State.passage`、`T.sydney_location` 和 `V.combat`。再查[区域与段落过滤](tool/zones.md#配置对象)。
+- **未点击就写入记忆**　检查 `<<npcRemember>>` 是否在链接正文里面。只预览选项不该写入[人物记忆](npc/memory.md)。
+- **提醒重复出现**　检查 `action` 和 `cond` 是否使用同一个字段。对照[事件执行顺序](dynamic/state.md#执行顺序)。
 - **读档后进度消失**　检查初始化是否用整份对象覆盖了 `V.schoolNote`。对照[存档与读档](core/events.md#存档与读档)。

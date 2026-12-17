@@ -1,15 +1,15 @@
-# 人物资料
+# NPC 资料与登记
 
 [指南目录](../README.md) · [English](../../EN/npc/profile.md)
 
-在控制台比较 `C.npc.Sydney` 和 `V.NPCList[0]`。前者指向当前存档里的悉尼，后者是当前场景的第一个槽位。想知道 `<<person>>` 的提示里会显示什么，可以试 `maplebirch.npc.profile(0)`。
+`maplebirch.npc.profile(target)` 读取人物资料。用 `C.npc[name]` 访问已命名 NPC，用 `V.NPCList[index]` 访问当前场景中的人物。需要再次出场的普通 NPC 可以用原版 `<<saveNPC>>` 保存。
+
+[人物查询](#人物查询) · [普通 NPC 的保存与读取](#普通-npc-的保存与读取) · [种族与默认属性](#种族与默认属性) · [已命名 NPC 的登记与出场](#已命名-npc-的登记与出场) · [人物资料字段](#人物资料字段) · [怀孕与周期](#怀孕与周期) · [原版记忆、牵手与恋爱槽](#原版记忆牵手与恋爱槽) · [翻译数据](#翻译数据) · [初始化与读档](#初始化与读档)
+
+## 人物查询
 
 > [!IMPORTANT]
-> 场景槽位会复用。跨场景记录悉尼的进度时，保存标识 `Sydney`，需要时再读取 `C.npc.Sydney`。想保留遇到的普通人物，见下方的 `storeNPC`。
-
-[查询人物资料与种族](#查询人物资料与种族) · [创建并安排一个具名人物](#创建并安排一个具名人物)
-
-## 查询人物资料与种族
+> 场景槽位会复用。跨段落保存稳定的人物标识，在当前场景重新查询对象。
 
 ### 人物资料提示
 
@@ -18,7 +18,7 @@
 `<<person>>`、`<<persons>>`、`<<combatperson>>`、`<<combatpersons>>`、`<<combatPerson>>` 和 `<<combatPersons>>` 都支持资料提示。已有链接和按钮保留原本的操作。即使后文改了 `$index`，提示仍对应当时的人物。
 
 - 性别依据人物自己的 `pronoun`。只有 `m` 和 `f` 分别显示男性和女性，其他情况隐藏这一行。多人场景中的 `$pronoun` 可能指代整组人。
-- 年龄优先显示已有的正数 `age`，否则显示原版 `adult` 或 `teen` 分组。未认识的人物只显示场景中的称呼。
+- 有出生日期时按游戏日期计算周岁。否则显示正数 `age`，再回退到原版 `adult` 或 `teen`。未认识时只显示场景称呼。
 - `npc.profile(target)` 每次构造一份展示数据，包含 `name`、`pronoun`、`age`、`type`、`known` 和两个布尔值 `child`、`lover`。空槽返回 `undefined`。人物变化或读档后重新查询。
 - 刷新页面时，注册脚本会重新执行。人物属性随存档恢复，资料提示随段落重新创建。切勿将 `Profile` 实例或回调写入 `V`。
 
@@ -32,23 +32,23 @@ const { npc } = maplebirch;
 const current = npc.profile();
 const first = npc.profile(0);
 
-// 知道名字时直接读命名人物。要修改进度，请写入对应的存档变量。
+// 知道名字时直接读已命名 NPC。要修改进度，请写入对应的存档变量。
 const robin = npc.profile('Robin');
 const guard = V.per_npc.farm_tower_guard;
 if (guard) console.log(npc.profile(guard));
 ```
 
-### 普通人物的数据放在哪里
+## 普通 NPC 的保存与读取
 
-`NPCBase` 是普通人物和命名人物共用的 TypeScript 字段声明。游戏运行时直接使用以下原版对象。
+普通 NPC 和已命名 NPC 共用 `NPCBase` 类型。运行时使用以下原版对象。
 
 | 原版对象                        | 用途                                                                                     |
 | ------------------------------- | ---------------------------------------------------------------------------------------- |
 | `setup.baseNPC`                 | 空槽模板。原版 `<<npcList>>` 创建六个槽位，清场时重新克隆模板。                          |
 | `V.NPCList[index]`              | 当前场景人物，槽位从 0 开始。清场后同一位置可能换人。                                    |
-| `V.per_npc[key]`                | 可再次出场的普通人物。`<<saveNPC 0 "key">>` 保存副本，`<<loadNPC 0 "key">>` 复制回槽位。 |
+| `V.per_npc[key]`                | 可再次出场的普通 NPC。`<<saveNPC 0 "key">>` 保存副本，`<<loadNPC 0 "key">>` 复制回槽位。 |
 | `V.storedNPCs[key].npc`         | 原版 `storeNPC()` 保存的专用记录，只复制特定字段。框架会补入该类型声明的扩展属性。       |
-| `setup.baseNNPC`、`C.npc[name]` | 命名人物模板及当前档案。详见[命名人物](#创建并安排一个具名人物)。                        |
+| `setup.baseNNPC`、`C.npc[name]` | 已命名 NPC 模板及当前档案。详见[已命名 NPC](#已命名-npc-的登记与出场)。                  |
 
 ```javascript
 // 每次启动都要设置模板。只放所有新槽位都需要的默认值。
@@ -59,7 +59,29 @@ maplebirch.once(':storyinit', () => {
 
 `setup` 不进存档。旧档中已存在的槽位和常驻人物不会因模板变化自动重建。若只有某种人物需要该属性，用下方的 `data`。读档时框架会给该类型的现有记录补缺失值，不覆盖已有进度。
 
-### 类型与默认属性
+### 按存档键再次出场
+
+以下示例使用场景 0 号槽中已生成的普通 NPC。在初遇结算时设置生日，给这位店员一个固定的存档键。只在第一次执行这段。
+
+```twee
+<<set $NPCList[0].birth to new DateTime(2000, 2, 29).timeStamp>>
+<<saveNPC 0 "cafe:clerk">>
+```
+
+下一场景在空闲槽位用 `<<loadNPC 0 "cafe:clerk">>` 请回店员。原版宏使用存档键，框架查询在键前加 `per:`。场内修改 `V.NPCList[0]`，按原版流程结束场景。对 `模组:人物` 格式的键，框架会保留生日、认名状态和外观。
+
+```javascript
+const id = 'per:cafe:clerk';
+const person = maplebirch.npc.profile(id);
+if (person) console.log(person.age, person.birth, person.birthday);
+```
+
+`birth` 在存档中是时间戳，在资料中是日期。`birthday` 表示今天是否过生日。2 月 29 日出生的人在平年按 2 月 28 日计算。原版的年龄分组保持不变。已命名 NPC 也能设置 `birth`。
+
+> [!IMPORTANT]
+> 要永久移除这位店员，先结束场景，再用 `<<clearNPC "cafe:clerk">>`。关联的框架记忆和关系也会清除。每次出场都应先用 `maplebirch.npc.get(id)` 确认记录存在。
+
+## 种族与默认属性
 
 人物的种族直接读 `type`。原版在入场和 `storeNPC()` 时复制它。只想给已有类型补数据时，沿用原版键。
 
@@ -73,11 +95,11 @@ npc.addType('plant', {
   child: { base: 'human' }
 });
 
-// 可以给命名人物覆盖单项默认值。
+// 可以给已命名 NPC 覆盖单项默认值。
 npc.add({ nam: 'LibraryClerk', type: 'plant', leafColour: 'gold' });
 ```
 
-#### 何时使用新类型
+### 自定义类型
 
 ```javascript
 // 只在生成时检查条件。这里举例让指定地点出现树灵。
@@ -94,13 +116,13 @@ maplebirch.npc.addType('myMod:dryad', {
 
 `npc.types.get(type)` 返回定义。静态配置可以写在 `params.npc.Types`。存读档只补缺失的默认属性，已保存的 0 和空数组都会保留。
 
-#### 后代
+### 后代类型
 
-可选的 `child.base` 指定原版成长模型，支持 `human`、`wolf` 和 `hawk`。配对、生成和成长沿用原版，后代记录仍用 `species`。需要自定义字段时写入 `child.data`。此处不会创建独立的命名 NPC，也不会自动添加新剧情。周期配置见 [NPC 怀孕](#怀孕与周期)。
+可选的 `child.base` 指定原版成长模型，支持 `human`、`wolf` 和 `hawk`。配对、生成和成长沿用原版，后代记录仍用 `species`。需要自定义字段时写入 `child.data`。此处不会创建独立的已命名 NPC，也不会自动添加新剧情。周期配置见 [NPC 怀孕](#怀孕与周期)。
 
-## 创建并安排一个具名人物
+## 已命名 NPC 的登记与出场
 
-### 人物标识与数据边界
+### 人物标识与数据来源
 
 以下示例统一使用 `LibraryClerk` 作为人物的 `nam`。注册、日程、衣柜、转化和怀孕都用这个标识，大小写保持一致。中文姓名“值班员”是显示文本，不用于替换标识。
 
@@ -110,9 +132,9 @@ maplebirch.npc.addType('myMod:dryad', {
 | `npcConfig`，即第二项           | 框架及社交展示配置，如好感上限、重要人物标记           |
 | `translations`，即第三项        | 可选的文本翻译，不是存档状态                           |
 | `C.npc.LibraryClerk`            | 当前存档中的人物对象，适合在剧情执行时读取与修改       |
-| `$NPCName` / `V.NPCName`        | 原版命名 NPC 档案数组，由原版和框架维护                |
+| `$NPCName` / `V.NPCName`        | 原版已命名 NPC 档案数组，由原版和框架维护              |
 | `$NPCList` / `V.NPCList`        | 当前遭遇生成的 NPC 槽位，不等同于人物档案数组          |
-| `$npc` / `V.npc`                | 当前场景中的命名 NPC 名单，侧边栏以它选择人物          |
+| `$npc` / `V.npc`                | 当前场景中的已命名 NPC 名单，侧边栏以它选择人物        |
 | `V.maplebirch.npc.libraryclerk` | 框架管理的侧边栏、转化、体液等扩展状态，键为小写人物名 |
 
 注册脚本只登记配置。新游戏尚未创建人物档案时，`C.npc.LibraryClerk` 可能不存在。剧情里使用当前对象，不要长期缓存数组索引或读档前的人物引用。模组自己的任务进度放在自己的存档对象中，例如 `V.myMod`。
@@ -124,7 +146,7 @@ flowchart LR
   C --> D["4. 结束遭遇: &lt;&lt;endevent&gt;&gt;"]
 ```
 
-### 1. 在脚本中注册人物
+### 脚本登记
 
 将以下代码放到 `boot.json` 的 `params.script` 所加载的脚本中：
 
@@ -156,7 +178,7 @@ maplebirch.npc.add(
 > [!IMPORTANT]
 > `add()` 返回是否接受注册，缺少 `nam` 时返回 `false`。同名注册会合并资料和配置。它**不会**创建相遇地点、不生成剧情链接，也不代表玩家已经认识该人物。
 
-### 2. 在剧情中安排初遇
+### 首次出场
 
 值班员只出现在学校图书馆。把下面的脚本放进 `framework.js`，通过[页尾区域](../tool/zones.md)提供入口。
 
@@ -166,7 +188,7 @@ maplebirch.tool.zone.addTo('Footer', { passage: 'School Library', widget: 'libra
 
 把入口和交谈段落放在同一份 Twee 文件里。返回时让原版负责清理场景槽位。
 
-```twine
+```twee
 :: Library Desk Widgets [widget]
 <<widget "libraryDesk">>
   <<if !$combat>>
@@ -188,11 +210,11 @@ maplebirch.tool.zone.addTo('Footer', { passage: 'School Library', widget: 'libra
 > [!WARNING]
 > `<<endevent>>` 结束当前遭遇并清理槽位，应放在场景真正结束的出口中。不要在每次绘制页面时把 `init` 设回 `0`，也不要仅为显示立绘随意改写 `$NPCList` 或 `$npc`。
 
-### 3. 在剧情中读取当前人物
+### 读取场景人物
 
 NPC 已载入后可用 `C.npc.LibraryClerk`。带空格的标识使用下标，例如 `C.npc['Black Wolf']`。
 
-```twine
+```twee
 <<if C.npc.LibraryClerk and C.npc.LibraryClerk.init is 1>>
   值班员的头衔是：<<= C.npc.LibraryClerk.title>>。
 <</if>>
@@ -200,7 +222,7 @@ NPC 已载入后可用 `C.npc.LibraryClerk`。带空格的标识使用下标，�
 
 `init === 1` 表示已完成原版初遇初始化。自定义数值的初始值、修改和显示方式见 [NPC 数值](social.md)。原版 `npcincr` 有人物和属性白名单，注册新 NPC 不会自动扩展这些白名单。
 
-### 人物资料字段
+## 人物资料字段
 
 除 `nam` 外都可省略。下表列出常用字段；与图片相关的标识须在目标游戏或模组资源中实际存在。
 
@@ -214,6 +236,7 @@ NPC 已载入后可用 `C.npc.LibraryClerk`。带空格的标识使用下标，�
 | `fullDescription`                         | `string`，可选                                | 完整描述                                                                     |
 | `type`                                    | `string`，`'human'`                           | 原版种族，不能用它替代 NPC 转化配置                                          |
 | `adult`、`teen`                           | `number`，`0 / 1`                             | 年龄组标记，均未指定时随机选择                                               |
+| `birth`                                   | `number`                                      | 出生日期的游戏时间戳，优先于固定年龄                                         |
 | `age`                                     | `number`，`0`                                 | 固定年龄，0 表示未知                                                         |
 | `insecurity`                              | `'weak' / 'looks' / 'ethics' / 'skill'`，随机 | 原版不安全感类型                                                             |
 | `hair_side_type`、`hair_fringe_type`      | `string`，`'default'`                         | 主体头发与刘海的原版发型标识                                                 |
@@ -271,7 +294,7 @@ maplebirch.npc.add(
 
 已有原版人物省略 `romance`、`loveAlias` 时，原版继续判断恋爱资格并提供好感名称。新增人物声明 `loveInterest: true` 且省略 `romance` 时，框架为其加入 `romance` 记忆键。显式提供 `romance` 条件时，以这些条件为准。
 
-### 怀孕与周期
+## 怀孕与周期
 
 把名单和初始周期写在 `npc.add` 的第二个参数里。第一项的 `pregnancy` 是原版存档状态，配置时请留给游戏初始化。
 
@@ -290,7 +313,7 @@ maplebirch.npc.add(
 
 - 提供 `pregnancy` 时默认加入 `setup.pregnancy.canBePregnant`。显式设为 `false` 只跳过此次添加。另一份名单需要显式启用。
 - `days`、`fertileLeadDays` 可写整数或闭区间。其余选项有 `dangerousDay`、`pills`、`analEnabled`、`avoidance`。仅首次生成时应用，读档保留进度和已设为 0 的值。
-- 原版负责设置开关、判定、周期推进与存档。0.5.14.1 的命名人物开关为 `V.settings.nnpcPregnancyEnabled`，普通人物为 `V.settings.npcPregnancyEnabled`。
+- 原版负责设置开关、判定、周期推进与存档。0.5.14.1 的已命名 NPC 开关为 `V.settings.nnpcPregnancyEnabled`，普通 NPC 为 `V.settings.npcPregnancyEnabled`。
 
 游戏初始化后直接查原版记录。
 
@@ -300,9 +323,22 @@ const records = getActivePregnancies('LibraryClerk');
 const children = records.flatMap(record => getChildrenOf(record.pregnancyId));
 ```
 
-扩展后代基础数据见 [NPC 类型](#类型与默认属性)。
+扩展后代基础数据见 [NPC 类型](#种族与默认属性)。
 
-### NPC 记忆、牵手和恋爱槽
+### 家庭日常
+
+写回家剧情时，先找在家的孩子，再筛出已经出生且玩家认识的孩子。将 `home` 换成剧情实际使用的地点。
+
+```javascript
+const atHome = getChildrenAt('home').filter(
+  child => childIsBorn(child) && knowsChild(child.childId, 'pc')
+);
+for (const child of atHome) console.log(child.name, childAgeOf(child));
+```
+
+`childAgeOf(child)` 返回实际天数。`getChildDays(child.childId)` 用于原版成长阶段，最多返回 200。按父母查询用 `childrenBetweenParents('pc', 'Robin')`，展示前仍要检查玩家是否知情。用 `getPregnancyOf(child)` 回查所属记录，`getChildrenOf(record.pregnancyId)` 也会返回尚未出生的孩子。
+
+## 原版记忆、牵手与恋爱槽
 
 DoL 0.5.14.1 用 `Memories` 校验原版标记。例如 `Memories.Gwylan.has('loveInterest')` 用来判断恋爱资格。未知键会抛错。模组自己的剧情用 [`npc.memory(name)`](memory.md) 记录，既能查时间和次数，也不会影响原版按记忆数量判断的初遇。
 
@@ -322,7 +358,7 @@ maplebirch.npc.add(
 
 原版在 `variablesStart2` 和 `backComp` 内执行 `initNNPCMemories`。从这两个阶段的 `:variable` 回调或之后的剧情开始读写。原版在 `V.npcMemories['LibraryClerk']` 保存数组。空格只从接口名中去掉，例如 `Memories.BlackWolf` 对应 `V.npcMemories['Black Wolf']`。
 
-```twine
+```twee
 /* 在实际到访时记录。同一个键重复添加只保存一次。 */
 <<run Memories.LibraryClerk.add("visitedLibrary")>>
 
@@ -336,7 +372,7 @@ maplebirch.npc.add(
 <</if>>
 ```
 
-- `<<holdHands>>` 按命名 NPC 首次记录 `[姓名, { timestamp, passage, consensual }]`，保存在 `$player.heldHandsWith`。`romantic` 与 `consensual` 都记录同意，未指定时可省略该字段。
+- `<<holdHands>>` 按已命名 NPC 首次记录 `[姓名, { timestamp, passage, consensual }]`，保存在 `$player.heldHandsWith`。`romantic` 与 `consensual` 都记录同意，未指定时可省略该字段。
 - `isPossibleLoveInterest("LibraryClerk")` 判断资格，`isLoveInterest("LibraryClerk")` 判断是否占槽。原版的 `isPossibleLoveInterestVirginity("Robin and LibraryClerk")` 按各自资格判断，任一人符合即可。
 - `<<loveInterestAdd>>` 检查候选名单，按主、次、第三槽尝试填空。后两槽分别要求 `$awarelevel >= 2` 和 `>= 3`，满槽时保留原选择。剧情应先检查解锁条件并避免重复调用。`<<loveInterestRemove "LibraryClerk">>` 移除并前移后续对象。若还要撤销默认资格，同时调用 `Memories.LibraryClerk.delete("romance")`。
 
@@ -353,7 +389,7 @@ maplebirch.npc.add(
 );
 ```
 
-### 翻译数据
+## 翻译数据
 
 普通头衔和描述可直接写中文。需要双语名称时，第三项以文本键为外层，每个键的值为 `{ EN, CN }`；也支持同结构的 `Map`：
 
@@ -379,7 +415,7 @@ maplebirch.npc.add(
 
 姓名显示时使用 `maplebirch.auto('LibraryClerk')`；注册和查询仍使用 `LibraryClerk`。翻译文件的格式见[翻译服务](../tool/language.md)。
 
-### boot.json 写法
+### boot.json 配置
 
 以下是 `addonPlugin` 数组中的一个配置项，与脚本注册同一份人物资料的方式二选一：
 
@@ -420,11 +456,11 @@ maplebirch.npc.add(
 
 每个条目依次为 `[npcData, npcConfig, translations]`，后两项可省略。需要跳过第二项而提供第三项时，第二项写 `{}`。JSON 中使用布尔值与普通数据，回调函数放在脚本注册中。完整加载配置见 [boot.json 配置](../core/boot.md)。
 
-### 新游戏、读档与更新
+## 初始化与读档
 
 - 人物在原版新游戏建表时接入，读档时补齐新登记的 NPC。注册不等于初遇，初遇仍由剧情中的原版宏执行。
 - 新增 NPC 在初遇前后都保留存档中的值。读档时只补缺失字段，已有的 0、false 和空数组都会保留。注册代码适合提供初始值，剧情改名、换装或关系变化应修改当前存档对象。
-- 原版和新增的命名人物都能调用 `maplebirch.npc.NamedNPC` 的实例方法。`C.npc[name]` 指向 `V.NPCName` 中的原对象。场景槽位 `V.NPCList` 仍由原版管理。
+- 原版和新增的已命名 NPC 都能调用 `maplebirch.npc.NamedNPC` 的实例方法。`C.npc[name]` 指向 `V.NPCName` 中的原对象。场景槽位 `V.NPCList` 仍由原版管理。
 - 修改原版 NPC 时，只应用明确登记的字段；读档后的新对象会重新应用。构造器的随机默认值不会覆盖未登记的原版字段。
 - 同名 `add()` 合并登记数据和配置。反复执行注册不会自动生成一场新相遇；日程等其它子系统各有自己的替换规则。
 - 身体数据及套装读取 `C.npc.LibraryClerk` 和 `C.npc.LibraryClerk.outfits`。位置查询 `maplebirch.npc.Schedule.get("LibraryClerk").location`，衣着查询 `maplebirch.npc.Clothes.wardrobe.worn("LibraryClerk")`。
@@ -440,6 +476,4 @@ maplebirch.npc.add(
 | 改日程后没有新剧情入口      | 日程提供地点和活动，场景与链接仍由内容模组提供               |
 | 读档后进度被重置            | 是否在页面渲染或每次加载时重写初始值，是否重复执行剧情结算   |
 
----
-
-[指南目录](../README.md) · [English](../../EN/npc/profile.md) · [社交数值](social.md) · [NPC 记忆](memory.md)
+[社交数值](social.md) · [NPC 记忆](memory.md)

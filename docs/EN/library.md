@@ -1,17 +1,14 @@
-# A school library conversation that carries over to the next visit
+# Worked example · Schedules, memories and one-time events
 
-[Guide index](README.md) · [中文](../CN/library.md) · [Previous lesson · Bedroom reminder](bedroom.md)
+[Guide index](README.md) · [中文](../CN/library.md)
 
-Ask Sydney for a recommendation. Sydney picks a book out of the returns basket. Back in the bedroom a line appears at the end of the passage, “There is time for a page or two before bed.” It disappears on the next visit. When you see Sydney on duty again, Sydney still asks about the book.
+Extend `SchoolNote` from the [quick start](bedroom.md). A schedule controls when the dialogue is available. An NPC memory records the choice, and a separate save field controls a one-time reminder.
 
-**Sydney remembers the conversation, but the bedroom only needs to remind you once.** If both use the same switch, clearing the reminder also erases the conversation.
+[Files](#files) · [Passage, area and schedule location](#passage-area-and-schedule-location) · [Registering the widget and event](#registering-the-widget-and-event) · [Recording the choice and displaying the reminder](#recording-the-choice-and-displaying-the-reminder) · [Checking the trigger conditions](#checking-the-trigger-conditions) · [Troubleshooting](#troubleshooting)
 
-> [!NOTE]
-> This mod adds dialogue to the existing library passage. The game still controls loans, inventory and Sydney’s schedule.
+## Files
 
-## Prepare the files
-
-Continue with `SchoolNote` from the [bedroom reminder](bedroom.md). Keep its three files. Append the JavaScript and Twee blocks below to the corresponding files and rebuild the ZIP. If you have already copied the matching examples from the memory or scene event chapters, replace those snippets with these versions.
+Keep `boot.json`. Append the script and Twee examples to the corresponding files, then rebuild the ZIP. Replace any earlier definitions of the same events or widgets.
 
 ```text
 SchoolNote.mod.zip
@@ -20,9 +17,9 @@ SchoolNote.mod.zip
 └── widgets.twee    Add the conversation and reminder
 ```
 
-## Step 1. Find out who is in the library
+## Passage, area and schedule location
 
-Enter the school library in the game and run this in the console.
+After the school library passage renders, inspect the three values in the console.
 
 ```javascript
 // Run this after the passage finishes rendering.
@@ -42,13 +39,13 @@ console.table({
 > [!TIP]
 > On the opening Sunday, Sydney may be at the temple. Check again at 3 pm on a Monday in term. Special events can change the result. Use the [actual schedule](npc/schedule.md).
 
-## Step 2. Put the choice and reminder on different pages
+## Registering the widget and event
 
-Append this to `framework.js`. The library checks for Sydney on each visit, so mount the widget in `Footer`. The bedroom reminder clears its own flag when it fires, so use `append`.
+Add the dialogue to `School Library` in `framework.js`. The `append` event runs only in `Bedroom` while `readLater` is `true`.
 
 ```javascript
 // The widget itself checks whether Sydney is on duty.
-maplebirch.tool.zone.addTo('Footer', {
+maplebirch.tool.addTo('Footer', {
   passage: 'School Library',
   widget: 'libraryReading'
 });
@@ -67,11 +64,11 @@ maplebirch.dynamic.State.add('append', 'schoolNote:reading', {
 
 The previous lesson’s `:variable` callback creates `V.schoolNote`. Until the first click, `readLater` is absent and `cond` returns false. Checking a condition should leave state unchanged.
 
-## Step 3. Wait for a click before writing
+## Recording the choice and displaying the reminder
 
-Append these two `[widget]` passages to `widgets.twee`. Simply entering the library draws a link. When the player clicks, `<<linkreplace>>` runs its body and replaces that link with Sydney’s reply.
+Add these passages to `widgets.twee`. `<<linkreplace>>` defers both writes until the player clicks. The example leaves the game’s loan records and inventory unchanged.
 
-```twine
+```twee
 :: Library Reading [widget]
 <<widget "libraryReading">>
   <<if maplebirch.npc.Schedule.get("Sydney").location is "library" and !$combat>>
@@ -99,7 +96,7 @@ Append these two `[widget]` passages to `widgets.twee`. Simply entering the libr
 > [!IMPORTANT]
 > Let `bookReminder` display its text unconditionally. Since `action` has already set `readLater` to `false`, checking that flag again in the widget would hide the reminder.
 
-## Step 4. Test a new game, revisits and saves
+## Checking the trigger conditions
 
 | Action                                          | Sydney remembers | Reminder | What you see                            |
 | ----------------------------------------------- | ---------------- | -------- | --------------------------------------- |
@@ -111,7 +108,7 @@ Append these two `[widget]` passages to `widgets.twee`. Simply entering the libr
 | Enter the bedroom again                         | Yes              | Shown    | No reading reminder                     |
 | Visit Sydney on duty again                      | Yes              | Shown    | The follow-up replaces the choice       |
 
-### Why does leaving the library change what gets saved?
+### Saving before and after passage navigation
 
 In DoL 0.5.14.1, compare four exports made with `SugarCube.Save.serialize()` and loaded with `SugarCube.Save.deserialize()`.
 
@@ -129,7 +126,7 @@ Visit the school library again when Sydney’s location is `library`. Check `map
 
 ## Troubleshooting
 
-- **No choice**　Inspect `SugarCube.State.passage`, `T.sydney_location` and `V.combat`. Then check the [passage filter](tool/zones.md#conditional-config).
+- **No choice**　Inspect `SugarCube.State.passage`, `T.sydney_location` and `V.combat`. Then check the [passage filter](tool/zones.md#configuration-object).
 - **Just visiting creates a memory**　Check that `<<npcRemember>>` is inside the link body. Viewing a choice should leave [NPC memories](npc/memory.md) unchanged.
 - **Every visit gives the reminder**　Check that `action` and `cond` refer to the same field. Review [execution order](dynamic/state.md#execution-order).
 - **Loading loses progress**　Look for initialization that replaces the entire `V.schoolNote` object. See [save and load](core/events.md#save-and-load).

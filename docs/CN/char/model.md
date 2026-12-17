@@ -1,26 +1,12 @@
-# 主画布
+# 主画布与外观资源
 
 [指南目录](../README.md) · [English](../../EN/char/model.md)
 
-在卧室打开衣柜，换一件上衣。要跟着换装刷新的图层，用 `maplebirch.char.use` 接到主画布。检查穿上和脱下两次绘制，特别注意头发、衣领和外套的遮挡顺序。
+用 `maplebirch.char.use` 扩展主画布。图层负责显示内容，渲染回调负责调整绘制参数。脸型图片、色板和装备部位各有独立的配置入口。
 
-> [!TIP]
-> 先用一张始终显示的图验证路径。确认位置和层级之后，再接上角色条件。
+[主画布图层](#主画布图层) · [渲染回调](#渲染回调) · [共用色板](#共用色板) · [脸型与仪态资源](#脸型与仪态资源) · [衣物与装备部位](#衣物与装备部位)
 
-[画一个新图层](#画一个新图层) · [加入脸型资源](#加入脸型资源) · [添加衣物与装备部位](#添加衣物与装备部位)
-
-## 画一个新图层
-
-### 用来做什么
-
-角色图层用于扩展玩家侧边栏模型。你可以添加新的图层、调整图层显示条件、注册渲染前后的处理函数，也可以为面部样式提供新的图片资源。
-
-常见用途：
-
-- 添加自定义耳朵、眼睛、尾巴、装饰物等图层。
-- 根据变量控制图层显示。
-- 为角色面部样式增加新的风格或变体。
-- 在渲染前准备数据，或在渲染后追加效果。
+## 主画布图层
 
 ```mermaid
 flowchart LR
@@ -31,9 +17,7 @@ flowchart LR
   E --> F["post 钩子"]
 ```
 
----
-
-### 使用入口
+### 注册接口
 
 ```javascript
 maplebirch.char.use(layerMap);
@@ -66,8 +50,6 @@ maplebirch.char.use(layers).use('pre', preHandler);
 
 > [!TIP]
 > 不传 `target` 时默认只修改 `main`，避免意外影响其它画布模型。如果要修改多个模型，优先使用数组；只有需要规则匹配时再使用函数。
-
----
 
 ### 添加图层
 
@@ -125,15 +107,13 @@ maplebirch.char.use(layers, name => name.startsWith('main'));
 > [!IMPORTANT]
 > `showfn` 和 `srcfn` 会在每次渲染时求值，只应读取状态，不要在里面修改 `V` 中的游戏变量。当 `showfn` 返回假值时，框架会自动将对应图层的 `srcfn` 拦截为空字符串。
 
----
+## 渲染回调
 
-### 渲染处理函数
-
-#### before
+### before
 
 `before` 在原版 `preprocess` 之前执行，适合在原版处理前修正或补充基础参数。
 
-#### pre
+### pre
 
 `pre` 在原版 `preprocess` 之后、图层渲染之前执行，适合准备衍生数据或调整 `options`。
 
@@ -157,7 +137,7 @@ maplebirch.char.use(
 );
 ```
 
-#### post
+### post
 
 `post` 在原版 `postprocess` 之后执行，适合处理渲染结果。
 
@@ -170,9 +150,7 @@ maplebirch.char.use('post', options => {
 
 `handler` 的第二个参数是当前 `CanvasModel` 实例。只需要读写渲染选项时可以忽略它。
 
----
-
-### 遮罩辅助
+### 遮罩
 
 `maplebirch.char.mask()` 用于生成头发渐变遮罩（返回缓存的 PNG Data URL），支持位置和旋转：
 
@@ -182,9 +160,7 @@ const mask = maplebirch.char.mask(0, 15);
 
 完整签名：`maplebirch.char.mask(x = 0, rotation = 0, swap = false, width = 256, height = 256)`。通常只有在自定义头发、渐变或遮罩图层时才需要直接使用。
 
----
-
-### 完整示例
+### 图层示例
 
 ```javascript
 maplebirch.char.use('pre', options => {
@@ -202,15 +178,17 @@ maplebirch.char.use({
 });
 ```
 
----
-
-### 补充说明
+### 图层配置说明
 
 - 图层名称建议带模组名前缀，避免与原版或其它模组冲突。
 - 面部样式图片路径大小写应保持一致。
-- 如果只是添加转化内容，优先参考 [转化管理](transformation.md#设置部位与成长)。
+- 如果只是添加转化内容，优先参考 [转化管理](transformation.md#转化规则)。
 
-## 加入脸型资源
+## 共用色板
+
+给玩家和 NPC 做外观选项时，用 `maplebirch.char.colours('hair')` 取发色。瞳色用 `eyes`，妆容用 `lipstick`、`eyeshadow`、`mascara` 或 `blusher`。每项用 `name` 显示名称、`css` 设置颜色，保存时只写 `key`。编辑已有发色或瞳色时，把当前值作为第二个参数传入，保留模组自定义色。
+
+## 脸型与仪态资源
 
 PC 和使用玩家模型的 NPC 共用 `img/face/`。脸型 `facestyle` 决定头部底图、嘴型、耳朵等共用图片，仪态 `facevariant` 决定眼睛、眉毛和眼妆。画师立绘的 `head`、`face` 另有[分层配置](../npc/sidebar.md#画师分层模型)。
 
@@ -220,7 +198,7 @@ PC 和使用玩家模型的 NPC 共用 `img/face/`。脸型 `facestyle` 决定�
 | 给自己的游戏加选项     | ZIP，根目录放 `img/`                             | 框架设置 → 导入。在同一浏览器重启后仍可选 |
 | 只切换 PC 的脸型和仪态 | 仅含 `player` 的 JSON                            | 框架设置 → 导入。先安装对应图片           |
 
-### 随模组提供脸型
+### 脸型目录
 
 模组作者可以直接沿用 `img/face/` 目录。假设你画了一套名叫 `Birch` 的脸型，有默认眼睛和 `Soft` 两种仪态。把这三张图放进模组，路径与游戏一致。
 
@@ -257,12 +235,12 @@ img/face/birch/soft/eyes.png
 }
 ```
 
-启用图片加载器、框架和你的模组后，在开局外观或「NPC 设置」中选 `Birch` → `Soft`。玩家无需再次导入 ZIP。眼白、睫毛等没单独画的部位，会先沿用这套脸型的默认图，再借用原版图片。
+启用图片加载器、框架和你的模组后，在开局外观或「已命名NPC设置」中选 `Birch` → `Soft`。玩家无需再次导入 ZIP。眼白、睫毛等没单独画的部位，会先沿用这套脸型的默认图，再借用原版图片。
 
 > [!TIP]
 > 能选到名字却看不到图时，先检查模组包里有没有 PNG，再核对图片加载器的路径清单和大小写。
 
-### 用一张图片添加仪态
+### 添加仪态
 
 把自己绘制的眼睛命名为 `eyes.png`。压缩时直接选中 `img` 文件夹，保持 ZIP 根目录如下。
 
@@ -270,9 +248,9 @@ img/face/birch/soft/eyes.png
 img/face/default/quiet/eyes.png
 ```
 
-导入后，在原版开局外观或镜子里选择传统脸型的 `Quiet`，也可在「NPC 设置」里给单个人选择。这个例子保留原版头部，其他眼部图层沿用默认仪态。只导入 PNG 包不会自动改动当前人物。
+导入后，在原版开局外观或镜子里选择传统脸型的 `Quiet`，也可在「已命名NPC设置」里给单个人选择。这个例子保留原版头部，其他眼部图层沿用默认仪态。只导入 PNG 包不会自动改动当前人物。
 
-### 让新脸型也带上仪态
+### 关联脸型与仪态
 
 ```text
 img/face/willow/base-head.png
@@ -310,7 +288,7 @@ appearance.json
 
 上表是常用文件名。模板请对照同版本原版的 `img/face/default/`，保留尺寸、透明背景和动画帧排列。`blush`、`blush-freckles` 是共用图层目录，`img/face/masks/` 是遮罩目录，均不会作为新仪态列出。
 
-### 排查选项和图片
+### 选项与图片排查
 
 | 遇到的问题                             | 怎么检查                                                                                                                |
 | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
@@ -326,7 +304,7 @@ console.table(setup.faceStyleOptions);
 console.table(setup.faceVariantOptions[V.facestyle]);
 ```
 
-## 添加衣物与装备部位
+## 衣物与装备部位
 
 在 `maplebirchAddon` 的 `params.framework.clothes` 填写所需字段。普通衣物和衣物修改由 ModdedClothesAddon 加载，特殊套装由框架登记到原版商店目录。
 
@@ -379,7 +357,7 @@ head:
 
 DoL 0.5.14.1 的衣柜直接接收衣物对象。自定义按钮在点击时把当前衣柜里的物品交给 `wardrobeWearItem`，脱下时把部位名交给 `wardrobeTakeOff`。不要再写入 `$wear_部位名`。以下示例假定副手已启用，且玩家正在使用衣柜。
 
-```twine
+```twee
 <<if selectWardrobe().handheld_left.length>>
   <<link "装备副手第一件物品">>
     <<wardrobeWearItem `selectWardrobe().handheld_left[0]`>>
@@ -391,7 +369,3 @@ DoL 0.5.14.1 的衣柜直接接收衣物对象。自定义按钮在点击时把�
   <</link>>
 <</if>>
 ```
-
----
-
-[指南目录](../README.md) · [English](../../EN/char/model.md)

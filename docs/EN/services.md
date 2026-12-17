@@ -1,16 +1,19 @@
-# Optional services
+# Cloud saves and mod access
 
 [Guide index](README.md) · [中文](../CN/services.md)
 
-Local saves work without any setup. The default build includes three optional services. Configure only the ones you need.
+Cloud saves require a Worker URL. Encrypted mods use access credentials. Configure the services independently. Local saves require neither.
 
-[Cloud saves](#deploy-and-try-cloud-saves) · [Repair assistant](#repair-assistant) · [Mod access](#configure-access-to-encrypted-content)
+[Cloud saves](#cloud-saves) · [Encrypted mod access](#encrypted-mod-access)
 
-## Deploy and try cloud saves
+## Cloud saves
+
+> [!NOTE]
+> Clearing local framework data removes saved connection settings and credentials. Remote saves remain intact. See [local data removal](core/modules.md#clear-local-framework-data).
 
 Cloud saves sync local DoL slots to your own Cloudflare Worker and R2 bucket. Verify upload and restore with a test slot first. Keep the access token out of public examples.
 
-### How it works
+### Save codes and storage
 
 ```mermaid
 flowchart LR
@@ -21,12 +24,12 @@ flowchart LR
 The **Cloud Save** tab appears in the **Saves** window. The panel uploads local slots to the Worker as JSON records; after checking `Authorization: Bearer <token>`, the Worker stores them in R2:
 
 - Slot saves: `slots/<slot>.json`
-- Export code: `save-code.json`
+- Save code: `save-code.json`
 
 > [!IMPORTANT]
 > Uploaded records contain `slot`/`details`/`save`/`exportedAt`/`gameId` and are **plain JSON** — there is no application-level encryption. Use HTTPS, a strong random token, and keep the R2 bucket private; implement end-to-end encryption in the Worker yourself if needed.
 
-### Deploying your own Worker (once)
+### Deploying the Worker
 
 The `cloudflare/` directory at the repo root ships a deployable Worker (`worker.ts` + `wrangler.jsonc`):
 
@@ -65,9 +68,9 @@ All endpoints except `/health` require the `Authorization: Bearer <MAPLEBIRCH_TO
 | `/health`      | GET                | Health check                      |
 | `/saves`       | GET                | List remote slots                 |
 | `/saves/:slot` | PUT / GET / DELETE | Upload / download / delete a slot |
-| `/save-code`   | GET / PUT          | Read / write the export code      |
+| `/save-code`   | GET / PUT          | Read / write the save code        |
 
-### Using it in-game
+### In-game controls
 
 Open **Saves** → **Cloud Save**. Enter your Worker's HTTPS address and the access token matching `MAPLEBIRCH_TOKEN`. Select **Connect and Refresh** to list your cloud saves.
 
@@ -78,17 +81,27 @@ Open **Saves** → **Cloud Save**. Enter your Worker's HTTPS address and the acc
 > [!NOTE]
 > Empty slots need no confirmation. When overwriting a save, the framework asks once if the two `saveId` values differ or cannot be compared. Matching saves use the game's save confirmation setting. Deleting a cloud save uses the game's delete confirmation setting.
 
-You can also transfer a **save code**. Use **Create Code** for your current progress or **Export Code** for a saved slot. **Upload Code** replaces the cloud code. An empty box uses your current progress. **Download Code** only fills the box. **Load Code** discards unsaved progress. Uploading and loading codes follow the game's save and load confirmation settings respectively.
+### Text Import/Export
+
+| Action           | Source and destination                                                                 |
+| ---------------- | -------------------------------------------------------------------------------------- |
+| Export Slot Data | Copy the selected local save into the text box                                         |
+| Get Save Data    | Copy the current game into the text box                                                |
+| Upload Data      | Replace the cloud copy with the text in the box. An empty box uploads the current game |
+| Download Data    | Fill the text box from the cloud. The current game stays open                          |
+| Load Save Data   | Load the text in the box. Unsaved progress will be lost                                |
+
+Uploading and loading follow the game's save and load confirmation settings.
 
 ### Save descriptions and Worker updates
 
-The remote list follows the native save layout: a separate gold name, a single-line description with overflow truncated, and a small teal date below. Names come from `details.metadata.saveName`, with `saveId` used for unnamed saves; descriptions come from `details.title`. The date shows the saved time when available, otherwise the upload time. Hover over it to see its source and upload time. Older records without descriptions can still be downloaded and deleted.
+The list shows the save name, description and save time. It uses `saveId` for unnamed saves and the upload time when the save time is unavailable. Older saves without descriptions can still be downloaded or deleted.
 
 Redeploy the supplied `cloudflare/worker.ts` to enable this feature. The Worker writes names, descriptions and saved times into R2 object `customMetadata`. The `/saves` list reads these summaries without downloading full game states and handles pagination. See the [R2 Workers API](https://developers.cloudflare.com/r2/api/workers/workers-api-reference/).
 
 After updating the Worker, upload each existing cloud save again from its original local slot to populate its summary. If the local copy is missing, download the old cloud save first, then upload it again. No new bucket or access token is required.
 
-### Notes
+### Limitations
 
 > [!WARNING]
 > Deleting a remote slot **cannot be undone**. Checking "Remember token on this device" stores the token in browser `localStorage` — avoid enabling it on shared devices.
@@ -97,57 +110,11 @@ After updating the Worker, upload each existing cloud save again from its origin
 - The game accepts HTTPS Worker addresses only. Requests time out after 15 seconds.
 - The example Worker accepts JSON request bodies up to 32 MiB and rejects malformed saves or payloads whose slot does not match the URL.
 
-## Repair assistant
+## Encrypted mod access
 
-A mod added an option to the orphanage bedroom yesterday. After an update it disappeared. Load the same save and revisit the bedroom at the same time of day. Write down the option text and the conditions that used to make it appear. These are your checks after reloading.
+### Player access
 
-Open the framework settings in ModLoader, select **Enable debug mode**, then **Repair assistant**. The default build includes the service. Custom builds that omit `Repair` also omit this button.
-
-> [!WARNING]
-> **Analyze** sends diagnostics, relevant source code and selected save fields to the model API you configure. Fees may apply. Your full save stays local. Choose a provider you trust and keep a separate test save before applying changes.
-
-### From setup to retesting
-
-1. **Settings**
-
-   Choose **OpenAI Compatible**, **Anthropic / Claude** or **Google Gemini**, then enter your **API URL** and **API key**. Use **Fetch models** or **Manual entry** to select a model. Select **Test** to check the connection. The settings and key are stored locally.
-
-2. **Analyze**
-
-   Open the **Analyze** tab and select **Analyze** at the bottom. Read **Summary** and expand **Evidence**. Check that the proposal addresses the passage or variable involved.
-
-3. **Repair preview**
-
-   Compare **Before** and **After**. If a missing bedroom option leads to a proposal to reset an entire quest, hold off on saving. Check the match count in the [patch report](tool/zones.md#patch-reports).
-
-4. **Save**
-
-   Saving the proposal on the **Analyze** tab opens **Repair history**. Reload the game and revisit the same passage with the same save. Check that the option appears once, leads to the right passage and leaves the expected state when you return.
-
-5. **Confirm fix**
-
-   Find the **Unverified** entry in **Repair history**. Select **Confirm fix** only after retesting it. If the result is wrong, select **Disable**, reload and open your earlier test save.
-
-> [!TIP]
-> **Save** in **Settings** stores the connection. **Save** in **Analyze** stores the proposal and appears only when there are changes to preview. On reload the framework validates saved proposals locally without calling the model again.
-
-### Reading the repair history
-
-| Status             | Next step                                                                                  |
-| ------------------ | ------------------------------------------------------------------------------------------ |
-| Pending reload     | Reload the game. For save fields, load the relevant save as well.                          |
-| Unverified         | Repeat the original steps and check the result.                                            |
-| Verified           | You have confirmed the fix. The framework still checks its targets on later loads.         |
-| Disabled           | The entry is still available. Enable it and reload to try again.                           |
-| Outdated or Failed | Read the error, check mod versions and load order, then analyze the current problem again. |
-
-Disabling a record cannot undo changes already persisted in a save. The framework leaves the original ZIP and the installed ModLoader package intact. See [State and source permissions](tool/zones.md#state-and-source-permissions) for the limits on proposed changes.
-
-## Configure access to encrypted content
-
-### Player-side flow
-
-Add the `.modpack` to ModLoader and check that the framework is enabled and includes `CredentialVault`. If prompted, paste the complete credential supplied by the author. It looks like `maplebirch-auth.<payload>.<signature>`. Cloud save tokens and model API keys cannot unlock mods.
+Add the `.modpack` to ModLoader and check that the framework is enabled and includes `CredentialVault`. If prompted, paste the complete credential supplied by the author. It looks like `maplebirch-auth.<payload>.<signature>`. Cloud save tokens cannot unlock mods.
 
 ```mermaid
 flowchart TD
@@ -164,7 +131,7 @@ flowchart TD
 - **Prompted again after a previous success?** The framework clears invalid cached credentials. Check the validity period and mod version, then ask the author for a new credential if needed.
 - **No prompt?** The framework caches valid credentials in encrypted form in the local IndexedDB `credentials` store. For packages that skip the prompt, the loader uses the password included in the package.
 
-### Author workflow
+### Author configuration
 
 Use [DoL Mod Protection Tools](https://github.com/MaplebirchLeaf/Dol-Mod-Protection-Tools) 1.1.0. Run `bun install --frozen-lockfile` in the tools repository, then `bun start`. In this example, the original ZIP contains a top-level `boot.json` with `name` set to `MyMod`. The terminal menu is in Chinese.
 
@@ -177,7 +144,7 @@ Use [DoL Mod Protection Tools](https://github.com/MaplebirchLeaf/Dol-Mod-Protect
 > [!CAUTION]
 > `MyMod.keys.json` contains the private key and password. Back it up separately and keep it out of the source ZIP and release package. Choosing 无需凭证 includes the password in the package so anyone with a copy can open it.
 
-### Validity and invalidation
+### Expiry and invalid credentials
 
 To customize the prompt or validity period, generate a public `auth.json` with the tool. A minimal configuration contains the key identifier and public key.
 
@@ -191,7 +158,3 @@ To customize the prompt or validity period, generate a public `auth.json` with t
 `subject` defaults to `boot.json.name`. Use `name` and `prompt` for the dialog text. The framework reads the public key from the decrypted configuration and checks the signature, `subject` and `key` before loading the original mod.
 
 If you configure `date`, issue credentials with the same `period` (`day` or `month`) and `timezone`. `graceDays` sets the tolerance in days on either side of the current date. A credential with `expiresAt` also expires at that time.
-
----
-
-[Guide index](README.md) · [中文](../CN/services.md)
