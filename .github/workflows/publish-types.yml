@@ -15,6 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      id-token: write
     steps:
       - name: Resolve release tag
         id: release
@@ -39,18 +40,20 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: ${{ steps.release.outputs.TAG_NAME }}
-          fetch-depth: 0
+          persist-credentials: false
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
         with:
           bun-version: '1.4.5'
 
-      - name: Setup npm
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 24
-          registry-url: 'https://registry.npmjs.org'
+
+      - name: Setup npm with trusted publishing
+        run: npm install --global npm@11
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -89,18 +92,6 @@ jobs:
             echo "exists=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Verify npm token
+      - name: Publish types package via npm trusted publishing
         if: steps.npm_version.outputs.exists != 'true'
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: |
-          if [ -z "${NODE_AUTH_TOKEN:-}" ]; then
-            echo "Error: NPM_TOKEN secret is required to publish @scml-dol-maplebirch/types."
-            exit 1
-          fi
-
-      - name: Publish types package
-        if: steps.npm_version.outputs.exists != 'true'
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: npm publish ./dist --access public
