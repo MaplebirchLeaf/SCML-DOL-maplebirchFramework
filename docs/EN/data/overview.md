@@ -2,79 +2,105 @@
 
 [Guide index](../README.md) · [中文](../../CN/data/overview.md)
 
-Use the catalog’s own API for new entries, or `tool.patch.add` to expose a catalog to other mods. For display tips only, see [Tips](tips.md).
+Put static data in `addonPlugin[].params.framework` in [boot.json](../core/boot.md). For callbacks, use `maplebirch.tool.patch` in `framework.js`.
 
-## Overview
+## Find a field by game feature
 
-```mermaid
-flowchart LR
-  A{"What do you want to register?"} --> B["Static entries in a supported catalog: boot.json"]
-  A --> C["Entries with callbacks: framework.js"]
-  A --> D["New catalog: tool.patch.add"]
-```
+| Game feature                                          | `framework` field      | `tool.patch` method               |
+| ----------------------------------------------------- | ---------------------- | --------------------------------- |
+| [Sidebar tips](tips.md)                               | `tips`                 | `tips.add`                        |
+| [Traits](rewards.md#traits)                           | `traits`               | `traits.add`                      |
+| [Feats and feat boosts](rewards.md#feats)             | `feats` / `featBoosts` | `feats.add` / `featBoosts.add`    |
+| [Bodywriting](markings.md)                            | `bodywriting`          | `bodywriting.add`                 |
+| [Locations and housing](places.md)                    | `places`               | `location.add`                    |
+| [Antiques](places.md#antiques)                        | `antiques`             | `antiques.add`                    |
+| [Ingredients and recipes](items.md)                   | `foodstuff`            | `foodstuff.add`                   |
+| [Fish and bait](items.md#fish-and-bait)               | `fish` / `bait`        | `fishing.add` / `fishing.addBait` |
+| [Fishing spot weights](items.md#fishing-spot-weights) | `locations`            | `fishing.configure`               |
+| [Medicine drawer](items.md#medicine-drawer)           | Script only            | `pills.add`                       |
 
-## Quick example
+## Load two data files
 
-File: `framework.js` (load through the framework add-on’s `script`). Register custom catalogs in JavaScript only.
+Merge the object below into `addonPlugin[].params`. Include both files under `data/` in the ZIP.
 
-```javascript
-const api = { entries: new Map() };
-maplebirch.tool.patch.add('myMod:catalog', { api });
-maplebirch.tool.patch.require('myMod:catalog').entries.set('example', 'value');
-```
-
-## Common configurations and scenarios
-
-### Custom data extensions
-
-Give each extension a unique name. Other mods use that name to look up its public API.
-
-The framework calls initialization functions at the phases declared by the extension.
-
-#### Declaring an extension
-
-```javascript
-maplebirch.tool.patch.add(name, definition);
-maplebirch.tool.patch.get(name);
-```
-
-`name` is the unique extension name; both `myMod:catalog` and `myMod-catalog` work. `definition.api` declares the members to add to `patch`; other fields are optional.
-
-Built-in extensions are available as `patch.traits`, `patch.feats`, `patch.featBoosts`, `patch.location`, `patch.bodywriting`, `patch.fishing`, `patch.foodstuff`, `patch.antiques`, `patch.tips` and `patch.pills`. Use `get(name)` for dynamic names; it returns `undefined` when absent.
-
-Use `require(name)` when absence should throw, and `has(name)` or `names()` to inspect registrations.
-
-From 5.7.x, each extension exposes its members only under its own name. For example, `patch.traits.add()` and `patch.tips.add()` update different data.
-
-Use `patch.add()` to define an extension. Choose a name that does not collide with existing members such as `get` and `add`.
-
-> [!IMPORTANT]
-> Blank or duplicate extension names throw in `.add()`. Register during startup; late registration does not replay completed lifecycle phases.
-
-#### Custom catalog example
-
-```javascript
-const api = {
-  myCatalog: new Map()
-};
-
-maplebirch.tool.patch.add('myMod:catalog', {
-  api,
-  available() {
-    // Checked before each init or state call. Returning false skips the current phase.
-    return Boolean(setup.myCatalog);
-  },
-  init() {
-    // Merge static configuration into setup
-  },
-  state() {
-    // Fill missing save data in V
+```json
+{
+  "framework": {
+    "foodstuff": "data/food.yaml",
+    "traits": "data/traits.json"
   }
-});
+}
+```
 
-// Look up the API by its exact name. A typo makes require throw.
+**`data/food.yaml`**
+
+```yaml
+my_mod_berry:
+  name: strange berry
+  plural: strange berries
+  cn: { name: 奇异浆果 }
+  category: fruit
+  shop:
+    sell_price: 80
+    available_in: [supermarket]
+```
+
+**`data/traits.json`**
+
+```json
+[
+  {
+    "title": "General Traits",
+    "name": "Berry collector",
+    "colour": "green",
+    "has": "V.foodstuff?.my_mod_berry?.amount > 0",
+    "text": "You have a strange berry."
+  }
+]
+```
+
+> [!TIP]
+> Buy a berry at the supermarket and look for **Berry collector** under **Traits**. Use the last berry and reopen Traits. Both files use the same inventory key, `my_mod_berry`.
+
+Buy one berry in a test save. Run these lines individually in the console. The second line uses one berry.
+
+```javascript
+console.log(V.foodstuff.my_mod_berry.amount); // 1
+maplebirch.tool.patch.foodstuff.consume('my_mod_berry');
+console.log(V.foodstuff.my_mod_berry.amount); // 0
+```
+
+| File contents                               | Format                                                   |
+| ------------------------------------------- | -------------------------------------------------------- |
+| Keyed data such as `foodstuff` and `places` | Object keyed by ID, or an array with a `key` per entry   |
+| `traits`                                    | Array with `title` and `name` per entry                  |
+| `tips`                                      | Array of strings or a map of categories to string arrays |
+| Multiple files for a field                  | `"foodstuff": ["data/fruit.yaml", "data/dishes.json"]`   |
+
+## Custom data extensions
+
+Call `patch.add` in `framework.js`. Choose a unique name that avoids existing members such as `get` and `add`.
+
+| Goal                                                   | Call                                           |
+| ------------------------------------------------------ | ---------------------------------------------- |
+| Read an optional API, returning `undefined` if missing | `patch.get('myMod:catalog')`                   |
+| Require the API, throwing if missing                   | `patch.require('myMod:catalog')`               |
+| Check a name or list all APIs                          | `patch.has('myMod:catalog')` / `patch.names()` |
+
+### Custom catalog
+
+```javascript
+// Register once in framework.js. Other mods can read the entries.
+const patch = maplebirch.tool.patch;
+const entries = new Map();
+patch.add('myMod:catalog', { api: { entries } });
+entries.set('myMod:berry', { price: 80 });
+```
+
+```javascript
+// In the consuming mod, run after the provider has loaded.
 const catalog = maplebirch.tool.patch.require('myMod:catalog');
-catalog.myCatalog.set('example', 'value');
+console.log(catalog.entries.get('myMod:berry').price); // 80
 ```
 
 ### Execution phases
@@ -87,28 +113,15 @@ catalog.myCatalog.set('example', 'value');
 
 ```mermaid
 flowchart TD
-  Start["patch.apply(phase) ('init' | 'state')"] --> Next["Next extension in registration order"]
-  Next --> HasCb{"Has definition[phase]?"}
-  HasCb -- "No" --> Next
-  HasCb -- "Yes" --> CheckAvail{"Has available()?"}
-  CheckAvail -- "No" --> Run["Run definition[phase]()"]
-  CheckAvail -- "Yes" --> EvalAvail{"available() === true?"}
-  EvalAvail -- "No" --> Next
-  EvalAvail -- "Yes" --> Run
-  Run -- "OK" --> Next
-  Run -- "Throws" --> Log["Record diagnostics error and continue"] --> Next
+    A["Register the extension"] --> B["StoryInit → init"]
+    B --> C["Merge definitions into setup"]
+    C --> D["Start or load → state"]
+    D --> E["Fill missing inventory in V"]
+    E --> F[":variable → read progress"]
 ```
 
-Handlers run synchronously in registration order. `available()` can return `false` when a required vanilla structure is absent, skipping `init` or `state`.
-
-Errors are logged without stopping subsequent handlers.
-
 > [!NOTE]
-> `available()` is evaluated each time without caching. `setup` catalogs are merged only during `init`; loading a save does not initialize `setup` again.
-
-Locations, bodywriting, food, fish and tips merge static data during `init`. The `state` phase fills missing food inventory and collectible entries.
-
-Antique text, donation and tip lists use [macro hooks](../ui/macros.md).
+> Each phase checks `available()` separately. Preserve existing counts, including zero, when loading. Register before the phase you need.
 
 ## Configuration and API reference
 

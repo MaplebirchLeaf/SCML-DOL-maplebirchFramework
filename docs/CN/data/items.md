@@ -2,13 +2,13 @@
 
 [指南目录](../README.md) · [English](../../EN/data/items.md)
 
-食材、菜谱、商品和渔获共用原版库存。固定数据可以写在 `boot.json` 的 `params.framework` 中，也可以通过 `maplebirch.tool.patch` 登记。
+食材、食谱、商品和渔获共用原版库存。固定数据可以写在 `boot.json` 的 `params.framework` 中，也可以通过 `maplebirch.tool.patch` 登记。
 
 同一条目只需配置一次。
 
 ## 快速示例
 
-文件：`framework.js`（使用框架 addon 的 `script` 加载）。
+**`framework.js`**
 
 ```javascript
 maplebirch.tool.patch.foodstuff.add('my_mod_berry', { name: 'strange berry', category: 'fruit' });
@@ -16,15 +16,13 @@ maplebirch.tool.patch.foodstuff.add('my_mod_berry', { name: 'strange berry', cat
 
 ## 常用配置与场景
 
-下表的静态键放在 `addonPlugin[].params.framework`。
-
-外部 JSON/YAML 以 ZIP 根目录为基准，由框架直接读取；无需加入 `additionFile`。用 JS 注册时，把脚本放进 `params.script` 与 `additionFile`，不要同时写进 `scriptFileList`。
+静态配置写入 `addonPlugin[].params.framework`。参见[完整 JSON 与 YAML 示例](overview.md)。
 
 ### 数据入口
 
 | 用途                            | 配置字段       | 脚本入口                         |
 | ------------------------------- | -------------- | -------------------------------- |
-| [食材、菜谱、商品](#食材与菜谱) | `foodstuff`    | `foodstuff.add`                  |
+| [食材、食谱、商品](#食材与食谱) | `foodstuff`    | `foodstuff.add`                  |
 | [鱼种与鱼饵](#渔获与鱼饵)       | `fish`、`bait` | `fishing.add`、`fishing.addBait` |
 | [钓点权重](#钓点权重)           | `locations`    | `fishing.configure`              |
 | [古董](places.md#古董)          | `antiques`     | `antiques.add`                   |
@@ -34,7 +32,7 @@ maplebirch.tool.patch.foodstuff.add('my_mod_berry', { name: 'strange berry', cat
 > [!NOTE]
 > [地点与住房](places.md#地点与住房)用 `places` 和 `location.add`。`locations` 仅调整现有钓点的出鱼权重。
 
-### 食材与菜谱
+### 食材与食谱
 
 用于向原版 `setup.foodstuff` 添加新的食材、菜品、饮品或可种植物。
 
@@ -48,7 +46,7 @@ maplebirch.tool.patch.foodstuff.add(key, config);
 
 启动时登记的配置会合并到 `setup.foodstuff`。同键的 `foodstuff` 配置按字段合并，后写的数组整组替换。
 
-鱼种只补缺少的食材字段，单独填写的价格或菜谱优先，与登记顺序无关。
+鱼种只补缺少的食材字段，单独填写的价格或食谱优先，与登记顺序无关。
 
 数量保存在 `V.foodstuff[key].amount`。新游戏和读档只补缺项，售罄的商品等原版补货。
 
@@ -56,7 +54,7 @@ maplebirch.tool.patch.foodstuff.add(key, config);
 
 提供 `recipe` 时，框架合并原有食谱字段，并将缺失的 `ingredients`、`tags` 补为 `[]`。不提供 `recipe` 的物品保持无食谱，难度、耗时和份数由模组配置。
 
-可用 `cn: { name, singular, plural, recipe_name }` 提供中文。只填 `name` 时，份量和菜谱也使用该名称。
+可用 `cn: { name, singular, plural, recipe_name }` 提供中文。只填 `name` 时，份量和食谱也使用该名称。
 
 只翻译份量时可省略 `name`，保留物品原名。
 
@@ -89,7 +87,7 @@ maplebirch.tool.patch.foodstuff.add('my_mod_berry', {
 | `prop_folder`            | prop 图片目录                          | `ingredient`            |
 | `shop.sell_price`        | 售价                                   | `0`                     |
 | `shop.available_in`      | 可购买商店，如 `["supermarket"]`       | -                       |
-| `recipe`                 | 菜谱配置                               | -                       |
+| `recipe`                 | 食谱配置                               | -                       |
 | `food.tags`              | 食物标签，如 `vegan`、`drink`、`sweet` | -                       |
 | `tending`                | 种植配置                               | -                       |
 
@@ -292,7 +290,7 @@ maplebirch.tool.patch.fishing.configure('fishingPier', {
 | `isBaitFish`        | boolean  | 否   | -           | 标记饵鱼，同时为对应食物设置鱼饵标记             |
 | `requiresBaitFish`  | boolean  | 否   | -           | 需要饵鱼。为 `true` 时必须提供小游戏配置         |
 | `minigame`          | object   | 否   | -           | `behavior`、`maxStamina`、`armFatigueDifficulty` |
-| `foodstuff`         | object   | 否   | -           | 同键食物配置，见 [食物注册](#食材与菜谱)         |
+| `foodstuff`         | object   | 否   | -           | 同键食物配置，见 [食物注册](#食材与食谱)         |
 
 `behavior` 支持原版的 `runner`、`darter`、`panicked`、`anchor`、`thrasher`、`slipper`。尺寸与小游戏数值必须为有限正数，钓点权重必须为有限非负数。
 
@@ -346,6 +344,8 @@ fishingBeach / fishingPier / fishingCoastPath / fishingForestLake / fishingMoor
 
 > [!IMPORTANT]
 > `owned()` 决定是否显示药片，`canTake()` 决定是否允许服用。库存扣除和药效由 `take()` 处理。药品来源和初始库存由模组设置。
+
+在卧室找「检查你放药的抽屉」（Check your medicine drawer），对应段落为 `PillCollection`。
 
 #### 药片登记
 

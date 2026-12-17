@@ -93,23 +93,19 @@ console.table({
 > [!TIP]
 > On the opening Sunday, Sydney may be at the temple. Check again at 3 pm on a Monday in term. Special events can change the result. Use the [actual schedule](../npc/schedule.md).
 
-### Registering the widget and event
+### What happens on click
 
-Add the dialogue to `School Library` in `framework.js`. The `append` event runs only in `Bedroom` while `readLater` is `true`.
+```mermaid
+flowchart TD
+    A["Request a book"] --> B["npcRemember stores library:asked"]
+    A --> C["readLater = true"]
+    B --> D["Follow-up on the next shift"]
+    C --> E["Next visit to Bedroom"]
+    E --> F["action clears readLater"]
+    F --> G["output shows bookReminder once"]
+```
 
-The previous lesson’s `:variable` callback creates `V.schoolNote`. Until the first click, `readLater` is absent and `cond` returns false.
-
-Checking a condition should leave state unchanged.
-
-### Recording the choice and displaying the reminder
-
-Add these passages to `widgets.twee`. `<<linkreplace>>` defers both writes until the player clicks.
-
-The example leaves the game’s loan records and inventory unchanged.
-
-`<<npcRecall>>` already ran when the passage rendered. Clicking only replaces the link.
-
-The next time this conversation renders, Sydney asks “Did you finish that book?”
+`<<linkreplace>>` replaces the clicked link. `<<npcRecall>>` reads the memory on the next render.
 
 > [!IMPORTANT]
 > Let `bookReminder` display its text unconditionally. Since `action` has already set `readLater` to `false`, checking that flag again in the widget would hide the reminder.
@@ -130,14 +126,14 @@ The next time this conversation renders, Sydney asks “Did you finish that book
 
 #### Saving before and after passage navigation
 
-In DoL 0.5.14.1, compare four exports made with `SugarCube.Save.serialize()` and loaded with `SugarCube.Save.deserialize()`.
+Tested with DoL 0.5.14.4 and Maplebirch 5.7.2. Export at each step with `SugarCube.Save.serialize()` and load each export with `SugarCube.Save.deserialize()`.
 
-| When you export                                      | What you see on load                             | Next entry to the bedroom |
-| ---------------------------------------------------- | ------------------------------------------------ | ------------------------- |
-| Just after the click, still in the library           | The choice is available again                    | No reading reminder       |
-| After using “Leave the library” to reach `Hallways`  | Sydney remembers and the reminder is pending     | One reminder              |
-| The first time the reminder appears in the bedroom   | This visit renders again, including the reminder | No further reminder       |
-| After leaving and entering the bedroom a second time | Sydney remembers and the reminder is gone        | No further reminder       |
+| When you export                                            | What you see on load                             | Next entry to the bedroom |
+| ---------------------------------------------------------- | ------------------------------------------------ | ------------------------- |
+| Just after the click, still in the library                 | The choice is available again                    | No reading reminder       |
+| After using “Leave the library (0:01)” to reach `Hallways` | Sydney remembers and the reminder is pending     | One reminder              |
+| The first time the reminder appears in the bedroom         | This visit renders again, including the reminder | No further reminder       |
+| After leaving and entering the bedroom a second time       | Sydney remembers and the reminder is gone        | No further reminder       |
 
 > [!WARNING]
 > `<<linkreplace>>` updates the current link in place. Loading this kind of export restores the state at the start of the passage and renders it again. To test the saved conversation, leave for the hallway before exporting. To check that the reminder fires once, look at the next visit.
@@ -147,8 +143,6 @@ Visit the school library again when Sydney’s location is `library`. Check `map
 It should return `1`. Rendering the follow-up adds no new record.
 
 ## Troubleshooting
-
-### Troubleshooting
 
 - **No choice**　Inspect `SugarCube.State.passage`, `T.sydney_location` and `V.combat`. Then check the [passage filter](../ui/zones.md).
 - **Just visiting creates a memory**　Check that `<<npcRemember>>` is inside the link body. Viewing a choice should leave [NPC memories](../npc/memory-and-social.md) unchanged.

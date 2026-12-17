@@ -6,7 +6,7 @@ Traits describe a character's current state. Feats record completed goals.
 
 ## Quick example
 
-File: `framework.js` (load through the framework add-on’s `script`).
+**`framework.js`**
 
 ```javascript
 maplebirch.tool.patch.traits.add({
@@ -18,11 +18,16 @@ maplebirch.tool.patch.traits.add({
 });
 ```
 
+```mermaid
+flowchart TD
+    A{"What should happen?"} -->|"Show a current condition"| B["Traits · traits"]
+    A -->|"Record an achievement"| C["Feats · feats"]
+    A -->|"Buy a starting bonus"| D["Feat boosts · featBoosts"]
+```
+
 ## Common configurations and scenarios
 
-Put static keys below in `addonPlugin[].params.framework`.
-
-External JSON/YAML paths are relative to the ZIP root; the framework reads them directly without `additionFile`. For JavaScript registration, list the script in `params.script` and `additionFile`, not also in `scriptFileList`.
+Put static data in `addonPlugin[].params.framework`. See the [JSON and YAML example](overview.md).
 
 ### Traits
 

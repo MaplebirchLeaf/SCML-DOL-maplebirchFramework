@@ -64,6 +64,29 @@ console.table(diagnostics.conflicts);
 
 它表示同名资源冲突，不等同于补丁执行失败，也不表示已经定位冲突双方的具体源码。
 
+### 日志出现 `cannot find findString`
+
+`[TweeReplacer] … [MyMod] … in:[Flats]` 表示 `MyMod` 有一条规则未命中 `Flats`。保留第一条红字和[加载诊断](#加载诊断)。如果游戏已内置该模组，先停用额外导入的同名 ZIP。
+
+```mermaid
+flowchart TD
+    A["保留目标模组和必需依赖"] --> B{"重新加载后仍报错？"}
+    B -->|"是"| C["核对原版、模组分支和匹配串"]
+    B -->|"否"| D["分批恢复其他模组并重载"]
+    D --> E["比较首次出错前后的段落"]
+```
+
+在游戏控制台查看加载后的段落。`JSON.stringify` 会把制表符和换行显示为 `\t` 和 `\n`。
+
+```javascript
+const text = modUtils.getPassageData('Flats').content;
+const pos = text.indexOf('|Barb Street]]');
+if (pos >= 0) console.log(JSON.stringify(text.slice(Math.max(0, pos - 55), pos + 36)));
+```
+
+> [!IMPORTANT]
+> 这里看到的是加载完成后的文本。确认冲突需要比较两次加载的结果。第三方 `TweeReplacer` 的失败记录在加载器日志里，清除框架本地数据不会修复匹配串。
+
 ### 补丁报告
 
 ```javascript
@@ -99,7 +122,7 @@ console.table(failures);
 
 ### 加载诊断
 
-在框架设置中选择「复制诊断信息」，可复制游戏版本、语言、模组加载顺序、停用模块和失败补丁，方便反馈问题。
+打开 ModLoader 的框架面板，选择「复制诊断信息」，可复制游戏版本、语言、模组加载顺序、停用模块和失败补丁，方便反馈问题。
 
 > [!NOTE]
 > 「恢复默认设置」只重置当前选项。「载入已存设置」可以恢复此前保存在本机的选项。

@@ -12,6 +12,15 @@
 console.log(maplebirch.npc.Schedule.get('Robin').location);
 ```
 
+```mermaid
+flowchart TD
+    A["查询日程"] --> B{"when / special 有匹配？"}
+    B -->|"有"| C["取第一条命中的安排"]
+    B -->|"无"| D{"设置了 at / daily？"}
+    D -->|"有"| E["从本小时向前找，允许跨午夜"]
+    D -->|"无"| F["沿用原版可用的日程"]
+```
+
 ## 常用配置与场景
 
 ### 段落与地点查询
@@ -112,16 +121,39 @@ Bailey 和 Gwylan 依赖原版提供对应地点入口，Avery 只可读取已�
 
 ### 自定义日程
 
+**`framework.js`** · 给[已命名 NPC](named-npc.md) `LibraryClerk` 排班。周末休息，工作日 8 点到岗，18 点下班。
+
+两种配置任选其一。`Schedule.set` 会替换该人物的整张日程表。
+
 ```javascript
-maplebirch.npc.Schedule.set('LibraryClerk', schedule =>
-  schedule
-    .at([22, 5], 'home')
-    .at([6, 21], { location: 'library', activity: 'work' })
-    .when(date => date.weekEnd, 'home')
+maplebirch.npc.Schedule.set('LibraryClerk', {
+  daily: [
+    { time: [8, 17], location: 'library', activity: 'work' },
+    { time: [18, 7], location: 'home' }
+  ],
+  special: [{ condition: { weekDay: [1, 7] }, location: 'home' }]
+});
+```
+
+**链式写法**
+
+```javascript
+maplebirch.npc.Schedule.set('LibraryClerk', plan =>
+  plan
+    .at([8, 17], { location: 'library', activity: 'work' })
+    .at([18, 7], 'home')
+    .when({ weekDay: [1, 7] }, 'home')
 );
 ```
 
-`Schedule.set` 会替换整份日程。也可在 `npc.add` 的第二项提供 `schedule`，或用配置对象写成 `daily: [{ time: [6, 21], location: 'library' }]` 和 `special: [{ condition, location }]`。
+| 配置              | 执行结果                             |
+| ----------------- | ------------------------------------ |
+| `[8, 17]`         | 包含两端，17:59 仍在图书馆           |
+| `[18, 7]`         | 跨午夜，到次日 07:59 都在家          |
+| `weekDay: [1, 7]` | 周日和周六都在家，优先于 `daily`     |
+| `activity`        | 剧情读取的活动标识，不会自动触发出场 |
+
+只在原有安排上加条件时，使用 `Schedule.get(name).when(...)`。也可以把配置对象直接交给 `npc.add` 的 `schedule` 字段。
 
 #### 修改与移除规则
 

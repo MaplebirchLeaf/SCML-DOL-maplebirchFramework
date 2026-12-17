@@ -4,26 +4,26 @@
 
 For **DoL 0.5.14.x** and **Maplebirch 5.7.x**. JavaScript examples use the root object `maplebirch`.
 
-## Find a guide by task
+[Start with three files](guide/quickstart.md) · [Copy a manifest](core/boot.md) · [Match menu labels](ui/zones.md) · [Check 5.7 API changes](guide/upgrade-5.7.md)
+
+## Choose an entry point
 
 ```mermaid
 flowchart TD
-    Q["What do I want to do?"]
-    Q --> T1["Start a mod"]
-    T1 --> G1["Quick start / 5.7 API changes"]
-    Q --> T2["Understand startup and saves"]
-    T2 --> G2["Mod loading and boot.json / Modules, events and lifecycle / Save data and migrations"]
-    Q --> T3["Change pages or text"]
-    T3 --> G3["Page zones / Translations and language switching"]
-    Q --> T4["Trigger content"]
-    T4 --> G4["Passage events / Time events"]
-    Q --> T5["Create an NPC or appearance"]
-    T5 --> G5["NPC overview / NPC portraits and appearance"]
-    Q --> T6["Extend game data"]
-    T6 --> G6["Data extensions"]
-    Q --> T7["Find utilities and services"]
-    T7 --> G7["Utility functions / Cloud saves and mod access"]
+    A{"What are you adding?"} --> B["UI or story"]
+    A --> C["Game data"]
+    B --> D["Fixed position → tool.addTo"]
+    B --> E["Conditional event → dynamic"]
+    C --> F["Characters → npc"]
+    C --> G["Items and places → tool.patch"]
 ```
+
+| Task                                     | Examples in order                                                                                      |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Add a bedroom reminder with a toggle     | [Toggle](guide/quickstart.md) → [Zone](ui/zones.md) → [Save data](core/storage.md)                     |
+| Offer a choice once during a shift       | [Schedule](npc/schedule.md) → [Memory](npc/memory-and-social.md) → [Walkthrough](guide/walkthrough.md) |
+| Dress a character                        | [Portrait mode](npc/appearance.md) → [Wardrobe rules](npc/clothes.md)                                  |
+| Load ingredients or antiques from a file | [File format](data/overview.md) → [Ingredients](data/items.md) / [Antiques](data/places.md)            |
 
 ## Getting started
 
@@ -94,11 +94,11 @@ flowchart TD
 | Guide                                             | Use it to                                               |
 | ------------------------------------------------- | ------------------------------------------------------- |
 | [Data extensions](data/overview.md)               | Choose static or JS registration and an execution phase |
-| [Tips](data/tips.md)                              | Register tips and their display conditions              |
+| [Sidebar tips](data/tips.md)                      | Register tips and their display conditions              |
 | [Locations, housing and antiques](data/places.md) | Extend locations, place art and collectibles            |
 | [Items and consumption](data/items.md)            | Ingredients, recipes, goods, fishing and medicine       |
 | [Traits, feats and feat boosts](data/rewards.md)  | Register rewards and bonuses                            |
-| [Body writing and designs](data/markings.md)      | Register text, image designs and conditions             |
+| [Bodywriting](data/markings.md)                   | Register text, image designs and conditions             |
 
 ## Developer tools
 

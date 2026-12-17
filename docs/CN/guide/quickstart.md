@@ -76,17 +76,33 @@ SchoolNote.mod.zip
 └── widgets.twee
 ```
 
-`boot.json` 声明依赖和资源路径。`framework.js` 初始化变量并指定显示区域。
+```mermaid
+flowchart TD
+    A["boot.json"] --> B["params.script → framework.js"]
+    A --> C["tweeFileList → widgets.twee"]
+    B --> D["Options → schoolNoteOptions"]
+    C --> D
+    D -->|"勾选时保存 true"| E["$schoolNote.show"]
+    E -->|"进入 Bedroom 时读取"| F["Footer → schoolNote"]
+```
 
-`widgets.twee` 定义提醒和开关。
+### 修改提醒
 
-### 脚本与 widget
+可选。用下列内容替换整个 `framework.js`，其余两个文件不变。
 
-将下列脚本保存为 `framework.js`。`:variable` 会在新游戏与读档时触发。
+```javascript
+// 初次安装时默认关闭。已经保存的选项保持原值。
+maplebirch.on(':variable', () => {
+  V.schoolNote ??= { show: false };
+});
 
-`??=` 保留存档中已有的 `false`。
-
-在 `widgets.twee` 中定义两个 widget。两者共用 `$schoolNote.show`，下次进入卧室时显示新的选项状态。
+// 仍用同一个 widget，改在卧室和学校图书馆的段落开头显示。
+maplebirch.tool.addTo('Header', {
+  passage: ['Bedroom', 'School Library'],
+  widget: 'schoolNote'
+});
+maplebirch.tool.addTo('Options', 'schoolNoteOptions');
+```
 
 ### 打包与加载
 
@@ -98,6 +114,8 @@ SchoolNote.mod.zip
 ## 配置与 API 速查
 
 ### 验证显示与存档
+
+使用第一版 `framework.js` 验证。开关在「选项」→「模组设置」底部。
 
 | 操作                   | 预期结果           | 检查项                                     |
 | ---------------------- | ------------------ | ------------------------------------------ |

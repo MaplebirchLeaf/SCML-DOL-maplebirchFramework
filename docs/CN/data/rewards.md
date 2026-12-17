@@ -6,7 +6,7 @@
 
 ## 快速示例
 
-文件：`framework.js`（使用框架 addon 的 `script` 加载）。
+**`framework.js`**
 
 ```javascript
 maplebirch.tool.patch.traits.add({
@@ -18,11 +18,16 @@ maplebirch.tool.patch.traits.add({
 });
 ```
 
+```mermaid
+flowchart TD
+    A{"何时生效？"} -->|"按当前条件显示"| B["特质 · traits"]
+    A -->|"记录达成"| C["成就 · feats"]
+    A -->|"新游戏购买加成"| D["成就加成 · featBoosts"]
+```
+
 ## 常用配置与场景
 
-下表的静态键放在 `addonPlugin[].params.framework`。
-
-外部 JSON/YAML 以 ZIP 根目录为基准，由框架直接读取；无需加入 `additionFile`。用 JS 注册时，把脚本放进 `params.script` 与 `additionFile`，不要同时写进 `scriptFileList`。
+静态配置写入 `addonPlugin[].params.framework`。参见[完整 JSON 与 YAML 示例](overview.md)。
 
 ### 特质
 

@@ -62,6 +62,29 @@ console.table(diagnostics.conflicts);
 
 These are resource-name conflicts, not failed source patches or exact attribution of conflicting source changes.
 
+### When the log says `cannot find findString`
+
+In `[TweeReplacer] … [MyMod] … in:[Flats]`, one rule from `MyMod` missed the `Flats` passage. Save the first error and the [loading diagnostics](#loading-diagnostics). If the game already bundles the mod, disable any second copy loaded from a ZIP.
+
+```mermaid
+flowchart TD
+    A["Keep the mod and its dependencies"] --> B{"Still fails on reload?"}
+    B -->|"Yes"| C["Check game build, mod variant and exact text"]
+    B -->|"No"| D["Restore other mods in batches"]
+    D --> E["Compare the passage before and after the first failure"]
+```
+
+Inspect the loaded passage in the game console. `JSON.stringify` exposes tabs and line breaks as `\t` and `\n`.
+
+```javascript
+const text = modUtils.getPassageData('Flats').content;
+const pos = text.indexOf('|Barb Street]]');
+if (pos >= 0) console.log(JSON.stringify(text.slice(Math.max(0, pos - 55), pos + 36)));
+```
+
+> [!IMPORTANT]
+> This shows the final text. Compare two loads to isolate a conflict. Look for third-party `TweeReplacer` failures in the loader log. Clearing local framework data cannot fix a mismatched string.
+
 ### Patch reports
 
 ```javascript
@@ -95,7 +118,7 @@ Third-party patches executed directly are outside this record, and reports do no
 
 ### Loading diagnostics
 
-Select **Copy diagnostics** in the framework settings to copy the game version, language, mod load order, disabled modules and failed patches to the clipboard.
+In ModLoader, open Maplebirch and select **Copy diagnostics** to copy the game version, language, mod load order, disabled modules and failed patches to the clipboard.
 
 > [!NOTE]
 > **Restore Defaults** resets current options. **Load Saved Settings** restores settings previously saved on this device.

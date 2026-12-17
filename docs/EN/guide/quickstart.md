@@ -27,7 +27,7 @@ maplebirch.tool.addTo('Options', 'schoolNoteOptions');
   <<if $schoolNote.show>>
     <div id="school-note">
       <<if Time.isSchoolDay(Time.tomorrow)>>
-        <span class="gold">School tomorrow. Check where you left your uniform before bed.</span>
+        <span class="gold">School tomorrow.</span>
       <<else>>
         No school tomorrow.
       <</if>>
@@ -76,19 +76,33 @@ SchoolNote.mod.zip
 └── widgets.twee
 ```
 
-`boot.json` declares dependencies and paths. `framework.js` initializes save data and assigns zones.
+```mermaid
+flowchart TD
+    A["boot.json"] --> B["params.script → framework.js"]
+    A --> C["tweeFileList → widgets.twee"]
+    B --> D["Options → schoolNoteOptions"]
+    C --> D
+    D -->|"Checked saves true"| E["$schoolNote.show"]
+    E -->|"Read on entering Bedroom"| F["Footer → schoolNote"]
+```
 
-`widgets.twee` defines the reminder and its toggle.
+### Change the reminder
 
-### Script and widgets
+Optional. Replace all of `framework.js` with this version and keep the other two files unchanged.
 
-Save the script as `framework.js`. The `:variable` event runs on new games and loads.
+```javascript
+// Default to off on first use. Keep the saved choice.
+maplebirch.on(':variable', () => {
+  V.schoolNote ??= { show: false };
+});
 
-The `??=` assignment keeps an existing `false` value.
-
-Define both widgets in `widgets.twee`. They share `$schoolNote.show`.
-
-The change takes effect on the next visit to the bedroom.
+// Show the same widget at the top of the bedroom and school library.
+maplebirch.tool.addTo('Header', {
+  passage: ['Bedroom', 'School Library'],
+  widget: 'schoolNote'
+});
+maplebirch.tool.addTo('Options', 'schoolNoteOptions');
+```
 
 ### Packaging and loading
 
@@ -99,7 +113,9 @@ Zip the three files, then install and enable the ZIP in ModLoader. List Twee fil
 
 ## Configuration and API reference
 
-### Checking output and saves
+### Verify the reminder and saved option
+
+Use the first version of `framework.js` for these checks. Scroll to the bottom of **Options → Mod Settings** to find the checkbox.
 
 | Action                              | Expected result            | First check                                      |
 | ----------------------------------- | -------------------------- | ------------------------------------------------ |

@@ -62,7 +62,9 @@ flowchart TD
   B -- "No" --> X["Hidden"]
   B -- "Yes" --> C{"Player model enabled and supported?"}
   C -- "Yes" --> D["Render NPC appearance + transformations + wardrobe"]
-  C -- "No" --> E{"Selected graphic?"}
+  C -- "No" --> N{"Named NPC?"}
+  N -- "No" --> X
+  N -- "Yes" --> E{"Selected portrait?"}
   E -- "Sidebar.config" --> F["Render artist layer config"]
   E -- "Sidebar.image" --> G["Render static portrait"]
   E -- "none" --> X
@@ -72,18 +74,23 @@ flowchart TD
 
 #### Image directories
 
+Open the ZIP. You should see `boot.json` and `img/` immediately. After replacing the PNGs, zip the contents of the template folder together.
+
 ```text
-myMod/
-  boot.json
-  framework.js
-  scenes.twee
-  img/ui/nnpc/libraryclerk/default.png
-  img/ui/nnpc/libraryclerk/happy.png
+MyMod.mod.zip
+├── boot.json
+├── framework.js
+├── scenes.twee
+└── img/ui/nnpc/libraryclerk/
+    ├── default.png
+    └── happy.png
 ```
 
-Register `nam: 'LibraryClerk'` in `framework.js` and use `<<npc "LibraryClerk">>` in `scenes.twee`. See [Registration](named-npc.md#registering-and-introducing-named-npcs) for both complete examples.
-
-Include the actual image files in the mod ZIP.
+| What you see                         | What to do                                                                                           |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `MyMod/boot.json`                    | Open `MyMod/` and rezip its contents                                                                 |
+| `boot.json` beside `img/`            | Check `nam`, the portrait directory and filenames                                                    |
+| Images but no character in the scene | [Register the NPC](named-npc.md) in `framework.js` and use `<<npc "LibraryClerk">>` in `scenes.twee` |
 
 #### Asset declarations
 
@@ -112,7 +119,7 @@ Scanning `img/ui/nnpc/` adds filenames without extensions to the graphic choices
 #### In-game settings
 
 1. Load the mod and enter a scene where LibraryClerk is present.
-2. Open **Options** → **Maplebirch Framework** and enable **Show NPC Portraits**.
+2. Open **Options → Mod Settings → Maplebirch Framework** and enable **Show NPC Portraits**.
 3. Uncheck **Use Player Model**. Select `LibraryClerk` and choose `default` or `happy` under **Portrait**.
 4. Choose **None** (`none`) to hide this portrait.
 
@@ -223,12 +230,24 @@ console.log(art.get('LibraryClerk', 'library')?.parts.face?.img);
 
 ### Appearance settings
 
-Select a character in **Named NPC Settings**. Appearance settings are saved separately for each NPC.
+Pick the character in **Named NPC Settings** (已命名NPC设置). Each character keeps separate settings.
 
-1. Adjust the **Skin Tone** slider, then select **Skin Undertone** and **Skin Shade**. Choose face and body freckles on the right, then adjust blush and tears.
-2. Click a face style. A gold underline marks the current one. Pick a demeanour on the right each time you switch styles.
-3. Pick an eye colour by clicking its coloured name. Set the sides and fringe, then pick a hair colour below the hairstyle controls. **Randomise** picks a new colour immediately and keeps it when you switch characters.
-4. Click a swatch for lipstick, eyeshadow, mascara or blusher. A gold border marks the current colour. **Remove** clears just that item. NPC makeup leaves the player’s supplies untouched.
+| 简中界面    | English UI     | Example value                      |
+| ----------- | -------------- | ---------------------------------- |
+| 肤色        | Skin Tone      | `skincolour: 40`                   |
+| 基础肤色    | Skin Undertone | `skinTone: "r"` warm               |
+| 肤色明暗    | Skin Shade     | `skinShade: "medium"`              |
+| 脸型        | Face style     | `facestyle: "default"`             |
+| 仪态        | Demeanour      | `facevariant: "sweet"`             |
+| 瞳色        | Eye Colour     | `eyeColour: "light blue"`          |
+| 发色        | Hair Colour    | `hairColour: "copperbrown"`        |
+| 面部雀斑    | Face Freckles  | `faceFreckles: true`               |
+| 身体雀斑    | Body Freckles  | `bodyFreckles: "upper"` upper body |
+| 脸红 / 泪水 | Blush / Tears  | `blush: 2` / `tears: 0`            |
+
+- Pick a face style first, then a supported demeanour. A gold underline marks the active style.
+- Eye Colour sits below Demeanour and Hair Colour below Hair Style. **Randomise** picks a colour immediately.
+- Pick a makeup swatch or use **Remove** to clear that item. NPCs use none of the player’s supplies.
 
 > [!TIP]
 > To add faces and demeanours, [ship `img/face/` with a mod](../char/model.md#face-style-directories) or use **Import** to try a ZIP in your own game.

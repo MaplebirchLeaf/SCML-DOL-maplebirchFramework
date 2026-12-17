@@ -12,6 +12,24 @@
 maplebirch.npc.memory('Sydney').record('library:loan', { shelf: 'history' }, 'receipt-18');
 ```
 
+```mermaid
+flowchart TD
+    A{"下次见面要查什么？"} --> B["原版事件 → Memories"]
+    A --> C["模组事件 → npc.memory"]
+    A --> D["人物之间的关系 → npc.social"]
+    C --> E["是否发生 → has"]
+    C --> F["上次详情 → recall"]
+    D --> G["定向标签 → relations"]
+```
+
+**下次对话时**
+
+```javascript
+// 读取上次借阅记录。查询不会增加计数。
+const loan = maplebirch.npc.memory('Sydney').recall('library:loan');
+if (loan) console.log(loan.data?.shelf, loan.count);
+```
+
 ## 常用配置与场景
 
 ### 原版标记与模组记录
@@ -122,11 +140,20 @@ const { social } = maplebirch.npc;
 const clerk = 'per:cafe:clerk';
 social.relate(clerk, 'Robin', 'cafe:colleague');
 const coworkers = social.relations(clerk, 'Robin').includes('cafe:colleague');
+
+// 罗宾也把店员视为同事时，再写反向关系。
+social.relate('Robin', clerk, 'cafe:colleague');
 ```
 
-关系有方向，反向关系需交换前两个参数再写一次。玩家使用 `pc`。
+玩家标识用 `pc`。同事关系随存档保存，原版恋爱和亲子判定保持不变。
 
-在 `relate` 末尾传入 `false` 即可解除这条关系。标签随存档保留，原版恋爱与亲子判定保持不变。
+**离职时解除双方的同事关系**
+
+```javascript
+const { social } = maplebirch.npc;
+social.relate('per:cafe:clerk', 'Robin', 'cafe:colleague', false);
+social.relate('Robin', 'per:cafe:clerk', 'cafe:colleague', false);
+```
 
 ### 自定义社交数值
 

@@ -1,4 +1,4 @@
-# 身体文字与图案
+# 身体涂鸦
 
 [指南目录](../README.md) · [English](../../EN/data/markings.md)
 
@@ -6,7 +6,7 @@
 
 ## 快速示例
 
-文件：`framework.js`（使用框架 addon 的 `script` 加载）。
+**`framework.js`**
 
 ```javascript
 maplebirch.tool.patch.bodywriting.add('my_mod_mark', {
@@ -16,11 +16,11 @@ maplebirch.tool.patch.bodywriting.add('my_mod_mark', {
 });
 ```
 
+`writing` 是文字，`writ_cn` 提供中文显示。`my_mod_mark` 在两种语言中保持一致。
+
 ## 常用配置与场景
 
-下表的静态键放在 `addonPlugin[].params.framework`。
-
-外部 JSON/YAML 以 ZIP 根目录为基准，由框架直接读取；无需加入 `additionFile`。用 JS 注册时，把脚本放进 `params.script` 与 `additionFile`，不要同时写进 `scriptFileList`。
+静态配置写入 `addonPlugin[].params.framework`。参见[完整 JSON 与 YAML 示例](overview.md)。
 
 ### 登记接口
 
@@ -44,7 +44,7 @@ maplebirch.tool.patch.bodywriting.add('my_mod_mark', {
 });
 ```
 
-`key` 是纹身的唯一标识，建议带模组名前缀。框架会将它写入配置对象和 `setup.bodywriting_namebyindex` 映射；同键配置会更新已有条目。
+`key` 是涂鸦的唯一标识，建议带模组名前缀。框架会将它写入配置对象和 `setup.bodywriting_namebyindex` 映射；同键配置会更新已有条目。
 
 > [!NOTE]
 > `writing` 与 `writ_cn` 是原版分别使用的英文字段和中文字段，属于纯数据配置，不需要包裹语言宏。
@@ -63,7 +63,7 @@ maplebirch.tool.patch.bodywriting.add('my_mod_mark', {
 | `degree`   | number                        | 否   | `0`    | 程度/强度                  |
 | `featSkip` | boolean                       | 否   | `true` | 是否跳过特征检查           |
 | `sprites`  | string[]                      | 否   | -      | 使用的精灵图名称数组       |
-| `index`    | number                        | 否   | 自动   | 纹身索引，不填时自动生成   |
+| `index`    | number                        | 否   | 自动   | 涂鸦索引，不填时自动生成   |
 
 `gender` 可用值：
 
@@ -77,7 +77,7 @@ maplebirch.tool.patch.bodywriting.add('my_mod_mark', {
 > [!WARNING]
 > 新增条目未指定 `index` 时，框架会自动使用当前最大索引之后的值；更新已有条目时沿用原索引。若显式指定了已被其他条目占用的 `index`，会在 `apply()` 时抛出错误。
 
-### 文字纹身
+### 文字涂鸦
 
 ```javascript
 maplebirch.tool.patch.bodywriting.add('my_mod_rune_text', {
@@ -89,7 +89,7 @@ maplebirch.tool.patch.bodywriting.add('my_mod_rune_text', {
 });
 ```
 
-### 图案纹身
+### 图案涂鸦
 
 ```javascript
 maplebirch.tool.patch.bodywriting.add('my_mod_phoenix', {

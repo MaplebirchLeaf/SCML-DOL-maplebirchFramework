@@ -6,19 +6,24 @@
 
 ## 快速示例
 
-文件：`framework.js`（使用框架 addon 的 `script` 加载）。
+**`framework.js`**
 
 ```javascript
 maplebirch.tool.patch.location.add('my_loft', { parent: 'domus', descr: 'Loft' });
 ```
 
+```mermaid
+flowchart TD
+    A["房间 ID · my_loft"] --> B["places → 地点数据"]
+    A --> C["housing.passage → My Loft"]
+    B --> D["进入房间 → location = my_loft"]
+    C --> D
+    D --> E["进入阳台 → sublocation = my_balcony"]
+```
+
 ## 常用配置与场景
 
-`location.configure` 和 `housing.available` 回调用 JS。静态 `places` 只写可序列化的字段。
-
-下表的静态键放在 `addonPlugin[].params.framework`。
-
-外部 JSON/YAML 以 ZIP 根目录为基准，由框架直接读取；无需加入 `additionFile`。用 JS 注册时，把脚本放进 `params.script` 与 `additionFile`，不要同时写进 `scriptFileList`。
+静态配置写入 `addonPlugin[].params.framework`。参见[完整 JSON 与 YAML 示例](overview.md)。
 
 ### 地点与住房
 

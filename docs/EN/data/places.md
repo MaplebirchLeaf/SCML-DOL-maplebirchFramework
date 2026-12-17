@@ -6,19 +6,24 @@ Register locations and housing with `tool.patch.location.add` and configure loca
 
 ## Quick example
 
-File: `framework.js` (load through the framework add-on’s `script`).
+**`framework.js`**
 
 ```javascript
 maplebirch.tool.patch.location.add('my_loft', { parent: 'domus', descr: 'Loft' });
 ```
 
+```mermaid
+flowchart TD
+    A["Room ID · my_loft"] --> B["places → location data"]
+    A --> C["housing.passage → My Loft"]
+    B --> D["Enter room → location = my_loft"]
+    C --> D
+    D --> E["Visit balcony → sublocation = my_balcony"]
+```
+
 ## Common configurations and scenarios
 
-Use JavaScript for `location.configure` and `housing.available` callbacks. Keep static `places` entries serializable.
-
-Put static keys below in `addonPlugin[].params.framework`.
-
-External JSON/YAML paths are relative to the ZIP root; the framework reads them directly without `additionFile`. For JavaScript registration, list the script in `params.script` and `additionFile`, not also in `scriptFileList`.
+Put static data in `addonPlugin[].params.framework`. See the [JSON and YAML example](overview.md).
 
 ### Locations and housing
 

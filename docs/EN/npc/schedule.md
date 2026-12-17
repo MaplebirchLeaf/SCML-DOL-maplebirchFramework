@@ -12,6 +12,15 @@ Query or override a character’s location and activity at a game time. Scenes s
 console.log(maplebirch.npc.Schedule.get('Robin').location);
 ```
 
+```mermaid
+flowchart TD
+    A["Read schedule"] --> B{"Match in when / special?"}
+    B -->|"Yes"| C["First matching rule"]
+    B -->|"No"| D{"Any at / daily entries?"}
+    D -->|"Yes"| E["Look back by hour across midnight"]
+    D -->|"No"| F["Use the game schedule if available"]
+```
+
 ## Common configurations and scenarios
 
 ### Passage and location lookup
@@ -111,16 +120,39 @@ Conditions written directly into passages remain in control of those scenes.
 
 ### Custom schedules
 
+**`framework.js`** · Set shifts for a [named NPC](named-npc.md) called `LibraryClerk`. Weekdays run from 8 am to 6 pm, with weekends off.
+
+Choose one of the two forms. Each `Schedule.set` call replaces the character’s entire schedule.
+
 ```javascript
-maplebirch.npc.Schedule.set('LibraryClerk', schedule =>
-  schedule
-    .at([22, 5], 'home')
-    .at([6, 21], { location: 'library', activity: 'work' })
-    .when(date => date.weekEnd, 'home')
+maplebirch.npc.Schedule.set('LibraryClerk', {
+  daily: [
+    { time: [8, 17], location: 'library', activity: 'work' },
+    { time: [18, 7], location: 'home' }
+  ],
+  special: [{ condition: { weekDay: [1, 7] }, location: 'home' }]
+});
+```
+
+**Builder form**
+
+```javascript
+maplebirch.npc.Schedule.set('LibraryClerk', plan =>
+  plan
+    .at([8, 17], { location: 'library', activity: 'work' })
+    .at([18, 7], 'home')
+    .when({ weekDay: [1, 7] }, 'home')
 );
 ```
 
-`Schedule.set` replaces the whole schedule. You can also pass `schedule` in the second argument to `npc.add` or use an object with `daily: [{ time: [6, 21], location: 'library' }]` and `special: [{ condition, location }]`.
+| Setting           | Result                                                     |
+| ----------------- | ---------------------------------------------------------- |
+| `[8, 17]`         | Includes both hours, still in the library at 17:59         |
+| `[18, 7]`         | Wraps past midnight through 07:59                          |
+| `weekDay: [1, 7]` | Sunday and Saturday at home, overriding `daily`            |
+| `activity`        | Activity ID for dialogue checks. The scene controls entry. |
+
+Use `Schedule.get(name).when(...)` to extend an existing plan. You can also supply the object as `schedule` in the options passed to `npc.add`.
 
 #### Changing and removing rules
 

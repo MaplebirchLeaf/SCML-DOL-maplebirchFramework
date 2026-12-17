@@ -4,16 +4,29 @@
 
 通过区域挂载 UI，无需修改段落源码。修改原有源码请看[源码补丁](source-patch.md)。
 
-## 页面位置
+## 按游戏界面选区域
+
+| 简中界面        | English UI                             | `tool.addTo` 的第一个参数 |
+| --------------- | -------------------------------------- | ------------------------- |
+| 选项 → 模组设置 | Options → Mod Settings                 | `Options`                 |
+| 选项 → 信息     | Options → Information                  | `Information`             |
+| 作弊 → 模组作弊 | Cheats → Mod Cheats                    | `Cheats`                  |
+| 统计 → 模组统计 | Stats → Mod Statistics                 | `Statistics`              |
+| 日志            | Journal                                | `Journal`                 |
+| 属性 → 核心属性 | Characteristics → Core Characteristics | `DegreesBox`              |
+| 属性 → 技能     | Characteristics → Skills               | `SkillsBox`               |
+| 社交 → 声誉     | Social → Reputation                    | `Reputation`              |
+| 社交 → 知名度   | Social → Fame                          | `Fame`                    |
+
+> [!NOTE]
+> 侧栏按钮写「统计」（Stats），代码填 `Statistics`。在「属性」页签里找「核心属性」时，部分汉化版本把页签译为「特征」。
 
 ```mermaid
-flowchart LR
-    A["界面"] --> B["侧边栏: StatusBar, MenuBig, MenuSmall"]
-    A --> C["主页面"]
-    A --> D["独立菜单: Options, Cheats, Information"]
-    C --> E["Header → 正文"]
-    E --> F["BeforeLinkZone → 链接（CustomLinkZone） → AfterLinkZone"]
-    F --> G["Footer"]
+flowchart TD
+    A["Header"] --> B["段落正文"]
+    B --> C["BeforeLinkZone"]
+    C --> D["链接区 · CustomLinkZone"]
+    D --> E["AfterLinkZone"] --> F["Footer"]
 ```
 
 ## 快速示例
@@ -32,6 +45,14 @@ maplebirch.tool.addTo('Options', 'MyModOptions');
 ```
 
 将控件文件加入 `tweeFileList`，脚本加入 `additionFile` 与 `params.script`。
+
+### 给统计页加一行
+
+把这段放在 `framework.js`。打开侧栏的「统计」，切到模组页签。每次打开时读取当前存档。
+
+```javascript
+maplebirch.tool.addTo('Statistics', () => `已读书籍: ${V.myMod?.booksRead ?? 0}`);
+```
 
 ## 常用配置与场景
 
@@ -157,26 +178,28 @@ maplebirch.tool.addTo('CustomLinkZone', [-2, 'BeforeSecondLastLink']);
 
 `CustomLinkZone` 的位置是链接索引。
 
-| 区域               | 位置             |
-| :----------------- | :--------------- |
-| `Options`          | 选项页           |
-| `Cheats`           | 作弊页           |
-| `Information`      | 选项覆盖层信息区 |
-| `Header`           | passage 页眉     |
-| `Footer`           | passage 页脚     |
-| `StatusBar`        | 侧边栏状态区域   |
-| `MenuBig`          | 大菜单按钮区域   |
-| `MenuSmall`        | 小菜单按钮区域   |
-| `BeforeLinkZone`   | 链接区之前       |
-| `AfterLinkZone`    | 链接区之后       |
-| `CustomLinkZone`   | 指定链接位置     |
-| `Journal`          | 日志页           |
-| `CharaDescription` | 角色描述区域     |
-| `StatusSocial`     | 社交页自定义状态 |
-| `NPCinit`          | NPC 初遇初始化   |
-| `NPCinject`        | NPC 生成初始化   |
+| 区域          | 位置             |
+| :------------ | :--------------- |
+| `Options`     | 选项页           |
+| `Cheats`      | 作弊页           |
+| `Information` | 选项 → 信息      |
+| `Statistics`  | 统计页的模组页签 |
 
-角色与属性页区域：
+| `Header` | passage 页眉 |
+| `Footer` | passage 页脚 |
+| `StatusBar` | 侧边栏状态区域 |
+| `MenuBig` | 大菜单按钮区域 |
+| `MenuSmall` | 小菜单按钮区域 |
+| `BeforeLinkZone` | 链接区之前 |
+| `AfterLinkZone` | 链接区之后 |
+| `CustomLinkZone` | 指定链接位置 |
+| `Journal` | 日志页 |
+| `CharaDescription` | 属性页的人物描述之后 |
+| `StatusSocial` | 社交页自定义状态 |
+| `NPCinit` | NPC 初遇初始化 |
+| `NPCinject` | NPC 生成初始化 |
+
+侧栏与属性页
 
 | 区域                      | 位置           |
 | :------------------------ | :------------- |
@@ -185,15 +208,15 @@ maplebirch.tool.addTo('CustomLinkZone', [-2, 'BeforeSecondLastLink']);
 | `HintMobile`              | 移动端提示区域 |
 | `MobileStats`             | 移动端状态区域 |
 | `DegreesBonusDisplay`     | 属性加成显示前 |
-| `DegreesBox`              | 属性框         |
+| `DegreesBox`              | 核心属性之后   |
 | `SkillsBonusDisplay`      | 技能加成显示前 |
 | `SkillsBox`               | 技能框         |
 | `SubjectBoxBonusDisplay`  | 学科加成显示前 |
 | `SchoolSubjectsBox`       | 学科框         |
 | `SchoolMarksText`         | 成绩文本       |
-| `WeaponBox`               | 武器框         |
+| `WeaponBox`               | 武器技能之后   |
 
-社交页区域：
+社交页
 
 | 区域               | 位置             |
 | :----------------- | :--------------- |

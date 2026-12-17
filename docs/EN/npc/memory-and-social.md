@@ -12,6 +12,24 @@ Record events with memories and manage relationships or stats through the social
 maplebirch.npc.memory('Sydney').record('library:loan', { shelf: 'history' }, 'receipt-18');
 ```
 
+```mermaid
+flowchart TD
+    A{"What should persist?"} --> B["Game flag → Memories"]
+    A --> C["Mod event → npc.memory"]
+    A --> D["Relationship → npc.social"]
+    C --> E["Ever happened → has"]
+    C --> F["Latest details → recall"]
+    D --> G["Directed tags → relations"]
+```
+
+**On the next conversation**
+
+```javascript
+// Reading the last loan leaves the count unchanged.
+const loan = maplebirch.npc.memory('Sydney').recall('library:loan');
+if (loan) console.log(loan.data?.shelf, loan.count);
+```
+
 ## Common configurations and scenarios
 
 ### Game flags and mod records
@@ -124,13 +142,20 @@ const { social } = maplebirch.npc;
 const clerk = 'per:cafe:clerk';
 social.relate(clerk, 'Robin', 'cafe:colleague');
 const coworkers = social.relations(clerk, 'Robin').includes('cafe:colleague');
+
+// Record the reverse direction only if Robin also considers the clerk a colleague.
+social.relate('Robin', clerk, 'cafe:colleague');
 ```
 
-Relationships have a direction. Swap the first two arguments to add the reverse link.
+Use `pc` for the player. Colleague tags persist in the save and leave the game’s romance and parentage checks unchanged.
 
-Use `pc` for the player. Pass `false` as the last argument to `relate` to remove the tag.
+**When employment ends, remove both directions**
 
-Tags follow the save and leave native romance and parentage checks intact.
+```javascript
+const { social } = maplebirch.npc;
+social.relate('per:cafe:clerk', 'Robin', 'cafe:colleague', false);
+social.relate('Robin', 'per:cafe:clerk', 'cafe:colleague', false);
+```
 
 ### Custom social stats
 

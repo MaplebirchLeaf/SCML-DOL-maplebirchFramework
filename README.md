@@ -243,9 +243,9 @@ npm install -D @scml-dol-maplebirch/types
   - [区域管理][Framework]
   - [特质注册][Traits]
   - [成就定义][Feats]
-  - [小贴士注册][Tips]
+  - [侧栏提示][Tips]
   - [地点与住房][Location]
-  - [纹身注册][Bodywriting]
+  - [身体涂鸦][Bodywriting]
   - [物品与消费][Foodstuff]
   - [钓鱼扩展][Fishing]
   - [古董][Antiques]
@@ -347,7 +347,7 @@ npm install -D @scml-dol-maplebirch/types
 [Framework]: docs/CN/ui/zones.md
 [Traits]: docs/CN/data/rewards.md#特质
 [Feats]: docs/CN/data/rewards.md#成就
-[Tips]: docs/CN/data/tips.md#小贴士
+[Tips]: docs/CN/data/tips.md
 [Location]: docs/CN/data/places.md#地点与住房
 [Bodywriting]: docs/CN/data/markings.md
 [Foodstuff]: docs/CN/data/items.md

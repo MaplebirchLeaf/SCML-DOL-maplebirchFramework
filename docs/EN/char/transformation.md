@@ -14,37 +14,46 @@ maplebirch.tool.onInit(() => {
     parts: [{ name: 'wings', tfRequired: 1 }],
     build: 100,
     level: 1,
-    update: [100]
+    update: [100],
+    decay: false
   });
 });
 ```
+
+**Gain points in a passage**
+
+Place this in a story passage. Each click adds 25 points. Returning to the passage makes the choice available again.
+
+```twee
+<<linkreplace "Touch the pollen">>
+  <<transform "myMod:fairy" 25>>
+  The pollen glints on your fingertips.
+<</linkreplace>>
+```
+
+After `Start2` or loading a save, click the story link once. Check the points and level in the console. The first click should give `build: 25`.
+
+```javascript
+console.table(V.maplebirch.transformation['myMod:fairy']);
+```
+
+> [!NOTE]
+> `build: 100` caps points and `level: 1` caps the level. Level 1 requires at least `update[0]` points at the game’s next check. To draw unlocked wings, [supply a layer](#fairy-transformation).
 
 ## Common configurations and scenarios
 
 ### Transformation rules
 
-```javascript
-maplebirch.char.transformation.add(name, type, config);
-```
-
-Top-level `pre`, `post`, and `layers` target the vanilla PC `main` canvas. Supply the corresponding hooks in `combat` to register them to `combatMainPc`.
-
-The native `transformationStateUpdate` handles decay, hidden parts and history for built-in forms. The framework settles mod decay and growth when the game calls `transformationAlteration`.
-
-It participates in selection for coexistence, custom physical forms or divine hooks. Let the game trigger the daily update once.
-
 ```mermaid
 flowchart TD
-  A["1. Register: transformation.add(name, type, config)"] --> B["2. Change points: &lt;&lt;transform name delta&gt;&gt;"]
-  B --> C["Run hooks.change to adjust delta"]
-  C --> D["Update build (triggers suppress unless coexist or protect)"]
-  D --> E["3. Periodic update: &lt;&lt;transformationStateUpdate&gt;&gt;"]
-  E --> F["hooks.update('before') → passive decay → hooks.update('alter')"]
-  F --> G["Check update thresholds → update level &amp; V.transformationParts → hooks.update('after')"]
+    A["Call transform in a passage"] --> B["hooks.change adjusts points"]
+    B --> C["Update build"]
+    C --> D["Game runs its periodic check"]
+    D --> E["Apply decay and compare thresholds"]
+    E --> F["Update level and available parts"]
 ```
 
-> [!IMPORTANT]
-> Calling `maplebirch.char.transformation.add()` only registers definitions, parts, and layers — it does **not** grant transformation points or increase levels. In your story scenes, call `<<transform "dragon" 10>>` to change points, and let `<<transformationStateUpdate>>` evaluate thresholds and update `V.transformationParts`.
+Use `layers` for the player portrait and `combat.layers` for combat. Let the game run `<<transformationStateUpdate>>` on its normal schedule.
 
 #### Coexisting animal transformations
 
@@ -295,12 +304,12 @@ Each part or trait object contains:
 - `label`: Mirror display label, string or function (optional)
 
 ```javascript
-parts: [
+const parts = [
   { name: 'tail', tfRequired: 2, default: 'default' },
   { name: 'horns', tfRequired: 1, default: 'curved' },
   { name: 'wings', tfRequired: 3, default: 'leathery' }
 ];
-traits: [
+const traits = [
   { name: 'night_vision', tfRequired: 2, default: 'default' },
   { name: 'enhanced_senses', tfRequired: 4, default: 'default' }
 ];
@@ -315,10 +324,22 @@ traits: [
 | `update` | number[] | Build thresholds for advancing each level |
 
 ```javascript
-build: 100,
-level: 6,
-update: [20, 40, 60, 80, 95, 100] // Level 1 at 20 build, Level 2 at 40 build...
+const growth = {
+  build: 100,
+  level: 3,
+  update: [30, 60, 100]
+};
 ```
+
+Spread `...growth` into the third argument to `add`. Each check moves at most one level. The table uses points after decay.
+
+| Current level | Points | Next level |
+| ------------- | ------ | ---------- |
+| 0             | 29     | 0          |
+| 0             | 100    | 1          |
+| 1             | 60     | 2          |
+| 2             | 59     | 1          |
+| 2             | 100    | 3          |
 
 #### Decay and suppression
 

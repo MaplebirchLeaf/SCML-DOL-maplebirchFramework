@@ -15,7 +15,7 @@ flowchart TD
 
 ## 快速示例
 
-**twee/alex-preview.twee**（启用「显示立绘」和「使用玩家模型」后，从游戏内进入此段落。）
+**twee/alex-preview.twee**（启用「显示 NPC 立绘」和「使用玩家模型」后，从游戏内进入此段落。）
 
 ```twee
 :: Alex Portrait Preview
@@ -58,7 +58,9 @@ flowchart TD
   B -- "否" --> X["不显示"]
   B -- "是" --> C{"已启用且适合玩家模型？"}
   C -- "是" --> D["使用 NPC 外貌 + 转化 + 侧边栏衣柜绘制"]
-  C -- "否" --> E{"所选图形是？"}
+  C -- "否" --> N{"已命名 NPC？"}
+  N -- "否" --> X
+  N -- "是" --> E{"选择了哪种立绘？"}
   E -- "Sidebar.config" --> F["按画师分层配置绘制"]
   E -- "Sidebar.image" --> G["绘制整张静态立绘"]
   E -- "none" --> X
@@ -68,18 +70,23 @@ flowchart TD
 
 #### 图片目录
 
+打开 ZIP 就应看到 `boot.json` 和 `img/`。改用自己的 PNG 后，选中这些文件和目录一起压缩。
+
 ```text
-myMod/
-  boot.json
-  framework.js
-  scenes.twee
-  img/ui/nnpc/libraryclerk/default.png
-  img/ui/nnpc/libraryclerk/happy.png
+MyMod.mod.zip
+├── boot.json
+├── framework.js
+├── scenes.twee
+└── img/ui/nnpc/libraryclerk/
+    ├── default.png
+    └── happy.png
 ```
 
-`framework.js` 注册 `nam: 'LibraryClerk'`，`scenes.twee` 在场景中使用 `<<npc "LibraryClerk">>`。这两部分的完整示例见[NPC 注册](named-npc.md#已命名-npc-的登记与出场)。
-
-图片文件需要实际放入模组 ZIP。
+| 打开压缩包后看到           | 处理                                                                                                                      |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `MyMod/boot.json`          | 多包了一层目录，进入 `MyMod/` 后重新压缩                                                                                  |
+| `boot.json` 与 `img/` 并列 | 检查 `nam`、素材目录和文件名                                                                                              |
+| 有图片但没有人物           | 在 [framework.js 登记人物](named-npc.md#已命名-npc-的登记与出场)，在 `scenes.twee` 中用 `<<npc "LibraryClerk">>` 安排出场 |
 
 #### 资源声明
 
@@ -108,7 +115,7 @@ myMod/
 #### 游戏内设置
 
 1. 加载模组并进入值班员在场的场景。
-2. 打开「选项」→「秋枫白桦框架」，勾选「显示 NPC 立绘」。
+2. 打开「选项」→「模组设置」→「秋枫白桦框架」，勾选「显示 NPC 立绘」。
 3. 取消勾选「使用玩家模型」。选中 `LibraryClerk`，在「立绘选择」中选 `default` 或 `happy`。
 4. 选择「无」（`none`）可隐藏该人物的立绘。
 
@@ -221,12 +228,24 @@ console.log(art.get('LibraryClerk', 'library')?.parts.face?.img);
 
 ### 人物外观配置
 
-在「已命名NPC设置」中选择人物。每名 NPC 的外观单独保存。
+在「已命名NPC设置」（Named NPC Settings）中先选人物。每个人的设置单独保存。
 
-1. 左侧调整肤色滑块、「基础肤色」和「肤色明暗」。右侧设置面部雀斑、身体雀斑、脸红和泪水。
-2. 选择脸型和仪态。金色下划线标出当前脸型。切换脸型后，请从对应的列表中重新选择仪态。
-3. 点彩色名称选择瞳色。调好侧发和刘海后，在发型下方选发色。点「随机」会立刻选一个新颜色，切换人物后仍会保留。
-4. 在口红、眼影、睫毛膏和腮红中点色块。金框标记当前颜色，点「卸下」只清除这一项，不会消耗玩家的化妆品。
+| 简中界面    | English UI     | 示例值                         |
+| ----------- | -------------- | ------------------------------ |
+| 肤色        | Skin Tone      | `skincolour: 40`               |
+| 基础肤色    | Skin Undertone | `skinTone: "r"` 暖色调         |
+| 肤色明暗    | Skin Shade     | `skinShade: "medium"` 适中     |
+| 脸型        | Face style     | `facestyle: "default"`         |
+| 仪态        | Demeanour      | `facevariant: "sweet"`         |
+| 瞳色        | Eye Colour     | `eyeColour: "light blue"`      |
+| 发色        | Hair Colour    | `hairColour: "copperbrown"`    |
+| 面部雀斑    | Face Freckles  | `faceFreckles: true`           |
+| 身体雀斑    | Body Freckles  | `bodyFreckles: "upper"` 上半身 |
+| 脸红 / 泪水 | Blush / Tears  | `blush: 2` / `tears: 0`        |
+
+- 先选脸型，再选该脸型支持的仪态。金色下划线表示当前脸型。
+- 瞳色在仪态下方，发色在发型下方。「随机」会立即选定一种颜色。
+- 点色块试妆，点「卸下」清除当前一项。NPC 不消耗玩家的化妆品。
 
 > [!TIP]
 > 发布模组时可以[将图片放入 `img/face/` 目录](../char/model.md#脸型目录)。在本机试用时，可通过「导入」加载 ZIP。
@@ -486,7 +505,7 @@ maplebirch.npc.Transformation.add('LibraryClerk', 'wolf', {
 
 `body` 和 `sidebar` 的 `state` 提供只读的 `build`、`level`。`sidebar` 接收正在组装的渲染对象，此时服装、身体滤镜和遮罩尚未全部生成。
 
-`bodydata` 是顶层副本，适合直接替换发色、眼色等字段；其中的嵌套对象不保证独立。需要调整嵌套内容时先复制该字段再替换，避免原位修改 NPC 的存档数据。
+`bodydata` 是顶层副本，适合直接替换发色、瞳色等字段；其中的嵌套对象不保证独立。需要调整嵌套内容时先复制该字段再替换，避免原位修改 NPC 的存档数据。
 
 渲染回调可能反复执行，只修改本次传入的副本，不在里面增加成长、扣除资源或更新剧情进度。`layers` 是挂到 `main` 的自定义图层，需要作者自己限制目标 NPC 与显示条件；原版 `parts` 的主、副人物处理由框架完成。
 

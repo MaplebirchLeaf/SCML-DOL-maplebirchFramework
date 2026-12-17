@@ -6,7 +6,7 @@ Ingredients, recipes, shop goods and catches share the game's food inventory. De
 
 ## Quick example
 
-File: `framework.js` (load through the framework add-on’s `script`).
+**`framework.js`**
 
 ```javascript
 maplebirch.tool.patch.foodstuff.add('my_mod_berry', { name: 'strange berry', category: 'fruit' });
@@ -14,9 +14,7 @@ maplebirch.tool.patch.foodstuff.add('my_mod_berry', { name: 'strange berry', cat
 
 ## Common configurations and scenarios
 
-Put static keys below in `addonPlugin[].params.framework`.
-
-External JSON/YAML paths are relative to the ZIP root; the framework reads them directly without `additionFile`. For JavaScript registration, list the script in `params.script` and `additionFile`, not also in `scriptFileList`.
+Put static data in `addonPlugin[].params.framework`. See the [JSON and YAML example](overview.md).
 
 ### Data entry points
 
@@ -346,6 +344,8 @@ See [boot.json Configuration](../core/boot.md) for file formats and the complete
 
 > [!IMPORTANT]
 > Drawer registration only handles UI display and button hooks. The framework does **not** deduct inventory, apply effects, track dependence, or create pharmacy stock; handle these in `take()`, save initialization, and your own shop passages.
+
+The bedroom link **Check your medicine drawer** opens `PillCollection`. The Chinese link reads 检查你放药的抽屉.
 
 #### Pill registration
 

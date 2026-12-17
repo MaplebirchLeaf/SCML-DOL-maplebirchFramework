@@ -2,79 +2,105 @@
 
 [指南目录](../README.md) · [English](../../EN/data/overview.md)
 
-为现有目录加条目，使用对应目录的接口；向其他模组公开自己的目录，用 `tool.patch.add`。只想加提示文字，请看[小贴士](tips.md)。
+把静态数据放在 [boot.json](../core/boot.md) 的 `addonPlugin[].params.framework`。需要动态条件时，在 `framework.js` 中调用 `maplebirch.tool.patch`。
 
-## 概览
+## 按游戏内容查字段
 
-```mermaid
-flowchart LR
-  A{"需要哪种扩展？"} --> B["现有目录中的纯数据：boot.json"]
-  A --> C["现有目录中的回调：framework.js"]
-  A --> D["新目录：tool.patch.add"]
-```
+| 界面或内容                        | `framework` 字段       | `tool.patch` 方法                 |
+| --------------------------------- | ---------------------- | --------------------------------- |
+| [侧栏提示](tips.md)               | `tips`                 | `tips.add`                        |
+| [特质](rewards.md#特质)           | `traits`               | `traits.add`                      |
+| [成就与成就加成](rewards.md#成就) | `feats` / `featBoosts` | `feats.add` / `featBoosts.add`    |
+| [身体涂鸦](markings.md)           | `bodywriting`          | `bodywriting.add`                 |
+| [地点与住房](places.md)           | `places`               | `location.add`                    |
+| [古董](places.md#古董)            | `antiques`             | `antiques.add`                    |
+| [食材与食谱](items.md)            | `foodstuff`            | `foodstuff.add`                   |
+| [渔获与鱼饵](items.md#渔获与鱼饵) | `fish` / `bait`        | `fishing.add` / `fishing.addBait` |
+| [钓点权重](items.md#钓点权重)     | `locations`            | `fishing.configure`               |
+| [药柜](items.md#药柜)             | 仅脚本                 | `pills.add`                       |
 
-## 快速示例
+## 一个配置引入两份数据
 
-文件：`framework.js`（使用框架 addon 的 `script` 加载）。 自定义目录只能用 JS 注册。
+把下面的对象合并进 `addonPlugin[].params`，并把两个文件放进 ZIP 的 `data/` 目录。
 
-```javascript
-const api = { entries: new Map() };
-maplebirch.tool.patch.add('myMod:catalog', { api });
-maplebirch.tool.patch.require('myMod:catalog').entries.set('example', 'value');
-```
-
-## 常用配置与场景
-
-### 自定义数据接口
-
-为扩展分配唯一名称。其他模组通过该名称读取公开接口。
-
-框架按阶段调用扩展声明的初始化函数。
-
-#### 接口声明
-
-```javascript
-maplebirch.tool.patch.add(name, definition);
-maplebirch.tool.patch.get(name);
-```
-
-`name` 是扩展的唯一名称，可以使用 `myMod:catalog` 或 `myMod-catalog`。`definition.api` 声明要加入 `patch` 的成员，其余字段按需提供。
-
-内置扩展直接使用 `patch.traits`、`patch.feats`、`patch.featBoosts`、`patch.location`、`patch.bodywriting`、`patch.fishing`、`patch.foodstuff`、`patch.antiques`、`patch.tips` 和 `patch.pills`。动态名称使用 `get(name)`。
-
-不存在时返回 `undefined`，需要强制取得时使用 `require(name)`。`has(name)` 和 `names()` 可用于查询。
-
-从 5.7.x 起，扩展成员只挂在各自的命名空间下。例如，`patch.traits.add()` 和 `patch.tips.add()` 各自处理自己的数据。
-
-`patch.add()` 专门用来声明扩展，扩展名也不能占用 `get`、`add` 等已有成员名。
-
-> [!IMPORTANT]
-> 扩展名称不能为空或重复，否则 `.add()` 会直接抛出错误。请在启动脚本中完成注册，晚注册不会补跑已经结束的生命周期阶段。
-
-#### 自定义数据表示例
-
-```javascript
-const api = {
-  myCatalog: new Map()
-};
-
-maplebirch.tool.patch.add('myMod:catalog', {
-  api,
-  available() {
-    // 每次运行 init 或 state 前都会检查。返回 false 只跳过当前阶段。
-    return Boolean(setup.myCatalog);
-  },
-  init() {
-    // 合并 setup 中的静态配置
-  },
-  state() {
-    // 补齐 V 中缺失的存档数据
+```json
+{
+  "framework": {
+    "foodstuff": "data/food.yaml",
+    "traits": "data/traits.json"
   }
-});
+}
+```
 
-// 用登记时的名称取回这个扩展的 API，拼错名称会抛错。
+**`data/food.yaml`**
+
+```yaml
+my_mod_berry:
+  name: strange berry
+  plural: strange berries
+  cn: { name: 奇异浆果 }
+  category: fruit
+  shop:
+    sell_price: 80
+    available_in: [supermarket]
+```
+
+**`data/traits.json`**
+
+```json
+[
+  {
+    "title": "General Traits",
+    "name": "浆果收藏家",
+    "colour": "green",
+    "has": "V.foodstuff?.my_mod_berry?.amount > 0",
+    "text": "你有奇异浆果。"
+  }
+]
+```
+
+> [!TIP]
+> 在超市购买一份浆果，打开「特质」查看「浆果收藏家」。用完最后一份再打开，特质就会消失。`my_mod_berry` 是两份文件共用的库存键。
+
+在测试存档里买一份后，在控制台逐行执行，观察库存变化。第二行会消耗一份浆果。
+
+```javascript
+console.log(V.foodstuff.my_mod_berry.amount); // 1
+maplebirch.tool.patch.foodstuff.consume('my_mod_berry');
+console.log(V.foodstuff.my_mod_berry.amount); // 0
+```
+
+| 文件内容                         | 写法                                                   |
+| -------------------------------- | ------------------------------------------------------ |
+| `foodstuff`、`places` 等带键数据 | 用 ID 作对象键，或给数组中的每一项写 `key`             |
+| `traits`                         | 数组，每项写 `title` 和 `name`                         |
+| `tips`                           | 字符串数组或「分类 → 字符串数组」                      |
+| 同一字段拆分到多个文件           | `"foodstuff": ["data/fruit.yaml", "data/dishes.json"]` |
+
+## 自定义数据接口
+
+在 `framework.js` 中用 `patch.add` 声明新接口。名字要唯一，不能使用 `get`、`add` 等已有成员名。
+
+| 目的                                 | 调用                                           |
+| ------------------------------------ | ---------------------------------------------- |
+| 查询可选依赖，缺失时返回 `undefined` | `patch.get('myMod:catalog')`                   |
+| 要求依赖存在，缺失时抛错             | `patch.require('myMod:catalog')`               |
+| 检查名称或列出全部接口               | `patch.has('myMod:catalog')` / `patch.names()` |
+
+### 自定义目录
+
+```javascript
+// framework.js 中登记一次。其他模组可以读取条目。
+const patch = maplebirch.tool.patch;
+const entries = new Map();
+patch.add('myMod:catalog', { api: { entries } });
+entries.set('myMod:berry', { price: 80 });
+```
+
+```javascript
+// 另一个模组在提供方加载之后读取。
 const catalog = maplebirch.tool.patch.require('myMod:catalog');
-catalog.myCatalog.set('example', 'value');
+console.log(catalog.entries.get('myMod:berry').price); // 80
 ```
 
 ### 执行阶段
@@ -87,28 +113,15 @@ catalog.myCatalog.set('example', 'value');
 
 ```mermaid
 flowchart TD
-  Start["patch.apply(phase) ('init' | 'state')"] --> Next["按注册顺序取下一个扩展"]
-  Next --> HasCb{"定义了 definition[phase]?"}
-  HasCb -- "否" --> Next
-  HasCb -- "是" --> CheckAvail{"available() 存在?"}
-  CheckAvail -- "否" --> Run["执行 definition[phase]()"]
-  CheckAvail -- "是" --> EvalAvail{"available() === true?"}
-  EvalAvail -- "否" --> Next
-  EvalAvail -- "是" --> Run
-  Run -- "正常" --> Next
-  Run -- "抛错" --> Log["记录诊断错误并继续下一个扩展"] --> Next
+    A["注册扩展"] --> B["StoryInit → init"]
+    B --> C["合并 setup 中的定义"]
+    C --> D["开局或读档 → state"]
+    D --> E["补齐 V 中缺失的库存"]
+    E --> F[":variable → 读取本次进度"]
 ```
 
-同阶段处理器按注册顺序同步执行。缺少依赖的原版结构时可返回 `false`，跳过 `init` 或 `state`。
-
-单项异常记录日志后继续。
-
 > [!NOTE]
-> `available()` 每次执行阶段都会重新求值，不会缓存。`setup` 只在 `init` 阶段合并静态数据，读档时不会重新初始化。
-
-地点、身体文字、食物、鱼类和小贴士在 `init` 合并静态数据。`state` 补齐食物库存及古董收集状态。
-
-古董文本、捐赠和小贴士列表通过 [宏钩子](../ui/macros.md) 接入。
+> `available()` 在每个阶段单独判断。读档只补缺失数据，库存为 `0` 时也要保留。已结束的阶段不会重跑。
 
 ## 配置与 API 速查
 

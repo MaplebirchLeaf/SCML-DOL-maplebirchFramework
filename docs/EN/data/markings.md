@@ -1,4 +1,4 @@
-# Body writing and designs
+# Bodywriting
 
 [Guide index](../README.md) · [中文](../../CN/data/markings.md)
 
@@ -6,7 +6,7 @@
 
 ## Quick example
 
-File: `framework.js` (load through the framework add-on’s `script`).
+**`framework.js`**
 
 ```javascript
 maplebirch.tool.patch.bodywriting.add('my_mod_mark', {
@@ -16,11 +16,11 @@ maplebirch.tool.patch.bodywriting.add('my_mod_mark', {
 });
 ```
 
+Use `writing` for the text and `writ_cn` for its Chinese label. Keep `my_mod_mark` the same in both languages.
+
 ## Common configurations and scenarios
 
-Put static keys below in `addonPlugin[].params.framework`.
-
-External JSON/YAML paths are relative to the ZIP root; the framework reads them directly without `additionFile`. For JavaScript registration, list the script in `params.script` and `additionFile`, not also in `scriptFileList`.
+Put static data in `addonPlugin[].params.framework`. See the [JSON and YAML example](overview.md).
 
 ### Registration
 

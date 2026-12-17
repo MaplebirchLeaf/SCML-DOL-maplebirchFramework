@@ -4,16 +4,29 @@
 
 Use a zone for UI placement instead of editing the passage. For edits to original source, see [source patches](source-patch.md).
 
-## Page layout
+## Find a zone by its menu label
+
+| 简中界面        | English UI                             | First argument to `tool.addTo` |
+| --------------- | -------------------------------------- | ------------------------------ |
+| 选项 → 模组设置 | Options → Mod Settings                 | `Options`                      |
+| 选项 → 信息     | Options → Information                  | `Information`                  |
+| 作弊 → 模组作弊 | Cheats → Mod Cheats                    | `Cheats`                       |
+| 统计 → 模组统计 | Stats → Mod Statistics                 | `Statistics`                   |
+| 日志            | Journal                                | `Journal`                      |
+| 属性 → 核心属性 | Characteristics → Core Characteristics | `DegreesBox`                   |
+| 属性 → 技能     | Characteristics → Skills               | `SkillsBox`                    |
+| 社交 → 声誉     | Social → Reputation                    | `Reputation`                   |
+| 社交 → 知名度   | Social → Fame                          | `Fame`                         |
+
+> [!NOTE]
+> The sidebar says **Stats**. Use `Statistics` in code. In some Chinese builds the **Characteristics** sidebar button reads 属性 and the tab reads 特征.
 
 ```mermaid
-flowchart LR
-    A["Interface"] --> B["Sidebar: StatusBar, MenuBig, MenuSmall"]
-    A --> C["Passage"]
-    A --> D["Separate menus: Options, Cheats, Information"]
-    C --> E["Header → passage content"]
-    E --> F["BeforeLinkZone → links (CustomLinkZone) → AfterLinkZone"]
-    F --> G["Footer"]
+flowchart TD
+    A["Header"] --> B["Passage text"]
+    B --> C["BeforeLinkZone"]
+    C --> D["Links · CustomLinkZone"]
+    D --> E["AfterLinkZone"] --> F["Footer"]
 ```
 
 ## Quick example
@@ -32,6 +45,14 @@ maplebirch.tool.addTo('Options', 'MyModOptions');
 ```
 
 List the widget in `tweeFileList` and the script under `additionFile` and `params.script`.
+
+### Add a line to Stats
+
+Put this in `framework.js`. Open **Stats** and select the mod tab. The callback reads the current save each time the tab opens.
+
+```javascript
+maplebirch.tool.addTo('Statistics', () => `Books read: ${V.myMod?.booksRead ?? 0}`);
+```
 
 ## Common configurations and scenarios
 
@@ -157,26 +178,28 @@ The second tuple item accepts a widget name or configuration object.
 
 `CustomLinkZone` uses a link index.
 
-| Zone               | Position                 |
-| :----------------- | :----------------------- |
-| `Options`          | Options page             |
-| `Cheats`           | Cheats page              |
-| `Information`      | Options overlay info     |
-| `Header`           | Passage header           |
-| `Footer`           | Passage footer           |
-| `StatusBar`        | Sidebar status           |
-| `MenuBig`          | Big menu area            |
-| `MenuSmall`        | Small menu area          |
-| `BeforeLinkZone`   | Before link area         |
-| `AfterLinkZone`    | After link area          |
-| `CustomLinkZone`   | Specific link position   |
-| `Journal`          | Journal extension        |
-| `CharaDescription` | Character description    |
-| `StatusSocial`     | Social custom status     |
-| `NPCinit`          | NPC first-encounter init |
-| `NPCinject`        | NPC spawn init           |
+| Zone          | Position              |
+| :------------ | :-------------------- |
+| `Options`     | Options page          |
+| `Cheats`      | Cheats page           |
+| `Information` | Options → Information |
+| `Statistics`  | Mod tab in Stats      |
 
-Character and stats zones:
+| `Header` | Passage header |
+| `Footer` | Passage footer |
+| `StatusBar` | Sidebar status |
+| `MenuBig` | Big menu area |
+| `MenuSmall` | Small menu area |
+| `BeforeLinkZone` | Before link area |
+| `AfterLinkZone` | After link area |
+| `CustomLinkZone` | Specific link position |
+| `Journal` | Journal extension |
+| `CharaDescription` | Character description |
+| `StatusSocial` | Social custom status |
+| `NPCinit` | NPC first-encounter init |
+| `NPCinject` | NPC spawn init |
+
+Sidebar and Characteristics
 
 | Zone                      | Position                     |
 | :------------------------ | :--------------------------- |
@@ -185,7 +208,7 @@ Character and stats zones:
 | `HintMobile`              | Mobile hint area             |
 | `MobileStats`             | Mobile stats area            |
 | `DegreesBonusDisplay`     | Before degree bonus display  |
-| `DegreesBox`              | Degrees box                  |
+| `DegreesBox`              | After Core Characteristics   |
 | `SkillsBonusDisplay`      | Before skill bonus display   |
 | `SkillsBox`               | Skills box                   |
 | `SubjectBoxBonusDisplay`  | Before subject bonus display |

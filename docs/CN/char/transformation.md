@@ -14,37 +14,46 @@ maplebirch.tool.onInit(() => {
     parts: [{ name: 'wings', tfRequired: 1 }],
     build: 100,
     level: 1,
-    update: [100]
+    update: [100],
+    decay: false
   });
 });
 ```
+
+**在剧情中增加点数**
+
+把这段放在触发转化的剧情里。点击一次增加 25 点，重新进入段落后可以再次点击。
+
+```twee
+<<linkreplace "触碰花粉">>
+  <<transform "myMod:fairy" 25>>
+  花粉在指尖闪了一下。
+<</linkreplace>>
+```
+
+完成开局（`Start2`）或读档后，点击一次剧情选项，再在控制台检查点数与等级。首次点击后应看到 `build: 25`。
+
+```javascript
+console.table(V.maplebirch.transformation['myMod:fairy']);
+```
+
+> [!NOTE]
+> `build: 100` 是点数上限，`level: 1` 是等级上限。游戏结算时，点数达到 `update[0]` 才能升到 1 级。`parts` 只解锁部位，显示翅膀还要[提供图层](#精灵转化)。
 
 ## 常用配置与场景
 
 ### 转化规则
 
-```javascript
-maplebirch.char.transformation.add(name, type, config);
-```
-
-顶层 `pre`、`post` 与 `layers` 注册到原版 PC 的 `main` 画布。需要战斗贴图时，在 `combat` 中提供对应配置，框架会注册到 `combatMainPc`。
-
-原版的 `transformationStateUpdate` 负责内置形态的衰退、隐藏部位和历史记录。框架在原版调用 `transformationAlteration` 时结算模组衰退和成长。
-
-启用共存、自定义身体形态或神圣分支钩子时，框架参与形态选择。模组无需再调用一次每日结算。
-
 ```mermaid
 flowchart TD
-  A["1. 注册: transformation.add(name, type, config)"] --> B["2. 增减点数: &lt;&lt;transform name delta&gt;&gt;"]
-  B --> C["执行 hooks.change 调整 delta"]
-  C --> D["更新 build (未开启 coexist 且无 protect 时触发 suppress)"]
-  D --> E["3. 周期结算: &lt;&lt;transformationStateUpdate&gt;&gt;"]
-  E --> F["hooks.update('before') → 自然衰退 → hooks.update('alter')"]
-  F --> G["检查 update 阈值 → 更新 level 与 V.transformationParts → hooks.update('after')"]
+    A["剧情调用 transform"] --> B["hooks.change 调整点数"]
+    B --> C["更新 build"]
+    C --> D["原版周期结算"]
+    D --> E["衰退后对照 update"]
+    E --> F["更新等级和可用部位"]
 ```
 
-> [!IMPORTANT]
-> 调用 `maplebirch.char.transformation.add()` 只负责登记定义、部件与图层，**不会**自动给角色增加转化点数或提升等级。实际剧情中仍需通过 `<<transform "dragon" 10>>` 增减点数，并由游戏周期结算 `<<transformationStateUpdate>>` 触发阈值升级与部件更新。
+玩家立绘用 `layers`，战斗画布用 `combat.layers`。让原版执行周期结算，避免重复调用 `<<transformationStateUpdate>>`。
 
 #### 动物转化共存
 
@@ -56,7 +65,7 @@ maplebirch.char.transformation.coexistConditions.push(() => V.myMod?.hasCoexistT
 
 任一条件返回 `true` 时，`coexist` 为真。每次成长结算会逐项检查动物转化，保留各自的门槛和成长来源，同时跳过相互抑制与自然衰退。
 
-明确扣除点数或清除转化的行为仍然有效，神圣转化不受此开关影响。未注册条件或所有条件为假时，保留默认规则。
+明确扣除点数或清除转化的行为仍然有效，神性转化不受此开关影响。未注册条件或所有条件为假时，保留默认规则。
 
 眷属项圈自身的效果不变。
 
@@ -282,7 +291,7 @@ maplebirch.tool.onInit(() => {
 | 参数    | 类型   | 说明                                           |
 | :------ | :----- | :--------------------------------------------- |
 | `name`  | string | 转化的唯一标识符                               |
-| `type`  | string | 转化类型：`'physical'`（物理转化）或自定义类型 |
+| `type`  | string | 转化类型：`'physical'`（身体转化）或自定义类型 |
 | `parts` | Array  | 转化部件定义数组                               |
 
 #### 部位与特质
@@ -295,12 +304,12 @@ maplebirch.tool.onInit(() => {
 - `label`: 该部件的镜子名称，可使用文本或函数（可选）
 
 ```javascript
-parts: [
+const parts = [
   { name: 'tail', tfRequired: 2, default: 'default' },
   { name: 'horns', tfRequired: 1, default: 'curved' },
   { name: 'wings', tfRequired: 3, default: 'leathery' }
 ];
-traits: [
+const traits = [
   { name: 'night_vision', tfRequired: 2, default: 'default' },
   { name: 'enhanced_senses', tfRequired: 4, default: 'default' }
 ];
@@ -315,10 +324,22 @@ traits: [
 | `update` | number[] | 等级升级的 build 阈值数组 |
 
 ```javascript
-build: 100,
-level: 6,
-update: [20, 40, 60, 80, 95, 100] // 达到 20 build 升 1 级，40 build 升 2 级...
+const growth = {
+  build: 100,
+  level: 3,
+  update: [30, 60, 100]
+};
 ```
+
+把 `...growth` 放进 `add` 的第三个参数。一次等级检查最多升降一级，下表的点数按当次衰退后计算。
+
+| 当前等级 | 点数 | 结算后等级 |
+| -------- | ---- | ---------- |
+| 0        | 29   | 0          |
+| 0        | 100  | 1          |
+| 1        | 60   | 2          |
+| 2        | 59   | 1          |
+| 2        | 100  | 3          |
 
 #### 衰退与压制
 
