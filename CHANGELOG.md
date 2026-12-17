@@ -1,3 +1,11 @@
+##### (v.5.7.2更新日志):
+
+- 侧栏和桌宠支持黑狼、巨鹰、夜魔及部分普通魔物的人形，沿用当前穿着。植物人（`plant`）不再默认使用玩家模型。
+
+**English**
+
+- Show the humanoid forms of Black Wolf, Great Hawk, Night Monster and some ordinary monsters in the sidebar and as floating pets, preserving their outfits. Plant people (`plant`) no longer use the player model by default.
+
 ##### (v.5.7.1更新日志):
 
 - 优化 NPC 发型和服装的随机搭配，修复长发和部分衣物显示异常、普通 NPC 再次出场时外观变化的问题。
