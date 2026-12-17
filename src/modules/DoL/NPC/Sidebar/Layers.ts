@@ -54,6 +54,7 @@ const modelLayers = {
 const npcLayers = {
   ...portraits,
   nnpc_sidebar: {
+    ...Layer.offset,
     srcfn: (options: NPCSidebarOptions) => options.maplebirch!.nnpc!.portrait,
     showfn: (options: NPCSidebarOptions) => {
       const nnpc = options.maplebirch!.nnpc!;

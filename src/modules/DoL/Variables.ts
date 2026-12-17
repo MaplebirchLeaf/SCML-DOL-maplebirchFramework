@@ -3,6 +3,7 @@ import type { ScopedLog } from '../../infra/Diagnostics';
 import { clone, cover, fill } from '../../utils';
 import Diagnostics from '../../infra/Diagnostics';
 import dol, { type DoLVariables } from './Host';
+import Appearance from './NPC/Sidebar/Appearance';
 import Foodstuff from './ToolCollection/Patches/Foodstuff';
 import Antiques from './ToolCollection/Patches/Antiques';
 
@@ -82,10 +83,7 @@ class Variables {
         primary_npc  : '',
         secondary_npc: '',
         position     : 'back' as const,
-        dxfn         : -48,
-        dyfn         : -8,
-        previous_dx  : -36,
-        previous_dy  : -8,
+        ...Appearance.offsets,
         fluid_minutes: 60,
         mask         : 30,
         rotation     : 0,

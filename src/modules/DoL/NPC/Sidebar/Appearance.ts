@@ -10,6 +10,8 @@ import type { NPCBase } from '../../NPC';
 type Check = (value: any) => boolean;
 
 export default class Appearance {
+  public static readonly offsets = Object.freeze({ dxfn: -48, dyfn: -8, previous_dx: -36, previous_dy: -8 });
+
   public static readonly defaults = Object.freeze({
     skinTone: '',
     skinShade: 'light',

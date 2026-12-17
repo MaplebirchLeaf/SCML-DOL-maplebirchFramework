@@ -21,12 +21,7 @@ export const portraits = {
     zfn: (options: LayerOptions) => {
       return maplebirch.char.ZIndices.base + options.maplebirch.nnpc.position;
     },
-    dxfn: (options: LayerOptions) => {
-      return options.maplebirch.nnpc.model ? options.maplebirch.nnpc.dxfn : 0;
-    },
-    dyfn: (options: LayerOptions) => {
-      return options.maplebirch.nnpc.model ? options.maplebirch.nnpc.dyfn : 0;
-    },
+    ...Layer.offset,
     filtersfn: (options: LayerOptions) => {
       return options.maplebirch.nnpc.model ? ['nnpc_tan'] : [];
     },
@@ -54,12 +49,7 @@ export const portraits = {
       }
       return (nnpc.model ? maplebirch.char.ZIndices.basehead : maplebirch.char.ZIndices.head) + nnpc.position;
     },
-    dxfn: (options: LayerOptions) => {
-      return options.maplebirch.nnpc.model ? options.maplebirch.nnpc.dxfn : 0;
-    },
-    dyfn: (options: LayerOptions) => {
-      return options.maplebirch.nnpc.model ? options.maplebirch.nnpc.dyfn : 0;
-    },
+    ...Layer.offset,
     filtersfn: (options: LayerOptions) => {
       return options.maplebirch.nnpc.model ? ['nnpc_tan'] : [];
     },

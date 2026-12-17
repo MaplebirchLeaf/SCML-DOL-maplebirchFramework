@@ -296,7 +296,7 @@ export default class Model {
     };
   }
 
-  private static masks(nnpc: Record<string, any>) {
+  public static masks(nnpc: Record<string, any>) {
     const clothes = nnpc.clothes;
     const close_up_mask = nnpc.close_up_mask;
 
@@ -346,14 +346,16 @@ export default class Model {
   private static prepare(actor: Actor, filters: Record<string, CanvasLayerFilter>, second: boolean) {
     const settings = dol.variables.options.maplebirch.npcsidebar;
     const position = (settings.position === 'front' ? 500 : -500) - (second ? 300 : 0);
-    if (!actor.model) return { ...actor, position };
+    const dxfn = settings.dxfn + (second ? settings.previous_dx : 0);
+    const dyfn = settings.dyfn + (second ? settings.previous_dy : 0);
+    if (!actor.model) return { ...actor, position, dxfn: dxfn - Appearance.offsets.dxfn, dyfn: dyfn - Appearance.offsets.dyfn };
     const nnpc = {
       ...transformationDefaults,
       ...actor,
       position,
       bodydata: { ...actor.bodydata },
-      dxfn: settings.dxfn + (second ? settings.previous_dx : 0),
-      dyfn: settings.dyfn + (second ? settings.previous_dy : 0),
+      dxfn,
+      dyfn,
       body_type: 'classic' as const,
       show_face: true,
       mouth: 'smile',

@@ -44,12 +44,14 @@ class NPCPetSlot extends FloatingPet {
     };
     const model = dol.renderer.locateModel(this.model_name);
     const context = model.createCanvas(false);
+    const pet = { ...state, show: true, dxfn: 0, dyfn: 0, close_up_mask: maplebirch.char.mask(128) };
+    if (state.model) Model.masks(pet);
     this.render_options = {
       ...source,
       filters: { ...source.filters },
       maplebirch: {
         ...source.maplebirch,
-        [this.slot]: { ...state, show: true }
+        [this.slot]: pet
       }
     };
     delete this.render_options.generatedLayers;

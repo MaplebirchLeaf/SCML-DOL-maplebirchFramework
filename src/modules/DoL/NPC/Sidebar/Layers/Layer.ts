@@ -9,6 +9,11 @@ import dol from '../../../Host';
 type ClothesType = 'main' | 'acc' | 'detail';
 type Side = 'left' | 'right';
 export default class Layer {
+  public static readonly offset = {
+    dxfn: (options: LayerOptions) => options.maplebirch.nnpc.dxfn,
+    dyfn: (options: LayerOptions) => options.maplebirch.nnpc.dyfn
+  };
+
   public static isAlt(clothes: NPCSidebarClothing, part?: string): boolean {
     if ((clothes.altposition ?? clothes.alt) !== 'alt') return false;
     return part == null || !clothes.altdisabled?.includes(part);
@@ -30,8 +35,7 @@ export default class Layer {
       zfn: ({ maplebirch: { nnpc } }: LayerOptions) => (layer().zfn?.(nnpc) ?? layer().z) + nnpc.position,
       brightnessfn: (options: LayerOptions) => layer().brightnessfn?.(options.maplebirch.nnpc) ?? 0,
       masksrcfn: (options: LayerOptions) => options.maplebirch.nnpc.close_up_mask,
-      dxfn: (options: LayerOptions) => options.maplebirch.nnpc.dxfn,
-      dyfn: (options: LayerOptions) => options.maplebirch.nnpc.dyfn,
+      ...Layer.offset,
       filters: filter ? ['nnpc_' + filter] : [],
       animationfn: (options: LayerOptions) => (blink && options.blink ? 'blink' : layer().animation)
     };
@@ -87,6 +91,7 @@ export default class Layer {
 
   public static portrait(part: Exclude<ArtPart, 'head'>) {
     return {
+      ...Layer.offset,
       srcfn: (options: LayerOptions) => {
         const nnpc = options.maplebirch.nnpc;
         return nnpc.art?.parts[part]?.img;
@@ -102,7 +107,7 @@ export default class Layer {
         const nnpc = options.maplebirch.nnpc;
         const zIndex = nnpc.art?.parts[part]?.zIndex;
         if (typeof zIndex === 'number' && Number.isFinite(zIndex)) return zIndex;
-        return maplebirch.char.ZIndices[part] + nnpc.position;
+        return maplebirch.char.ZIndices[part === 'face' ? 'facebase' : part] + nnpc.position;
       }
     };
   }
