@@ -129,10 +129,6 @@ export class Modules extends Lifecycle<string, Module> {
       core[name] = module;
     }
     if (windowExposed) {
-      if (typeof window === 'undefined') {
-        this.write(`暴露模块 ${name} 挂载到 window 失败: window 不可用`, 'WARN', 'modules');
-        return false;
-      }
       if (name in window) {
         this.write(`暴露模块 ${name} 挂载到 window 失败: 名称冲突`, 'WARN', 'modules');
         return false;
@@ -281,7 +277,7 @@ export class Modules extends Lifecycle<string, Module> {
       this.registry.states.set(name, ModuleState.DISABLED);
       this.pendingInit.delete(name);
       if (core[name] === module) delete core[name];
-      if (typeof window !== 'undefined' && Reflect.get(window, name) === module) Reflect.deleteProperty(window, name);
+      if (module.exposed === 'window' && Reflect.get(window, name) === module) Reflect.deleteProperty(window, name);
       this.write(`模块 ${name} 被禁用，跳过初始化`, 'DEBUG', 'modules');
     }
   }
@@ -348,9 +344,10 @@ export class Modules extends Lifecycle<string, Module> {
     const inDegree = new Map<string, number>();
     const order: string[] = [];
     for (const name of this.registry.modules.keys()) {
-      const deps = [...(this.registry.dependencies.get(name) ?? [])].filter(dep => this.registry.states.get(dep) !== ModuleState.EXPOSED);
-      inDegree.set(name, deps.length);
-      if (!deps.length) order.push(name);
+      let count = 0;
+      for (const dep of this.registry.dependencies.get(name) ?? []) if (this.registry.states.get(dep) !== ModuleState.EXPOSED) count++;
+      inDegree.set(name, count);
+      if (!count) order.push(name);
     }
 
     for (const name of order) {

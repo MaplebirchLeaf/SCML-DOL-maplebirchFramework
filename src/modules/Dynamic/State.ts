@@ -5,7 +5,7 @@ import Event, { type EventOptions } from './Event';
 export interface StateEventOptions extends EventOptions {
   output?: string;
   action?: () => void;
-  cond?: () => boolean;
+  cond?: (() => boolean) | readonly (() => boolean)[];
   forceExit?: boolean | (() => boolean);
   extra?: {
     passage?: string[];
@@ -15,7 +15,6 @@ export interface StateEventOptions extends EventOptions {
 }
 
 class StateEvent extends Event {
-  protected override readonly eventName = 'StateEvent';
   public output?: string;
   private action?: () => void;
   private cond: () => boolean;
@@ -26,12 +25,13 @@ class StateEvent extends Event {
     id: string,
     public readonly type: 'gate' | 'append',
     options: StateEventOptions,
-    log: Dynamic['log']
+    manager: Dynamic
   ) {
-    super(id, options, log);
+    super(id, options, manager, type);
     this.output = options.output;
     this.action = options.action;
-    this.cond = options.cond ?? (() => true);
+    const { cond } = options;
+    this.cond = typeof cond === 'function' ? cond : () => !cond || cond.every(test => test());
     this.forceExit = typeof options.forceExit === 'function' ? options.forceExit : () => !!options.forceExit;
     this.extra = options.extra ?? {};
   }
@@ -52,11 +52,11 @@ class StateEvent extends Event {
   }
 
   public matches(passageName?: string): boolean {
-    return this.checkPassage(passageName) && this.evaluate('cond', this.cond);
+    return this.checkPassage(passageName) && this.ready() && this.evaluate('cond', this.cond);
   }
 
   public run(): boolean {
-    return this.invoke('action', this.action);
+    return this.fire(this.action);
   }
 
   public shouldForceExit(): boolean {
@@ -106,7 +106,7 @@ export class StateManager {
   }
 
   public add(type: 'gate' | 'append', id: string, options: StateEventOptions): boolean {
-    const event = new StateEvent(id, type, options, this.log);
+    const event = new StateEvent(id, type, options, this.manager);
     return this.stateEvents[type]?.add(id, event, -event.priority) ?? false;
   }
 
@@ -115,7 +115,10 @@ export class StateManager {
   }
 
   public Init(): void {
-    this.manager.core.on(':passagedisplay', () => new this.manager.core.SugarCube.Wikifier(document.getElementById('append')!, this.trigger('append')));
+    this.manager.core.on(':passagedisplay', () => {
+      const output = this.trigger('append');
+      if (output) new this.manager.core.SugarCube.Wikifier(document.getElementById('append'), output);
+    });
     this.log('状态事件系统已激活', 'DEBUG');
   }
 }

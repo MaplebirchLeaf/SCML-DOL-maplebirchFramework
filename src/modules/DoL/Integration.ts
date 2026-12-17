@@ -9,6 +9,7 @@ import characterEN from './assets/translations/EN/Character.yaml?raw';
 import noticeEN from './assets/translations/EN/Notice.yaml?raw';
 import traitsEN from './assets/translations/EN/Traits.yaml?raw';
 import dol from './Host';
+import Variables from './Variables';
 import ImageLoader from './ImageLoader';
 
 interface GameServices extends Pick<Services, 'gui'> {
@@ -26,6 +27,8 @@ export default class DoLIntegration {
     Object.defineProperty(window, 'loadImage', { value: ImageLoader.load, enumerable: true, writable: false, configurable: false });
     const { gui, cloudSave }: GameServices = this.core.services;
     gui.gameVersion = () => dol.gameVersion;
+    gui.clearVariables = () => this.core.var.clear();
+    gui.localKeys.push(Variables.OPTIONS_STORAGE_KEY, 'maplebirchFrameworkNotice', 'maplebirch.character.pet.position', 'maplebirch.npc.pet.first.position', 'maplebirch.npc.pet.second.position');
     if (cloudSave) {
       cloudSave.database = () => window.idb;
       cloudSave.compression = () => window.DoLSave;
@@ -38,29 +41,12 @@ export default class DoLIntegration {
     const addon = this.core.services.addonPlugin;
     const { events } = this.core.infra;
     addon.styles.push(styles);
-    addon.bindings.push(
-      'combatListColor',
-      'isPossibleLoveInterest',
-      'storeNPC',
-      'childBaseSpecies',
-      'playerSpeciesPregnancyEnabled',
-      'offspringSpecies',
-      'createPregnancy',
-      'getRobinLocation',
-      'getBaileyLocation',
-      'gwylanSchedule',
-      'getKylarLocation',
-      'sydneySchedule',
-      'getClothingTraitOptions'
-    );
-    addon.constants.push('wardrobeTabGroupList', 'randomCarrierTypes');
     addon.excludedMods.add('Simple Frameworks');
     addon.blockedPassages.add('Start');
     addon.blockedPassages.add('Downgrade Waiting Room');
     events.once(':addon:zones', () => this.core.tool.zone.patchModToGame());
     events.once(':addon:patch', () => this.scripts());
     this.core.tool.onInit(() => this.passages());
-    events.once(':addon:preload', () => this.preloadFaceStyles());
   }
 
   private passages(): void {
@@ -98,19 +84,5 @@ export default class DoLIntegration {
       source => loader.replace(source, [[/errors\.pushUnique\(messageKey\);/, 'if (!maplebirch.char.transformation.message(messageKey, { element, wikifier })) $&']], 'Effect'),
       'patch'
     );
-  }
-
-  private preloadFaceStyles(): void {
-    const modUtils = this.core.modUtils;
-    for (const modName of modUtils.getModListNameNoAlias()) {
-      if (modName === 'ModI18N') continue;
-      try {
-        const files = modUtils.getModZip(modName)?.zip?.files;
-        if (files) this.core.char.canvas.face.scan(files);
-      } catch (error) {
-        this.core.log(`读取 ${modName} 的人像文件失败`, 'WARN', error);
-        continue;
-      }
-    }
   }
 }

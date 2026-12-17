@@ -27,10 +27,20 @@ export type PronounCode = 'm' | 'f' | 'i' | 'n' | 't';
 
 export interface NPCBase {
   per?: string;
+  birth?: number;
   childId?: number;
   type?: string;
   gender?: 'm' | 'f' | 'h' | 'n' | 'none';
   pronoun?: PronounCode | 'none';
+  portraitSeed?: number;
+  skincolour?: number;
+  hair_side_type?: string;
+  hair_fringe_type?: string;
+  hair_position?: string;
+  hair_sides_length?: number;
+  hair_fringe_length?: number;
+  eyeColour?: string;
+  hairColour?: string;
   skinTone?: '' | 'r' | 'g' | 'y' | 'b';
   skinShade?: 'light' | 'medium' | 'dark' | 'gyaru';
   faceFreckles?: boolean;
@@ -101,12 +111,16 @@ class NPCManager {
   private readonly roster: NPCRoster;
 
   public constructor(readonly core: MaplebirchCore) {
+    const addon = core.services.addonPlugin;
+    addon.bindings.push('isPossibleLoveInterest', 'storeNPC', 'childBaseSpecies', 'playerSpeciesPregnancyEnabled', 'offspringSpecies', 'createPregnancy');
+    addon.bindings.push('getRobinLocation', 'getBaileyLocation', 'gwylanSchedule', 'getKylarLocation', 'sydneySchedule');
+    addon.constants.push('randomCarrierTypes');
     this.Clothes = Object.seal(new NPCClothes(this));
     this.Transformation = Object.seal(new NPCTransformation(this));
     this.social = Object.seal(new NPCSocial(this));
     this.roster = Object.seal(new NPCRoster(this));
     this.fluids = Object.seal(new NPCFluids(this.core.dynamic.Time));
-    this.core.services.addonPlugin.hook<NPCBootConfig>('npc', task => this.boot(task));
+    addon.hook<NPCBootConfig>('npc', task => this.boot(task));
   }
 
   public add(npcData: NPCData, config: NPCConfig = {}, translationsData?: TranslationInput): boolean {
@@ -153,12 +167,23 @@ class NPCManager {
     return true;
   }
 
+  public get(id: string): NPCBase | undefined {
+    if (!id.startsWith('per:')) return Object.hasOwn(dol.characters.npc, id) ? dol.characters.npc[id] : undefined;
+    const key = id.slice(4);
+    const { per_npc } = dol.variables;
+    return per_npc && Object.hasOwn(per_npc, key) ? per_npc[key] : undefined;
+  }
+
   public profile(target: string | number | NPCBase = dol.variables.index): Profile | undefined {
-    const npc = typeof target === 'string' ? dol.characters.npc[target] : typeof target === 'number' ? dol.variables.NPCList[target] : target;
-    if (npc?.type) return new Profile(this, npc, typeof target === 'string' ? target : undefined);
+    const npc = typeof target === 'string' ? this.get(target) : typeof target === 'number' ? dol.variables.NPCList[target] : target;
+    if (npc?.type) return new Profile(this, npc, typeof target === 'string' && !target.startsWith('per:') ? target : undefined);
   }
 
   public memory(name: string): Memory {
+    if (name.startsWith('per:')) {
+      if (!this.get(name)) throw new Error('未知 NPC: ' + name);
+      return new Memory(name, this);
+    }
     const existing = this.memories.get(name);
     if (existing) return existing;
     if (!dol.setup.NPCNameList.includes(name)) throw new Error(`未知 NPC: ${name}`);
@@ -171,6 +196,36 @@ class NPCManager {
     for (const [key, stat] of Object.entries(stats)) {
       const config = typeof stat === 'number' ? { default: stat, position: false as const } : stat;
       merge((this.customStats[key] ??= {}), clone(config));
+    }
+  }
+
+  public clear(vars: DoLVariables): void {
+    const fields = [...Object.keys(this.Sidebar.appearance.defaults), 'hair_side_type', 'hair_fringe_type', 'portraitSeed', 'birth'];
+    const added = [...this.data.keys()].filter(name => !this.vanilla.has(name));
+    if (added.length && vars.NPCName) {
+      vars.NPCName = vars.NPCName.filter(npc => !added.includes(npc.nam));
+      vars.NPCNameList = vars.NPCName.map(npc => npc.nam);
+      for (const name of added) delete vars.npcMemories?.[name];
+    }
+    // npcNamed 在基础模板之外还会写入这些原版字段。
+    const native = new Set([...Object.keys(dol.setup.baseNNPC), 'nam', 'purity', 'corruption', 'pregnancy', 'pregnancyAvoidance', 'virginity', 'pronouns', 'skincolour']);
+    const stats = Object.keys(this.customStats).filter(key => !native.has(key));
+    for (const npc of vars.NPCName ?? []) {
+      for (const key of stats) delete npc[key];
+      if (npc instanceof NamedNPC) Object.setPrototypeOf(npc, Object.prototype);
+    }
+    const nativeTypes = this.types.size ? window.CombatRenderer.npcTypes : [];
+    const stored = Object.values(vars.storedNPCs ?? {}).map(record => record.npc);
+    for (const npc of [...(vars.NPCName ?? []), ...(vars.NPCList ?? []), ...Object.values(vars.per_npc ?? {}), ...stored]) {
+      if (!npc) continue;
+      for (const key of fields) delete npc[key];
+      if (!npc.type || nativeTypes.includes(npc.type)) continue;
+      const custom = this.types.get(npc.type);
+      if (custom) npc.type = custom.child?.base ?? 'human';
+    }
+    for (const child of vars.childRecords ?? []) {
+      const base = child && this.types.get(child.species)?.child?.base;
+      if (base) child.species = base;
     }
   }
 

@@ -39,6 +39,8 @@ export default class NPCRoster {
 
   public hookMacros(): void {
     const { manager, copyTypeFields } = this;
+    const appearance = manager.Sidebar.appearance;
+    const persistentFields = ['birth', 'name_known', ...appearance.fields];
     const {
       trigger,
       tool: { macro }
@@ -61,9 +63,54 @@ export default class NPCRoster {
     macro.after(
       'npc',
       function () {
-        copyTypeFields(dol.characters.npc[this.args[0]], dol.variables.NPCList[dol.variables.index]);
+        const source = dol.characters.npc[this.args[0]];
+        const target = dol.variables.NPCList[dol.variables.index];
+        if (source.birth != null) target.birth = source.birth;
+        copyTypeFields(source, target);
         void trigger(':npcInject', this.args[0], dol.variables.index);
         $(this.output).wiki('<<maplebirchNPCinject _nam _npcno>>');
+      },
+      ':storyinit'
+    );
+    macro.wrap(
+      'saveNPC',
+      function (next) {
+        const [slot, key] = this.args;
+        if (typeof key !== 'string' || !key.includes(':')) return next();
+        const vars = dol.variables;
+        const previous = vars.per_npc[key];
+        const result = next();
+        const saved = vars.per_npc[key];
+        if (saved !== previous) {
+          const npc = vars.NPCList[slot];
+          saved.portraitSeed = npc.portraitSeed = appearance.seed(npc, slot);
+          saved.per = npc.per = key;
+        }
+        return result;
+      },
+      ':storyinit'
+    );
+    macro.after(
+      'updateNPC',
+      function () {
+        const npc: NPCBase = this.args[0];
+        if (!npc.per?.includes(':')) return;
+        const saved = dol.variables.per_npc[npc.per];
+        for (const key of persistentFields) {
+          if (npc[key] !== undefined) saved[key] = npc[key];
+        }
+      },
+      ':storyinit'
+    );
+    macro.after(
+      'clearNPC',
+      function () {
+        const key = this.args[0];
+        if (!key) return;
+        const id = 'per:' + key;
+        const data = dol.variables.maplebirch;
+        delete data.npc?.[id];
+        if (data.relations) data.relations = data.relations.filter(link => link.from !== id && link.to !== id);
       },
       ':storyinit'
     );
@@ -120,24 +167,7 @@ export default class NPCRoster {
 
   public extend({ baseNNPC, NPCNameList, namedNpcDefaults, NPCNameList_cn_name, pregnancy }: DoLSetup): void {
     const { vanilla, data, core } = this.manager;
-    Object.assign(baseNNPC, {
-      skinTone: '',
-      skinShade: 'light',
-      faceFreckles: false,
-      bodyFreckles: 'none',
-      facestyle: 'default',
-      facevariant: 'default',
-      blush: 0,
-      tears: 0,
-      lipstick_colour: '',
-      eyeshadow_colour: '',
-      mascara_colour: '',
-      blusher_colour: '',
-      ears_position: 'back',
-      hair_position: 'back',
-      hair_sides_length: 200,
-      hair_fringe_length: 200
-    });
+    Object.assign(baseNNPC, this.manager.Sidebar.appearance.defaults);
     const cycles = new Map<string, NPCPregnancyCycleConfig>();
     const size = NPCNameList.length;
     for (const name of NPCNameList) vanilla.add(name);
@@ -169,7 +199,10 @@ export default class NPCRoster {
     for (const [name, { Data }] of this.manager.data) {
       const npc = saved ? saved.get(name) : dol.characters.npc[name];
       if (this.manager.vanilla.has(name)) {
-        if (npc) merge(npc, clone(Data));
+        if (!npc) continue;
+        const { birth } = npc;
+        merge(npc, clone(Data));
+        if (saved && birth !== undefined) npc.birth = birth;
       } else if (saved && npc) {
         fill(npc, Data);
       } else {

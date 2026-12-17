@@ -31,9 +31,9 @@ class NPCFluids {
 
   public constructor(Time: TimeManager) {
     Time.add('onMin', 'maplebirch:decayFluids', {
-      action: ({ prevDate, currentDate }) => {
+      action: data => {
         const interval = dol.variables.options.maplebirch.npcsidebar.fluid_minutes * Time.TimeConstants.secondsPerMinute;
-        const count = Math.floor(currentDate!.timeStamp / interval) - Math.floor(prevDate!.timeStamp / interval);
+        const count = Time.periods(data, interval);
         if (count > 0) this.decay(count);
       },
       priority: -10

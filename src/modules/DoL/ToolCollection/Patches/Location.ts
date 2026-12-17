@@ -1,5 +1,17 @@
+import { clone, coverFn } from '../../../../utils/object';
 import { isKey, isRecord } from '../../../../utils/config';
 import dol from '../../Host';
+
+export interface PlaceConfig {
+  parent: string;
+  descr?: string;
+  area?: boolean;
+  bus?: boolean;
+  outside?: boolean;
+  tanning?: number;
+  location?: boolean;
+  housing?: { passage: string; available?: () => boolean };
+}
 
 export interface LocationConfigOptions {
   overwrite?: boolean;
@@ -34,25 +46,68 @@ export interface LocationUpdate {
 
 export const locationData: Record<string, LocationUpdate> = Object.create(null);
 
-import { clone, coverFn } from '../../../../utils/object';
-
-const mergeLocation = (key: string, _value: unknown, depth: number) => depth !== 1 || key !== 'customMapping';
-
 class Location {
+  private static readonly places = new Map<string, PlaceConfig>();
+
+  public static add(id: string, config: PlaceConfig): boolean {
+    if (!isKey(id) || !isRecord(config) || !isKey(config.parent) || id === config.parent || Location.places.has(id)) return false;
+    const { housing } = config;
+    if (housing && (!isKey(housing.passage) || (housing.available != null && typeof housing.available !== 'function'))) return false;
+    Location.places.set(id, config);
+    return true;
+  }
+
+  public static homes(): { id: string; name: string; passage: string }[] {
+    const homes = [];
+    for (const place of Object.values(dol.setup.locations)) {
+      const { housing } = place;
+      if (!housing || (housing.available && !housing.available())) continue;
+      homes.push({ id: place.name, name: place.descr, passage: housing.passage });
+    }
+    return homes;
+  }
+
+  private static build(): void {
+    const { places } = Location;
+    const { locations, addlocation } = dol.setup;
+    while (places.size) {
+      const pending = places.size;
+      for (const [id, config] of places) {
+        if (Object.hasOwn(locations, id)) {
+          places.delete(id);
+          continue;
+        }
+        if (!Object.hasOwn(locations, config.parent)) continue;
+        const place = addlocation(id).parent(config.parent);
+        if (config.location !== false) place.location();
+        if (config.area) place.area();
+        if (config.bus) place.bus();
+        if (config.descr) place.descr(config.descr);
+        if (config.tanning != null) place.tanning(config.tanning);
+        if (config.outside) place.outside();
+        else if (config.outside === false || config.housing) place.inside();
+        place.build();
+        if (config.housing) locations[id].housing = config.housing;
+        places.delete(id);
+      }
+      if (places.size === pending) throw new Error('地点缺少上级或循环引用: ' + [...places.keys()].join(', '));
+    }
+  }
+
   public static configure(locationId: string, config: LocationConfig, options: LocationConfigOptions = {}): boolean {
     if (!isKey(locationId) || !isRecord(config)) return false;
     const { overwrite = false, layer, element } = options;
     if ((layer || element) && (!isKey(layer) || !isKey(element))) return false;
-    locationData[locationId] ??= {
+    const update = (locationData[locationId] ??= {
       overwrite: false,
       config: {},
       customMapping: null
-    };
-    const update = locationData[locationId];
+    });
+    const { customMapping, ...fields } = config;
     if (overwrite) {
       update.overwrite = true;
-      update.config = clone(config);
-      update.customMapping = config.customMapping || null;
+      update.config = clone(fields);
+      update.customMapping = customMapping ?? null;
       return true;
     }
     if (layer && element) {
@@ -62,17 +117,16 @@ class Location {
       update.config[layer] = entries;
       return true;
     }
-    update.config = coverFn(update.config, mergeLocation, clone(config));
-    if (config.customMapping) update.customMapping = config.customMapping;
+    update.config = coverFn(update.config, null, clone(fields));
+    if (customMapping) update.customMapping = customMapping;
     return true;
   }
 
   public static apply(): void {
+    const { LocationImages, Locations } = dol.setup;
     for (const [locationId, update] of Object.entries(locationData)) {
-      const current = dol.setup.LocationImages[locationId] || {};
-      if (update.overwrite || !dol.setup.LocationImages[locationId]) {
-        const { customMapping: _mapping, ...config } = clone(update.config);
-        dol.setup.LocationImages[locationId] = coverFn(
+      if (update.overwrite || !LocationImages[locationId]) {
+        LocationImages[locationId] = coverFn(
           {
             folder: 'default',
             base: {},
@@ -84,14 +138,15 @@ class Location {
             }
           },
           (_key, value) => value !== undefined,
-          config
+          update.config
         );
       } else {
-        dol.setup.LocationImages[locationId] = coverFn(current, mergeLocation, clone(update.config));
+        coverFn(LocationImages[locationId], null, update.config);
       }
-      if (update.customMapping) dol.setup.Locations[locationId] = clone(update.customMapping);
+      if (update.customMapping) Locations[locationId] = update.customMapping;
       delete locationData[locationId];
     }
+    Location.build();
   }
 }
 

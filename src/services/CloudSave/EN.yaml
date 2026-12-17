@@ -10,12 +10,12 @@
 'cloud.save.description.none': No save description
 'cloud.save.column.name': 'ID / Name'
 'cloud.save.column.description': Description
-'cloud.save.code.hint': 'Paste a save code or create one from your current progress.'
-'cloud.save.action.code.current': 'Create code'
-'cloud.save.action.code.export': 'Export code'
-'cloud.save.action.code.upload': 'Upload code'
-'cloud.save.action.code.download': 'Download code'
-'cloud.save.action.code.load': 'Load code'
+'cloud.save.code.hint': 'Paste save data or select Get Save Data to use your current progress.'
+'cloud.save.action.code.current': 'Get Save Data'
+'cloud.save.action.code.export': 'Export Slot Data'
+'cloud.save.action.code.upload': 'Upload Data'
+'cloud.save.action.code.download': 'Download Data'
+'cloud.save.action.code.load': 'Load Save Data'
 'cloud.save.slot.autosave': 'Autosave'
 'cloud.save.slot.latest': Latest
 'cloud.save.slot.empty': 'No local saves'
@@ -27,14 +27,14 @@
 'cloud.save.error.timeout': Cloud save request timed out.
 'cloud.save.error.response': The cloud returned invalid save data.
 'cloud.save.error.game': This cloud save belongs to another game.
-'cloud.save.error.code.invalid': 'Enter a valid save code.'
-'cloud.save.error.code.remote': No usable remote save code.
+'cloud.save.error.code.invalid': 'Enter valid save data.'
+'cloud.save.error.code.remote': 'No save data is available for download.'
 'cloud.save.error.slot.range': Slot must be between 0 and 200.
-'cloud.save.error.code.tools': 'Save codes are unavailable in this game.'
+'cloud.save.error.code.tools': 'Text import and export are unavailable in this game.'
 'cloud.save.confirm.download': 'Restore {slot} from the cloud? This overwrites any local save in that slot.'
 'cloud.save.confirm.upload': 'Upload {slot}? This overwrites any cloud save in that slot.'
-'cloud.save.confirm.code.upload': 'Replace the cloud save code with the code in the box? If the box is empty, your current progress will be uploaded.'
-'cloud.save.confirm.code.load': 'Load this save code? You will lose any unsaved progress.'
+'cloud.save.confirm.code.upload': 'Replace the cloud copy with the save data in the box? If the box is empty, your current progress will be uploaded.'
+'cloud.save.confirm.code.load': 'Load this save data? You will lose any unsaved progress.'
 'cloud.save.slot.number': 'slot {n}'
 'cloud.save.error.local': 'No local save in this slot. Choose a saved game.'
 'cloud.save.error.remote': 'Cloud save not found. Refresh the list.'

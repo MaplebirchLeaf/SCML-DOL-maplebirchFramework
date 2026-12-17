@@ -2,7 +2,6 @@
 
 <div id='maplebirch'>
 	<div class='title-container'>{{t($ctrl.data.text.Title)}}</div>
-	<!-- dialogs -->
 	<div class='content-container'>
 		<div style='display: flex; align-items: center;'>
 			<label>{{t($ctrl.data.text.LanguageSelection)}}</label>
@@ -10,8 +9,7 @@
 				<option ng-repeat='lang in languages' value='{{lang.code}}'>{{lang.name}}</option>
 			</select>
 			<div ng-if='isDEBUG()' class='gui-button-group' style='margin-left: auto;'>
-				<!-- debug-buttons -->
-				<button type='button' ng-click='clearDatabase()' class='theme-button'>{{t($ctrl.data.text.ClearIndexedDB)}}</button>
+				<button type='button' ng-click='clearLocalData()' class='theme-button'>{{t($ctrl.data.text.ClearLocalData)}}</button>
 			</div>
 		</div>
 		<div class='gui-button-group'>

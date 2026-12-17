@@ -4,6 +4,7 @@ import type { MaplebirchCore } from '../../../core';
 import type { BootTask } from '../../../services/AddonPlugin';
 import type { default as Zones, ZoneWidgetConfig } from '../../ToolCollection/Zones';
 import type { Patches } from './Patches';
+import type { PlaceConfig } from './Patches/Location';
 import type { TraitConfig } from './Patches/Traits';
 import type { BodywritingConfig } from './Patches/Bodywriting';
 import type { FeatConfig } from './Patches/Feats';
@@ -39,6 +40,7 @@ export interface FrameworkConfig {
   tips?: Record<string, string[]> | ConfigFileSource;
   fish?: KeyedSource<FishConfig>;
   bait?: KeyedSource<FoodstuffConfig>;
+  places?: KeyedSource<PlaceConfig>;
   locations?: Partial<Record<FishingLocation, Record<string, number>>> | ConfigFileSource;
   addto?: string;
   widget?: FrameworkWidgetConfig;
@@ -81,14 +83,8 @@ class Config {
       antiques: keyed('antiques', antiques.add),
       fish: keyed('fish', fishing.add),
       bait: keyed('bait', fishing.addBait),
-      locations: (name, source) => {
-        if (!isRecord(source)) throw new Error('locations 配置必须为对象');
-        for (const [location, weights] of Object.entries(source)) {
-          if (!fishing.configure(location as FishingLocation, weights as Record<string, number>)) {
-            this.core.log(`${name} 的钓点配置无效: ${location}`, 'WARN');
-          }
-        }
-      },
+      places: keyed('places', patch.location.add),
+      locations: keyed<Record<string, number>>('locations', (spot, weights) => fishing.configure(spot as FishingLocation, weights)),
       tips: (name, source) => this.tips(name, source)
     };
   }

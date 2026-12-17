@@ -43,7 +43,7 @@
   </div>
 
   <div class="settingsToggleItemWide maplebirch-cloud-save-code">
-    <label for="maplebirch-save-code" class="gold"><<lanSwitch 'Save code' '存档码'>></label>
+    <label for="maplebirch-save-code" class="gold"><<lanSwitch 'Text Import/Export' '存档码导入/导出'>></label>
     <textarea
       id="maplebirch-save-code"
       data-cloud-save-field="code"

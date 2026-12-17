@@ -65,17 +65,16 @@ const weatherSources = [
 ];
 
 class WeatherEvent extends Event {
-  protected override readonly eventName = 'WeatherEvent';
   private condition?: () => boolean;
   private onEnter?: () => void;
   private onExit?: () => void;
   private readonly fields: [string, any][];
-  public constructor(id: string, options: WeatherEventOptions, log: DoLDynamic['log']) {
-    super(id, options, log);
+  public constructor(id: string, options: WeatherEventOptions, manager: DoLDynamic) {
+    super(id, options, manager, 'weather');
     this.condition = options.condition;
     this.onEnter = options.onEnter;
     this.onExit = options.onExit;
-    this.fields = Object.entries(options).filter(([key]) => !['condition', 'onEnter', 'onExit', 'once', 'priority'].includes(key));
+    this.fields = Object.entries(options).filter(([key]) => !['condition', 'onEnter', 'onExit', 'once', 'priority', 'cooldown'].includes(key));
   }
 
   public tryMatch(): boolean {
@@ -106,7 +105,7 @@ class WeatherEvent extends Event {
   }
 
   public executeEnter(): boolean {
-    return this.invoke('onEnter', this.onEnter);
+    return this.fire(this.onEnter);
   }
 
   public executeExit(): void {
@@ -117,8 +116,8 @@ class WeatherEvent extends Event {
 export class WeatherManager {
   private readonly weatherEvents = new OrderedCatalog<WeatherEvent>();
   private readonly activeEvents: Set<string> = new Set();
-  private readonly Exceptions: WeatherException[] = [];
-  private readonly WeatherTypes: WeatherTypeConfig[] = [];
+  private readonly exceptions: WeatherException[] = [];
+  private readonly weatherTypes: WeatherTypeConfig[] = [];
   private readonly layerModifications: Map<string, ModificationConfig[]> = new Map();
   private readonly effectModifications: Map<string, ModificationConfig[]> = new Map();
   private readonly log: (message: string, level?: string, ...objects: any[]) => void;
@@ -127,6 +126,7 @@ export class WeatherManager {
     this.log = (...args) => manager.log(...args);
     $(document).on(':onWeatherChange', (_, change) => void manager.core.trigger(':onWeather', change));
     manager.Time.add('onTimeTravel', 'maplebirch:refreshWeather', { action: () => void manager.core.trigger(':onWeather'), priority: 100 });
+    manager.core.on(':onLoad', () => this.activeEvents.clear());
     manager.core.on(':onWeather', () => this.checkEvents(), 'weather change');
   }
 
@@ -134,13 +134,11 @@ export class WeatherManager {
     for (const { value: event } of this.weatherEvents.ordered) {
       const wasActive = this.activeEvents.has(event.id);
       const isActive = event.tryMatch();
-      if (isActive && !wasActive) {
+      if (isActive && !wasActive && event.ready()) {
         this.activeEvents.add(event.id);
         const succeeded = event.executeEnter();
-        if (event.once) {
-          if (succeeded) this.remove(event.id);
-          else this.activeEvents.delete(event.id);
-        }
+        if (!succeeded) this.activeEvents.delete(event.id);
+        else if (event.once) this.remove(event.id);
       } else if (!isActive && wasActive) {
         this.activeEvents.delete(event.id);
         event.executeExit();
@@ -149,7 +147,7 @@ export class WeatherManager {
   }
 
   public add(id: string, options: WeatherEventOptions): boolean {
-    const event = new WeatherEvent(id, options, this.log);
+    const event = new WeatherEvent(id, options, this.manager);
     return this.weatherEvents.add(id, event, -event.priority);
   }
 
@@ -203,30 +201,26 @@ export class WeatherManager {
 
   public addWeatherData(data: WeatherException | WeatherTypeConfig): boolean | void {
     if ('date' in data) {
-      this.Exceptions.push(data as WeatherException);
-      this.log(`暂存天气例外: ${(data as WeatherException).weatherType}`, 'DEBUG');
+      this.exceptions.push(data);
+      this.log(`暂存天气例外: ${data.weatherType}`, 'DEBUG');
       return;
     }
-    this.WeatherTypes.push(data as WeatherTypeConfig);
-    this.log(`暂存天气类型: ${(data as WeatherTypeConfig).name}`, 'DEBUG');
+    this.weatherTypes.push(data);
+    this.log(`暂存天气类型: ${data.name}`, 'DEBUG');
     return true;
   }
 
   public Init(): void {
-    let exceptions = 0;
-    let types = 0;
-    try {
-      for (const exception of this.Exceptions) {
-        dol.setup.WeatherExceptions.push(exception);
-        exceptions++;
+    if (this.exceptions.length) {
+      dol.setup.WeatherExceptions.push(...this.exceptions);
+      this.exceptions.length = 0;
+    }
+    if (this.weatherTypes.length) {
+      const types = dol.setup.WeatherGeneration.weatherTypes;
+      for (const weather of this.weatherTypes) {
+        if (!types.some((type: WeatherTypeConfig) => type.name === weather.name)) types.push(weather);
       }
-      for (const weatherType of this.WeatherTypes) {
-        if (!dol.setup.WeatherGeneration.weatherTypes.find((type: any) => type.name === weatherType.name)) dol.setup.WeatherGeneration.weatherTypes.push(weatherType);
-        types++;
-      }
-    } finally {
-      this.Exceptions.splice(0, exceptions);
-      this.WeatherTypes.splice(0, types);
+      this.weatherTypes.length = 0;
     }
     this.log('天气事件系统已激活', 'DEBUG');
   }

@@ -3,6 +3,7 @@ import dol from '../../Host';
 import { equal } from '../../../../utils';
 import Portraits from './Portraits';
 import Appearance from './Appearance';
+import Hair from '../../Character/Canvas/Hair';
 import type { ResolvedArt } from '../Clothes/Art';
 import Layer from './Layers/Layer';
 import { transformationDefaults } from './Layers/Transformation';
@@ -184,9 +185,7 @@ export default class Model {
       return;
     }
 
-    let seed = 2166136261;
-    const identity = named || npc.per ? name : [name, npc.name, npc.fullDescription, type].join('|');
-    for (const ch of identity) seed = Math.imul(seed ^ ch.charCodeAt(0), 16777619);
+    const seed = Appearance.seed(npc, slot, id);
     const random = maplebirch.tool.rand.create({ seed });
     // 换装与发型各用独立序列，重绘不推进剧情随机数。
     const basic = Outfit.basic(scene?.clothes ? scene : npc, maplebirch.tool.rand.create({ seed: ~seed }));
@@ -195,7 +194,7 @@ export default class Model {
       hair_fringe_type: npc.hair_fringe_type || random.pick(['classic', 'messy', 'straight', 'default']),
       hair_position: npc.hair_position || 'back',
       hair_sides_length: npc.hair_sides_length ?? random.pick([0, 200, 400]),
-      hair_fringe_length: npc.hair_fringe_length ?? 200,
+      hair_fringe_length: npc.hair_fringe_length ?? Appearance.defaults.hair_fringe_length,
       eyeColour: npc.eyeColour || random.pick(['dark blue', 'green', 'grey', 'hazel']),
       hairColour: npc.hairColour || random.pick(['brown', 'black', 'blond', 'ginger'])
     };
@@ -269,7 +268,7 @@ export default class Model {
     nnpc.eye_colour = bodydata.eyeColour;
     filters.nnpc_eyes = Layer.colour(dol.setup.colours.eyes_map, nnpc.eye_colour, 'eyes');
 
-    nnpc.hair_colour = Appearance.hairAliases.get(bodydata.hairColour) ?? bodydata.hairColour;
+    nnpc.hair_colour = Hair.aliases.get(bodydata.hairColour) ?? bodydata.hairColour;
     filters.nnpc_brows = Layer.colour(dol.setup.colours.hair_map, nnpc.hair_colour, 'brows');
     filters.nnpc_hair = Layer.colour(dol.setup.colours.hair_map, nnpc.hair_colour, 'hair');
     filters.nnpc_hair_fringe = Layer.colour(dol.setup.colours.hair_map, nnpc.hair_colour, 'hair_fringe');

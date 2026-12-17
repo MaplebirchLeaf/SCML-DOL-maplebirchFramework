@@ -68,14 +68,13 @@ interface GuiController {
 interface GuiScope {
   $ctrl: GuiController;
   $applyAsync(): void;
-  $on(event: string, handler: () => void): void;
   t(text: string[]): string;
   languages: Array<{ code: string; readonly name: string }>;
   selectedEnabledModule: number;
   selectedDisabledModule: number;
   selectedEnabledScript: number;
   selectedDisabledScript: number;
-  clearDatabase(): Promise<void>;
+  clearLocalData(): Promise<void>;
   feedback?: string[];
   copyDiagnostics(): Promise<void>;
   isDEBUG(): boolean;
@@ -97,14 +96,9 @@ interface ScriptSource {
   jsFiles: Array<{ modName: string; filePath: string }>;
 }
 
-interface DebugPanel {
-  button: string;
-  dialog: string;
-  create(refresh: () => void): { destroy(): void };
-}
-
 export class GUIControl {
-  public readonly panels: Record<string, DebugPanel> = {};
+  public readonly localKeys: string[] = [];
+  public clearVariables?: () => void;
   public gameVersion?: () => string;
   public enabledModules: ModuleInfo[] = [];
   public disabledModules: ModuleInfo[] = [];
@@ -160,16 +154,13 @@ export class GUIControl {
         'disable',
         (modulesRecord?.value?.disabled ?? []).map(m => m.name)
       );
-      const script_valid = (script: string) => {
-        const modName = script.match(/^\[([^\]]+)\]:/)?.[1] || '';
-        return !!modName && modNames.has(modName);
-      };
-      const scripts = [...new Set((this.addon()?.jsFiles ?? []).map(entry => `[${entry.modName}]:${entry.filePath}`).filter(script_valid))];
-      const disabledScriptSet = new Set<string>((scriptRecord?.value?.disabled || []).filter(script_valid));
+      const scripts = new Set((this.addon()?.jsFiles ?? []).filter(file => modNames.has(file.modName)).map(file => `[${file.modName}]:${file.filePath}`));
+      const disabledScriptSet = new Set(scriptRecord?.value?.disabled);
       this.enabledModules = modules.filter(m => !disabledModuleNames.has(m.name));
       this.disabledModules = modules.filter(m => disabledModuleNames.has(m.name));
-      this.enabledScripts = scripts.filter(s => !disabledScriptSet.has(s));
-      this.disabledScripts = scripts.filter(s => disabledScriptSet.has(s));
+      this.enabledScripts = [];
+      this.disabledScripts = [];
+      for (const script of scripts) (disabledScriptSet.has(script) ? this.disabledScripts : this.enabledScripts).push(script);
     });
   }
 
@@ -209,13 +200,13 @@ export class GUIControl {
     await store.put({ key: 'Modules', value: { disabled: Array.from(next.values()) } });
   }
 
+  private static scriptsFor(modNames: Set<string>, scripts: string[] = []): Set<string> {
+    return new Set(scripts.filter(script => modNames.has(script.match(/^\[([^\]]+)\]:/)?.[1] ?? '')));
+  }
+
   private async scriptsStore(store: IDBPObjectStore<unknown, string[], 'settings', 'readwrite'>, modNames: Set<string>): Promise<void> {
     const record = (await store.get('Script')) as SettingRecord<ScriptStore> | undefined;
-    const disabled = new Set<string>();
-    for (const script of record?.value?.disabled || []) {
-      const modName = script.match(/^\[([^\]]+)\]:/)?.[1] || '';
-      if (modName && modNames.has(modName)) disabled.add(script);
-    }
+    const disabled = GUIControl.scriptsFor(modNames, record?.value?.disabled);
     await store.put({ key: 'Script', value: { disabled: Array.from(disabled) } });
   }
 
@@ -272,19 +263,12 @@ export class GUIControl {
 
   public async saveScripts(enabled: string[], disabled: string[]): Promise<void> {
     const modNames = await this.modNames();
-    const currentScripts = new Set([...enabled, ...disabled]);
     await this.idb.with(['settings'], 'readwrite', async tx => {
       const store = tx.objectStore('settings');
       const old = (await store.get('Script')) as SettingRecord<ScriptStore> | undefined;
-      const next = new Set<string>();
-      for (const script of old?.value?.disabled || []) {
-        const modName = script.match(/^\[([^\]]+)\]:/)?.[1] || '';
-        if (!currentScripts.has(script) && modName && modNames.has(modName)) next.add(script);
-      }
-      for (const script of disabled) {
-        const modName = script.match(/^\[([^\]]+)\]:/)?.[1] || '';
-        if (modName && modNames.has(modName)) next.add(script);
-      }
+      const next = GUIControl.scriptsFor(modNames, old?.value?.disabled);
+      for (const key of enabled) next.delete(key);
+      for (const key of GUIControl.scriptsFor(modNames, disabled)) next.add(key);
       await store.put({ key: 'Script', value: { disabled: Array.from(next) } });
     });
     await this.loadSettings(modNames);
@@ -326,8 +310,7 @@ export class GUIControl {
   }
 
   private async whenCreate(Ref: ModSubUiAngularJsModeExportInterface): Promise<void> {
-    const { translator, idb, modloader, panels } = this;
-    const entries = Object.entries(panels);
+    const { translator, idb, modloader, localKeys, clearVariables } = this;
     const typeLabel = this.typeLabel.bind(this);
     const cascadeModules = this.cascadeModules.bind(this);
     const diagnostics = this.diagnostics.bind(this);
@@ -337,9 +320,7 @@ export class GUIControl {
         componentName: 'maplebirchControlComponent',
         componentOptions: {
           bindings: { data: '<' },
-          template: widgets(Gui)
-            .replace('<!-- dialogs -->', () => entries.map(([, panel]) => panel.dialog).join(''))
-            .replace('<!-- debug-buttons -->', () => entries.map(([, panel]) => panel.button).join('')),
+          template: widgets(Gui),
           controller: [
             '$scope',
             function (this: GuiController, $scope: GuiScope) {
@@ -352,9 +333,18 @@ export class GUIControl {
                 }
               };
 
-              $scope.clearDatabase = async () => {
+              $scope.clearLocalData = async () => {
                 if (!window.confirm($scope.t(Config.ClearWarning))) return;
-                $scope.feedback = (await idb.deleteDatabase()) ? Config.Cleared : Config.ClearFailed;
+                try {
+                  for (const key of localKeys) localStorage.removeItem(key);
+                  if (await idb.deleteDatabase()) {
+                    clearVariables?.();
+                    $scope.feedback = Config.Cleared;
+                  } else $scope.feedback = Config.ClearFailed;
+                } catch (error) {
+                  modloader.diagnostics.write('Failed to clear local data', 'ERROR', 'gui', error);
+                  $scope.feedback = Config.ClearFailed;
+                }
                 $scope.$applyAsync();
               };
               $scope.copyDiagnostics = async () => {
@@ -366,11 +356,6 @@ export class GUIControl {
                 }
                 $scope.$applyAsync();
               };
-              for (const [name, panel] of entries) {
-                const controller = panel.create(() => $scope.$applyAsync());
-                Object.assign(this, { [name]: controller });
-                $scope.$on('$destroy', () => controller.destroy());
-              }
 
               this.$onInit = () => {
                 $scope.languages = $scope.$ctrl.data.text.Languages.map((lang: string[]) => ({

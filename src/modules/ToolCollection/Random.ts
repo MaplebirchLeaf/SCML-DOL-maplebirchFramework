@@ -11,6 +11,12 @@ export interface RandState {
 class Random {
   public static readonly log: ScopedLog = maplebirch.infra.diagnostics.scoped('rand');
 
+  public static seedOf(key: string): number {
+    let seed = 2166136261;
+    for (const ch of key) seed = Math.imul(seed ^ ch.charCodeAt(0), 16777619);
+    return seed >>> 0;
+  }
+
   public static create(state: Partial<RandState> = {}): Random {
     return new Random(state);
   }

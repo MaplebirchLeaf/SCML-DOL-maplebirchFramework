@@ -1,4 +1,4 @@
-import { clone } from '../../../../utils/object';
+import { clone, fill } from '../../../../utils/object';
 import Foodstuff, { type FoodstuffConfig } from './Foodstuff';
 import { isKey, isRecord } from '../../../../utils/config';
 import dol from '../../Host';
@@ -24,14 +24,15 @@ export interface FishConfig {
 
 export type FishData = Omit<FishConfig, 'foodstuff'> & Required<Pick<FishConfig, 'preferredSeason' | 'preferredLocation' | 'cookable'>>;
 
-export const fishData: Record<string, FishConfig> = Object.create(null);
-export const fishingLocationData: Partial<Record<FishingLocation, Record<string, number>>> = {};
 const locations: FishingLocation[] = ['fishingBeach', 'fishingPier', 'fishingCoastPath', 'fishingForestLake', 'fishingMoor'];
 const seasons: FishingSeason[] = ['spring', 'summer', 'autumn', 'winter'];
 const behaviors: FishBehavior[] = ['runner', 'darter', 'panicked', 'anchor', 'thrasher', 'slipper'];
 
 class Fishing {
-  public static addFish(key: string, config: FishConfig): boolean {
+  public static readonly data: Record<string, FishConfig> = Object.create(null);
+  public static readonly locations: Partial<Record<FishingLocation, Record<string, number>>> = {};
+
+  public static add(key: string, config: FishConfig): boolean {
     if (!isKey(key) || !isRecord(config)) return false;
     if (!Number.isFinite(config.minSize) || config.minSize <= 0 || !Number.isFinite(config.maxSize) || config.maxSize < config.minSize) return false;
     if (typeof config.icon !== 'string' || !config.icon.trim() || !isRecord(config.locations)) return false;
@@ -47,37 +48,37 @@ class Fishing {
     if (config.requiresBaitFish && !game) return false;
     if (game && (!behaviors.includes(game.behavior) || !Number.isFinite(game.maxStamina) || game.maxStamina <= 0 || !Number.isFinite(game.armFatigueDifficulty) || game.armFatigueDifficulty <= 0))
       return false;
-    fishData[key] = clone(config);
-    Foodstuff.add(key, {
+    Fishing.data[key] = clone(config);
+    const item = (Foodstuff.data[key] ??= {});
+    fill(item, {
       category: 'seafood',
       kitchen_item_type_icon: 'recipe-seafood.png',
       icon: config.icon.replace(/^fish\//, ''),
-      ...config.foodstuff,
-      ...(config.isBaitFish ? { is_fishing_bait: true } : {})
+      ...config.foodstuff
     });
+    if (config.isBaitFish) item.is_fishing_bait = true;
     return true;
   }
 
-  public static addBait(key: string, config: FoodstuffConfig): void {
-    if (!isKey(key) || !isRecord(config)) return;
-    Foodstuff.add(key, { ...config, is_fishing_bait: true });
+  public static addBait(key: string, config: FoodstuffConfig): boolean {
+    return isRecord(config) && Foodstuff.add(key, { ...config, is_fishing_bait: true });
   }
 
-  public static configureLocation(location: FishingLocation, weights: Record<string, number>): boolean {
+  public static configure(location: FishingLocation, weights: Record<string, number>): boolean {
     if (!locations.includes(location) || !isRecord(weights)) return false;
     if (!Object.entries(weights).every(([key, weight]) => isKey(key) && Number.isFinite(weight) && weight >= 0)) return false;
-    fishingLocationData[location] = { ...fishingLocationData[location], ...weights };
+    Fishing.locations[location] = { ...Fishing.locations[location], ...weights };
     return true;
   }
 
   public static apply(): void {
     const target = dol.setup.fishing.lootTables.fish;
-    for (const [key, config] of Object.entries(fishData)) {
+    for (const [key, config] of Object.entries(Fishing.data)) {
       const { foodstuff: _foodstuff, ...fish } = clone(config) as FishConfig;
       target[key] = { preferredSeason: [], preferredLocation: [], preferredBait: 'bait_worm', cookable: false, ...fish };
     }
     for (const location of locations) {
-      for (const [key, weight] of Object.entries(fishingLocationData[location] ?? {})) {
+      for (const [key, weight] of Object.entries(Fishing.locations[location] ?? {})) {
         if (!target[key]) throw new Error(`Unknown fish at ${location}: ${key}`);
         target[key].locations[location] = weight;
       }

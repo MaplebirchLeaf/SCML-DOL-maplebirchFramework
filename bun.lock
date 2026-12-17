@@ -5,8 +5,6 @@
     "": {
       "name": "maplebirch",
       "dependencies": {
-        "acorn": "8.19.2",
-        "diff": "9.0.0",
         "fflate": "^0.8.4",
         "howler": "^2.2.4",
         "idb": "^8.0.4",
@@ -23,6 +21,7 @@
         "@types/jquery": "^3.5.34",
         "@types/node": "^26.6.12",
         "@types/twine-sugarcube": "^2.37.3",
+        "acorn": "8.19.2",
         "adm-zip": "^0.6.1",
         "bumpp": "^12.3.0",
         "oxfmt": "^0.83.0",
@@ -268,8 +267,6 @@
     "confbox": ["confbox@0.3.2", "", {}, "sha512-ZUAKhKlkCOrIGKc8cj7zek9s9z1mveHif/25nUshI2BzCRzF7KH7KHa+Lnh2ubq+e1tIlaFuP763mzW4qVoehg=="],
 
     "defu": ["defu@6.1.7", "", {}, "sha512-7z22QmUWiQ/2d0KkdYmANbRUVABpZ9SNYyH5vx6PZ+nE5bcC0l7uFvEfHlyld/HcGBFTL536ClDt3DEcSlEJAQ=="],
-
-    "diff": ["diff@9.0.0", "", {}, "sha512-svtcdpS8CgJyqAjEQIXdb3OjhFVVYjzGAPO8WGCmRbrml64SPw/jJD4GoE98aR7r25A0XcgrK3F02yw9R/vhQw=="],
 
     "exsolve": ["exsolve@1.2.0", "", {}, "sha512-h1pQPR9XoeSMdntRNCjyTznaume4UpfXrULBnlkZ2CUM/G5eSa+pBByGldO5uR8dxbPC+OuJXsPPNf+JZ81ADg=="],
 

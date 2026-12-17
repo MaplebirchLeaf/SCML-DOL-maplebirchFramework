@@ -35,12 +35,12 @@
   <div class='settingsHeader options'><<lanSwitch 'Mod Transformations' '模组转化'>></div>
   <<if $_mod_transformations.length>>
     <div class='settingsToggleItem'>
-      <span class='gold'><<lanSwitch 'Transformation Type' '转化种类'>></span><br>
+      <span class='gold'><<lanSwitch 'Transformation Types' '转化种类'>></span><br>
       <<for _mod_transformation range $_mod_transformations>>
         <<capture _mod_transformation>>
           <<set $_config to maplebirch.char.transformation.config.get(_mod_transformation)>>
           <<if $_config?.icon>><<= $_config.icon>><</if>>
-          <<= maplebirch.t(_mod_transformation)>>：
+          <<= maplebirch.t(_mod_transformation)>><<lanSwitch ': ' '：'>>
           <<lanLink 'set' 'capitalize'>>
             <<run maplebirch.char.transformation.setTransform(_mod_transformation)>>
             <<updatesidebarimg>>

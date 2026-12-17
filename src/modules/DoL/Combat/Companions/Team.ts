@@ -65,16 +65,15 @@ export default abstract class Team {
     if (!npc || typeof npc !== 'object') return;
     const vars = dol.variables;
     if (typeof npc.nam === 'string' && dol.characters.npc[npc.nam] === npc) return { source: 'named', key: npc.nam };
+    if (typeof npc.per === 'string' && vars.per_npc[npc.per] === npc) return { source: 'per', key: npc.per };
     const key = Object.keys(vars.per_npc ?? {}).find(key => vars.per_npc[key] === npc);
     return key ? { source: 'per', key } : undefined;
   }
 
   protected resolveNPC(member: CompanionReference): CompanionNPC | undefined {
-    if (member.source === 'named') {
-      const npc = dol.characters.npc[member.key];
-      return npc?.init === 1 ? npc : undefined;
-    }
-    const npc = dol.variables.per_npc?.[member.key];
+    const named = member.source === 'named';
+    const npc = this.combat.core.npc.get(named ? member.key : 'per:' + member.key);
+    if (named) return npc?.init === 1 ? npc : undefined;
     return npc && typeof npc.type === 'string' && typeof npc.fullDescription === 'string' ? npc : undefined;
   }
 

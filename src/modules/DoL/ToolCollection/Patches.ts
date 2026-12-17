@@ -4,11 +4,11 @@ import Patch, { type PatchDefinition } from '../../ToolCollection/Patch';
 import Traits, { traitsData } from './Patches/Traits';
 import Location, { locationData } from './Patches/Location';
 import Bodywriting, { bodywritingData } from './Patches/Bodywriting';
-import Foodstuff, { foodstuffData } from './Patches/Foodstuff';
+import Foodstuff from './Patches/Foodstuff';
 import Antiques, { antiquesData } from './Patches/Antiques';
 import Tips, { tipsData } from './Patches/Tips';
-import Pills, { pillsData } from './Patches/Pills';
-import Fishing, { fishData, fishingLocationData } from './Patches/Fishing';
+import Pills from './Patches/Pills';
+import Fishing from './Patches/Fishing';
 import Feats from './Patches/Feats';
 import FeatBoosts from './Patches/FeatBoosts';
 
@@ -27,97 +27,52 @@ export default class DoLPatches {
     tool.macro.after(
       'museumdonate',
       function () {
+        if (!Object.keys(antiquesData).length) return;
         $(this.output).wiki('<<for _maplebirch_antique range Object.keys(maplebirch.tool.patch.antiques.data)>><<museumAntiqueStatus _maplebirch_antique "talk">><</for>>');
       },
       'storyinit'
     );
-    const pills = new Pills();
-    const translate = (text: string) => core.auto(text);
-    const injectTraits = (data: Parameters<typeof Traits.inject>[0]) => Traits.inject(data, translate);
+    const translate = core.auto.bind(core);
     const definitions = {
       traits: {
-        api: {
-          data: traitsData,
-          add: Traits.add,
-          inject: injectTraits
-        }
+        api: { data: traitsData, add: Traits.add, inject: (data: Parameters<typeof Traits.inject>[0]) => Traits.inject(data, translate) }
       },
       feats: {
         api: { add: Feats.add },
         init: Feats.apply
       },
       featBoosts: {
-        api: {
-          data: FeatBoosts.data,
-          add: FeatBoosts.add,
-          has: FeatBoosts.has,
-          text: FeatBoosts.text,
-          setup: FeatBoosts.setup,
-          refresh: FeatBoosts.refresh,
-          apply: FeatBoosts.apply
-        }
+        api: { data: FeatBoosts.data, add: FeatBoosts.add, has: FeatBoosts.has, text: FeatBoosts.text, setup: FeatBoosts.setup, refresh: FeatBoosts.refresh, apply: FeatBoosts.apply }
       },
       location: {
-        api: {
-          data: locationData,
-          configure: Location.configure,
-          apply: Location.apply
-        },
+        api: { data: locationData, add: Location.add, homes: Location.homes, configure: Location.configure, apply: Location.apply },
         init: Location.apply
       },
       bodywriting: {
-        api: {
-          data: bodywritingData,
-          add: Bodywriting.add,
-          delete: Bodywriting.delete,
-          apply: Bodywriting.apply
-        },
+        api: { data: bodywritingData, add: Bodywriting.add, delete: Bodywriting.delete, apply: Bodywriting.apply },
         init: Bodywriting.apply
       },
       fishing: {
-        api: {
-          data: fishData,
-          locations: fishingLocationData,
-          add: Fishing.addFish,
-          addBait: Fishing.addBait,
-          configure: Fishing.configureLocation,
-          apply: Fishing.apply
-        },
+        api: { data: Fishing.data, locations: Fishing.locations, add: Fishing.add, addBait: Fishing.addBait, configure: Fishing.configure, apply: Fishing.apply },
         init: Fishing.apply
       },
       foodstuff: {
-        api: {
-          data: foodstuffData,
-          add: Foodstuff.add,
-          apply: Foodstuff.apply
-        },
+        api: { data: Foodstuff.data, add: Foodstuff.add, consume: Foodstuff.consume, apply: Foodstuff.apply },
         init: Foodstuff.applySetup,
         state: Foodstuff.syncState
       },
       antiques: {
-        api: {
-          data: antiquesData,
-          add: Antiques.add,
-          inject: Antiques.inject
-        },
+        api: { data: antiquesData, add: Antiques.add, inject: Antiques.inject },
         available: () => !!dol.variables.museumAntiques?.antiques,
         state: () => new core.SugarCube.Wikifier(null, '<<museumAntiqueText>>')
       },
       tips: {
-        api: {
-          data: tipsData,
-          add: Tips.add,
-          apply: Tips.apply,
-          inject: Tips.inject
-        },
+        api: { data: tipsData, add: Tips.add, apply: Tips.apply, inject: Tips.inject },
         init: Tips.apply
       },
       pills: {
-        api: {
-          data: pillsData,
-          add: Pills.add
-        },
-        init: () => pills.apply()
+        api: { data: Pills.data, add: Pills.add },
+        init: Pills.apply
       }
     } satisfies Record<string, PatchDefinition>;
     for (const [name, definition] of Object.entries<PatchDefinition>(definitions)) patch.add(name, definition);

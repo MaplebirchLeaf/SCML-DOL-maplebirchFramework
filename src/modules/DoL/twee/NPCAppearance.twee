@@ -38,7 +38,7 @@
 
 <<widget 'maplebirchNPCColours'>>
   <<set _kind to _args[0], _field to _args[1]>>
-  <<set _colours to maplebirch.npc.Sidebar.appearance.colours(_kind, $NPCName[_npcId][_field])>>
+  <<set _colours to maplebirch.char.colours(_kind, $NPCName[_npcId][_field])>>
   <<set _path to '$NPCName[_npcId].' + _field>>
   <<for _colour range _colours>>
     <label class='d-inline-flex'><span @class='_colour.css'><<= _colour.name>></span> <<radiobutton _path _colour.key autocheck>></label> |
@@ -63,7 +63,7 @@
       <</lanLink>>
     <</if>>
     <div class='makeupList no-numberify'>
-      <<for _colour range maplebirch.npc.Sidebar.appearance.colours(_kind, _current)>>
+      <<for _colour range maplebirch.char.colours(_kind, _current)>>
         <<capture _colour>>
           <span @class="_current is _colour.key ? 'makeupWorn' : 'makeupItem'">
             <<button '_colour.name <span @class="_colour.css"><span class="colour-sample"></span></span>'>>

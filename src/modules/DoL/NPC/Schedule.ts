@@ -1,9 +1,9 @@
 import maplebirch from '../../../core';
 import dol from '../Host';
+import type { DateRule } from '../Dynamic';
 
-export interface ScheduleCondition {
-  (date: EnhancedDate): boolean;
-}
+export type ScheduleCondition = (date: EnhancedDate) => boolean;
+type ScheduleRule = ScheduleCondition | DateRule;
 
 export type ScheduleTime = number | [number, number?];
 export interface ScheduleEntry {
@@ -20,7 +20,7 @@ export interface DailyScheduleConfig extends ScheduleEntry {
 }
 
 export interface SpecialScheduleConfig {
-  condition: ScheduleCondition;
+  condition: ScheduleRule;
   location: ScheduleLocation;
 }
 
@@ -322,8 +322,18 @@ export class Schedule {
     this.schedules.clear();
   }
 
+  public static present(location: string): string[] {
+    if (!location) return [];
+    const people: string[] = [];
+    for (const [id, schedule] of this.schedules) if (schedule.location === location) people.push(id);
+    return people;
+  }
+
   public static get npcList(): string[] {
-    return [...new Set([...dol.setup.NPCNameList, ...this.schedules.keys()])];
+    const people = new Set(dol.setup.NPCNameList);
+    for (const key of Object.keys(dol.variables.per_npc ?? {})) people.add('per:' + key);
+    for (const id of this.schedules.keys()) if (!id.startsWith('per:')) people.add(id);
+    return [...people];
   }
 
   public static get location(): Record<string, string> {
@@ -331,7 +341,7 @@ export class Schedule {
   }
 
   public daily: Destination[] = [];
-  private readonly rules = new Map<ScheduleCondition, ScheduleLocation>();
+  private readonly rules = new Map<ScheduleRule, ScheduleLocation>();
 
   public at(scheduleConfig: ScheduleTime, location: Destination): this {
     const [start, end = start] = Array.isArray(scheduleConfig) ? scheduleConfig : [scheduleConfig];
@@ -344,12 +354,12 @@ export class Schedule {
     return this;
   }
 
-  public when(condition: ScheduleCondition, location: ScheduleLocation): this {
+  public when(condition: ScheduleRule, location: ScheduleLocation): this {
     this.rules.set(condition, location);
     return this;
   }
 
-  public remove(condition: ScheduleCondition): this {
+  public remove(condition: ScheduleRule): this {
     this.rules.delete(condition);
     return this;
   }
@@ -360,6 +370,7 @@ export class Schedule {
 
   public get current(): ScheduleEntry {
     if (this.base) return { ...this.base };
+    if (this.name?.startsWith('per:') && !maplebirch.npc.get(this.name)) return { location: '' };
     if (!this.bound) {
       const result = this.plan();
       if (result) return result;
@@ -383,7 +394,7 @@ export class Schedule {
       date.original = original;
       for (const [condition, location] of this.rules) {
         try {
-          if (!condition(date)) continue;
+          if (!(typeof condition === 'function' ? condition(date) : maplebirch.dynamic.Time.matches(condition, date))) continue;
           const result = typeof location === 'function' ? location(date) : location;
           if (result instanceof Schedule) return result.current;
           if (result == null) return date.schedule.current;

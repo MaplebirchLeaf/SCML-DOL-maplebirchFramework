@@ -10,12 +10,12 @@
 'cloud.save.description.none': 未提供存档描述
 'cloud.save.column.name': '编号 / 名称'
 'cloud.save.column.description': 描述
-'cloud.save.code.hint': '粘贴存档码，或根据当前进度生成存档码。'
-'cloud.save.action.code.current': '生成存档码'
-'cloud.save.action.code.export': '导出槽位码'
+'cloud.save.code.hint': '粘贴存档码，或点击「获取存档码」读取当前进度。'
+'cloud.save.action.code.current': '获取存档码'
+'cloud.save.action.code.export': '导出存档码'
 'cloud.save.action.code.upload': '上传存档码'
 'cloud.save.action.code.download': '下载存档码'
-'cloud.save.action.code.load': '载入存档码'
+'cloud.save.action.code.load': '加载存档码'
 'cloud.save.slot.autosave': '自动存档'
 'cloud.save.slot.latest': 最新
 'cloud.save.slot.empty': '暂无本地存档'
@@ -34,7 +34,7 @@
 'cloud.save.confirm.download': '将云端的「{slot}」恢复到本地吗？本地同一槽位的存档将被覆盖。'
 'cloud.save.confirm.upload': '将本地的「{slot}」上传至云端吗？云端同一槽位的存档将被覆盖。'
 'cloud.save.confirm.code.upload': '确定用输入框中的存档码覆盖云端存档码吗？留空时将上传当前游戏进度。'
-'cloud.save.confirm.code.load': '确定载入这份存档码吗？当前未保存的进度将丢失。'
+'cloud.save.confirm.code.load': '确定加载这份存档码吗？当前未保存的进度将丢失。'
 'cloud.save.slot.number': '存档 {n}'
 'cloud.save.error.local': '所选槽位没有本地存档，请选择已有存档。'
 'cloud.save.error.remote': '未找到该云端存档，请刷新列表。'

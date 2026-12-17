@@ -1,6 +1,6 @@
-'framework.notice.desc': '秋枫白桦帮助模组为游戏添加角色、剧情和立绘。你可以在游戏选项中调整框架设置。'
+'framework.notice.desc': '秋枫白桦为模组提供人物、剧情和立绘等功能。可在游戏「选项」中调整框架设置。'
 'framework.notice.issue.title': '遇到问题了？'
 'framework.notice.issue.mod': '如果某个模组的剧情或功能出现问题，请先联系该模组的作者。'
 'framework.notice.issue.framework': '如果问题与框架有关，或你不确定原因，可以联系框架作者。'
-'framework.notice.issue.report': '反馈时请尽量附上截图和复现步骤。打开模组加载器中的框架设置，点击「复制诊断信息」即可复制游戏版本和模组列表。'
+'framework.notice.issue.report': '反馈时请附上截图和复现步骤。在 ModLoader 的框架面板中选择「复制诊断信息」，可获取游戏版本和模组列表。'
 'framework.notice.confirm': '继续游戏'

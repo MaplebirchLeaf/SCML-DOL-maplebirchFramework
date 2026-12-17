@@ -13,6 +13,11 @@ import Menus from './ToolCollection/Menus';
 import { zones, specialWidget, defaultData, locationPassage, widgetPassage } from './ToolCollection/Zones';
 
 export type { FrameworkConfig, Patches };
+export type { FoodstuffConfig, FoodstuffItem } from './ToolCollection/Patches/Foodstuff';
+export type { FishConfig, FishData, FishingLocation, FishingSeason, FishBehavior } from './ToolCollection/Patches/Fishing';
+export type { PillConfig } from './ToolCollection/Patches/Pills';
+export type { AntiqueConfig } from './ToolCollection/Patches/Antiques';
+export type { PlaceConfig, LocationConfig, LocationConfigOptions } from './ToolCollection/Patches/Location';
 
 class DoLToolCollection extends ToolCollection {
   public readonly overlay = Overlay;

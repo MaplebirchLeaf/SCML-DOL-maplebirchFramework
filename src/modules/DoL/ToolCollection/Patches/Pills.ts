@@ -15,32 +15,36 @@ export interface PillConfig {
   take: () => void;
 }
 
-export const pillsData: Record<string, PillConfig> = Object.create(null);
-const text = (value: Text | undefined) => (typeof value === 'function' ? value() : (value ?? ''));
-
 class Pills {
-  private installed = false;
+  public static readonly data: Record<string, PillConfig> = Object.create(null);
+  private static installed = false;
+
+  private static text(value?: Text): string {
+    return typeof value === 'function' ? value() : (value ?? '');
+  }
 
   public static add(name: string, config: PillConfig): void {
     if (!isKey(name) || !config || !['owned', 'doseTaken', 'canTake', 'take'].every(key => typeof Reflect.get(config, key) === 'function')) throw new TypeError(`Invalid pill registration: ${name}`);
-    pillsData[name] = config;
+    Pills.data[name] = config;
   }
 
-  public apply(): void {
+  public static apply(): void {
+    const entries = Object.entries(Pills.data);
+    if (!entries.length) return;
     const pills: { name: string; type: string }[] = dol.setup.pills;
-    for (const [name, config] of Object.entries(pillsData)) {
+    for (const [name, config] of entries) {
       const index = pills.findIndex(item => item.name === name);
       if (index >= 0 && pills[index].type !== 'maplebirch pill') throw new Error(`Pill name already exists: ${name}`);
       const item = {
         name,
         get cn_name() {
-          return text(config.cn_name) || name;
+          return Pills.text(config.cn_name) || name;
         },
         get description() {
-          return text(config.description);
+          return Pills.text(config.description);
         },
         get warning_label() {
-          return text(config.warning_label);
+          return Pills.text(config.warning_label);
         },
         type: 'maplebirch pill',
         subtype: name,
@@ -60,7 +64,7 @@ class Pills {
       if (index >= 0) pills[index] = item;
       else pills.push(item);
     }
-    if (this.installed || !Object.keys(pillsData).length) return;
+    if (Pills.installed) return;
     const host = window;
     if (typeof host.onTakeClick !== 'function' || typeof host.onAutoTakeClick !== 'function' || typeof host.initPillContextButtons !== 'function')
       throw new Error('Original medicine drawer functions are unavailable');
@@ -68,21 +72,21 @@ class Pills {
     const auto = host.onAutoTakeClick;
     const context = host.initPillContextButtons;
     host.onTakeClick = (name, type) => {
-      const config = pillsData[name];
+      const config = Pills.data[name];
       if (!config) return take.call(host, name, type);
       if (config.owned() > 0 && config.canTake()) config.take();
     };
     host.onAutoTakeClick = (name, type) => {
-      if (!Object.hasOwn(pillsData, name)) return auto.call(host, name, type);
+      if (!Object.hasOwn(Pills.data, name)) return auto.call(host, name, type);
     };
     host.initPillContextButtons = item => {
       context.call(host, item);
-      if (Object.hasOwn(pillsData, item.name)) {
+      if (Object.hasOwn(Pills.data, item.name)) {
         document.getElementById('hpi_take_every_morning')?.classList.add('hidden');
         document.getElementById('hpi_take_pills')?.classList.add('hpi_take_me_single');
       }
     };
-    this.installed = true;
+    Pills.installed = true;
   }
 }
 

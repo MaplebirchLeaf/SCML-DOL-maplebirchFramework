@@ -49,7 +49,7 @@ interface CloudSaveTools {
 }
 
 export class CloudSave {
-  private static readonly PANEL_STORAGE_KEY = 'maplebirch.cloudSave.panel';
+  public static readonly PANEL_STORAGE_KEY = 'maplebirch.cloudSave.panel';
   private static readonly REQUEST_TIMEOUT = 15_000;
   public readonly widget = widgets(panel);
   public database?: () => SaveDatabase | undefined;

@@ -53,7 +53,17 @@ export interface TimeData {
   isLeap?: boolean;
 }
 
+export interface DateRule {
+  year?: number;
+  month?: number;
+  day?: number;
+  weekDay?: number | readonly number[];
+  every?: number;
+  from?: number;
+}
+
 export interface TimeEventOptions extends EventOptions {
+  date?: DateRule;
   action?: (data: TimeData) => void;
   cond?: (data: TimeData) => boolean;
   accumulate?: AccumulateConfig;
@@ -88,24 +98,26 @@ const unitEvents: Array<{ type: TimeEventType; unit: TimeUnit; exact?: keyof Non
 ];
 
 class TimeEvent extends Event {
-  protected override readonly eventName = 'TimeEvent';
+  private readonly date?: DateRule;
   private action?: (data: TimeData) => void;
   private cond: (data: TimeData) => boolean;
-  private exact: boolean;
+  private readonly exact: boolean;
+  private readonly point?: keyof NonNullable<TimeData['exactPoints']>;
   private accumulate?: AccumulateConfig;
-  private accumulated = 0;
   private target = 1;
 
   public constructor(
     id: string,
     public readonly type: TimeEventType,
     options: TimeEventOptions,
-    log: DoLDynamic['log']
+    manager: DoLDynamic
   ) {
-    super(id, options, log);
+    super(id, options, manager, type);
+    this.date = options.date;
     this.action = options.action;
     this.cond = options.cond ?? (() => true);
     this.exact = !!options.exact;
+    if (this.exact) this.point = unitEvents.find(entry => entry.type === type)?.exact;
     this.accumulate = options.accumulate;
     if (this.accumulate) this.target = Math.max(1, Math.floor(this.accumulate.target ?? 1));
   }
@@ -124,11 +136,15 @@ class TimeEvent extends Event {
     ];
     const delta = seconds ? Math.abs(data.diffSeconds ?? (data.changes?.[accumulate.unit] ?? 0) * seconds) : (data.changes?.[accumulate.unit] ?? 0);
     if (!Number.isFinite(delta) || delta <= 0) return false;
-    this.accumulated += delta;
+    const timer = this.timer;
+    const elapsed = (timer.elapsed ?? 0) + delta;
     const target = this.target * (seconds ?? 1);
-    if (this.accumulated < target || (this.exact && !this.isExactPoint(data))) return false;
-    const count = Math.floor(this.accumulated / target);
-    this.accumulated %= target;
+    if (elapsed < target || (this.exact && !this.isExactPoint(data))) {
+      timer.elapsed = elapsed;
+      return false;
+    }
+    const count = Math.floor(elapsed / target);
+    timer.elapsed = elapsed % target;
     return this.execute({
       ...data,
       triggeredByAccumulator: {
@@ -140,30 +156,13 @@ class TimeEvent extends Event {
   }
 
   private execute(data: TimeData): boolean {
-    if (!this.evaluate('cond', this.cond, data) || !this.action) return false;
-    return this.invoke('action', this.action, data) && this.once;
+    if (!this.action || !this.ready() || (this.date && !TimeManager.matches(this.date, data.currentDate ?? data.prevDate))) return false;
+    return this.evaluate('cond', this.cond, data) && this.fire(this.action, data) && this.once;
   }
 
   private isExactPoint(data: TimeData): boolean {
     if (!data.prevDate || !data.currentDate) return false;
-    switch (this.type) {
-      case 'onHour':
-        return !!data.exactPoints?.hour;
-      case 'onDay':
-        return !!data.exactPoints?.day;
-      case 'onWeek':
-        return !!data.exactPoints?.week;
-      case 'onMonth':
-        return !!data.exactPoints?.month;
-      case 'onYear':
-        return !!data.exactPoints?.year;
-      case 'onMin':
-        return !!data.exactPoints?.min;
-      case 'onSec':
-        return (data.diffSeconds ?? 0) !== 0;
-      default:
-        return true;
-    }
+    return this.point ? !!data.exactPoints?.[this.point] : this.type !== 'onSec' || data.diffSeconds !== 0;
   }
 }
 
@@ -199,12 +198,40 @@ export class TimeManager {
   }
 
   public add(type: TimeEventType, id: string, options: TimeEventOptions): boolean {
-    const event = new TimeEvent(id, type, options, this.log);
+    const event = new TimeEvent(id, type, options, this.manager);
     return this.timeEvents[type]?.add(id, event, -event.priority) ?? false;
   }
 
   public remove(type: TimeEventType, id: string): boolean {
     return this.timeEvents[type]?.remove(id) ?? false;
+  }
+
+  public readonly matches = TimeManager.matches;
+
+  public static matches(rule: DateRule, date = Time.date): boolean {
+    const { year, month, day, weekDay, every = 1, from } = rule;
+    if (year != null && date.year !== year) return false;
+    if (month != null && date.month !== month) return false;
+    if (day != null && date.day !== day) return false;
+    if (weekDay != null && !(typeof weekDay === 'number' ? weekDay === date.weekDay : weekDay.includes(date.weekDay))) return false;
+    if (every === 1 && from == null) return true;
+    const unit = TimeConstants.secondsPerDay;
+    const days = Math.floor(date.timeStamp / unit) - Math.floor((from ?? 0) / unit);
+    return (from == null || days >= 0) && Number.isInteger(every) && every > 0 && days % every === 0;
+  }
+
+  public *dates({ prevDate, currentDate }: TimeData, rule: DateRule = {}): Generator<DateTime> {
+    if (!prevDate || !currentDate) return;
+    const day = TimeConstants.secondsPerDay;
+    for (let at = prevDate.midnight.timeStamp + day; at <= currentDate.timeStamp; at += day) {
+      const date = new DateTime(at);
+      if (this.matches(rule, date)) yield date;
+    }
+  }
+
+  public periods({ prevDate, currentDate }: TimeData, seconds: number, from = 0): number {
+    if (!prevDate || !currentDate || !Number.isFinite(seconds) || seconds <= 0) return 0;
+    return Math.floor((currentDate.timeStamp - from) / seconds) - Math.floor((prevDate.timeStamp - from) / seconds);
   }
 
   public timeTravel(options: TimeTravelOptions = {}): boolean {
@@ -302,8 +329,8 @@ export class TimeManager {
   private timeData(prevDate: DateTime, currentDate: DateTime, passedSeconds: number): TimeData {
     const elapsedSeconds = currentDate.timeStamp - prevDate.timeStamp;
     const absoluteSeconds = Math.abs(elapsedSeconds);
-    const prevYear = prevDate.year > 0 ? prevDate.year : prevDate.year + 1;
-    const currentYear = currentDate.year > 0 ? currentDate.year : currentDate.year + 1;
+    const prevYear = DateTime.toSerialYear(prevDate.year);
+    const currentYear = DateTime.toSerialYear(currentDate.year);
     const yearCrossed = prevDate.year !== currentDate.year;
     const monthCrossed = yearCrossed || prevDate.month !== currentDate.month;
     const dayCrossed = monthCrossed || prevDate.day !== currentDate.day;

@@ -3,7 +3,7 @@ import type { ModBootJson } from '@scml/types/sugarcube-2-ModLoader/ModLoader';
 import Diagnostics from '../../../infra/Diagnostics';
 import Slots from './Clothes/Slots';
 import { clone } from '../../../utils/object';
-import dol from '../Host';
+import dol, { type DoLVariables } from '../Host';
 
 const addon = 'ModdedClothesAddon';
 type SlotFile = { key: string; filePath: string };
@@ -25,6 +25,7 @@ export interface OutfitConfig {
 type Outfit = Omit<OutfitConfig, 'requirements' | 'restoreWhen'> & { requirements: () => boolean; restoreWhen?: () => boolean };
 
 class Clothes extends Slots {
+  private readonly added = new Set<string>();
   private readonly sets = new Map<string, Outfit>();
 
   public prepare(): void {
@@ -147,9 +148,20 @@ class Clothes extends Slots {
         const name = typeof piece === 'string' ? piece : piece.name;
         const item = dol.setup.specialClothes.find((entry: { name: string }) => entry.name === name);
         if (item) item.sets.pushUnique(id);
-        else dol.setup.specialClothes.push({ name, sets: [id] });
+        else {
+          dol.setup.specialClothes.push({ name, sets: [id] });
+          this.added.add(name);
+        }
         if (typeof piece !== 'string') dol.setup.clothes[piece.slot]?.find((entry: { name: string }) => entry.name === name)?.shop?.pushUnique(...set.shop);
       }
+    }
+  }
+
+  public clear(vars: DoLVariables): void {
+    if (this.added.size && vars.specialClothes) vars.specialClothes = vars.specialClothes.filter(({ name }: { name: string }) => !this.added.has(name));
+    for (const id of this.slots) {
+      for (const entries of [vars.worn, vars.carried, vars.store, vars.wardrobe, vars.tryOn?.tryingOn, vars.tryOn?.ownedStored]) delete entries?.[id];
+      for (const wardrobe of Object.values(vars.wardrobes ?? {})) if (isRecord(wardrobe) && Array.isArray(wardrobe.handheld)) delete wardrobe[id];
     }
   }
 

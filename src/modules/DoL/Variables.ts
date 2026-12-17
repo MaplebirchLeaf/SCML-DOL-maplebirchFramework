@@ -2,7 +2,9 @@ import maplebirch, { type MaplebirchCore } from '../../core';
 import type { ScopedLog } from '../../infra/Diagnostics';
 import { clone, cover, fill } from '../../utils';
 import Diagnostics from '../../infra/Diagnostics';
-import dol from './Host';
+import dol, { type DoLVariables } from './Host';
+import Foodstuff from './ToolCollection/Patches/Foodstuff';
+import Antiques from './ToolCollection/Patches/Antiques';
 
 const variableSources = ['gameStartOnly', 'variablesStart2', 'backComp'] as const;
 export type VariableSource = (typeof variableSources)[number];
@@ -36,7 +38,7 @@ interface HairGradientsReturn {
 }
 
 class Variables {
-  private static readonly OPTIONS_STORAGE_KEY = 'maplebirchFrameworkOptions';
+  public static readonly OPTIONS_STORAGE_KEY = 'maplebirchFrameworkOptions';
   private static readonly moduleOptions: OptionsData = Object.create(null);
 
   public static hairgradients(): HairGradientsReturn {
@@ -113,25 +115,12 @@ class Variables {
         return null;
       }
 
-      if (action === 'reset') {
-        dol.variables.options ??= {};
-        dol.variables.options.maplebirch = clone(Variables.options);
-        void this.core.trigger(':options', action);
-        return null;
-      }
-
-      const raw = localStorage.getItem(Variables.OPTIONS_STORAGE_KEY);
-      if (!raw) return null;
-      const parsed = JSON.parse(raw);
-      const saved = this.core.lodash.isPlainObject(parsed) ? parsed : null;
-
-      if (action === 'restore' && saved) {
-        dol.variables.options ??= {};
-        dol.variables.options.maplebirch = saved;
-        this.check();
-        void this.core.trigger(':options', action);
-      }
-
+      const saved = action === 'reset' ? null : JSON.parse(localStorage.getItem(Variables.OPTIONS_STORAGE_KEY) ?? 'null');
+      if (action !== 'reset' && !this.core.lodash.isPlainObject(saved)) return null;
+      if (action === 'load') return saved;
+      const options = (dol.variables.options ??= {});
+      options.maplebirch = saved ? fill(saved, Variables.options) : clone(Variables.options);
+      void this.core.trigger(':options', action);
       return saved;
     } catch (error) {
       this.log(`框架设置存储处理失败: ${Diagnostics.message(error)}`, 'WARN');
@@ -145,13 +134,30 @@ class Variables {
     options.maplebirch = fill(current ?? {}, Variables.options);
   }
 
+  public clear(): void {
+    const state = this.core.host.sugarcube.runtime?.State;
+    if (!state) return;
+    // SugarCube 导出使用段落历史，当前 V 是单独的活动副本。
+    for (const { variables } of [state.active, ...state.history]) {
+      const vars = variables as DoLVariables;
+      if (!vars.maplebirch && !vars.options?.maplebirch) continue;
+      this.core.npc.clear(vars);
+      this.core.char.clear(vars);
+      Foodstuff.clear(vars);
+      Antiques.clear(vars);
+      delete variables.maplebirch;
+      delete vars.options?.maplebirch;
+    }
+  }
+
   private state(source: VariableSource): void {
     if (source !== 'variablesStart2') this.check();
     const { tool, SugarCube } = this.core;
     dol.variables.maplebirch ??= {};
     tool.patch.apply('state');
     void this.core.trigger(':variable', source);
-    new SugarCube.Wikifier(null, tool.zone.play('State'));
+    const widgets = tool.zone.play('State');
+    if (widgets) new SugarCube.Wikifier(null, widgets);
   }
 }
 

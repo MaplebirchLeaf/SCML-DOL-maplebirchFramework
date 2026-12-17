@@ -1,6 +1,6 @@
 import { isKey, isRecord } from '../../../../utils/config';
-import dol from '../../Host';
-import { clone } from '../../../../utils/object';
+import dol, { type DoLVariables } from '../../Host';
+import { cover } from '../../../../utils/object';
 
 type FoodstuffSeason = 'spring' | 'summer' | 'autumn' | 'winter';
 type FoodstuffPlantingBed = 'earth' | 'water';
@@ -8,7 +8,6 @@ type FoodstuffStallSize = 'small' | 'large';
 
 export interface FoodstuffConfig {
   key?: string;
-  index?: number;
   is_fishing_bait?: boolean;
   cn?: { name?: string; singular?: string; plural?: string; recipe_name?: string };
   name?: string;
@@ -56,14 +55,24 @@ export interface FoodstuffConfig {
   [key: string]: unknown;
 }
 
-export type FoodstuffItem = FoodstuffConfig & Required<Pick<FoodstuffConfig, 'index' | 'name' | 'singular' | 'plural' | 'icon' | 'category' | 'kitchen_item_type_icon' | 'prop_folder'>>;
+export type FoodstuffItem = FoodstuffConfig & Required<Pick<FoodstuffConfig, 'name' | 'singular' | 'plural' | 'icon' | 'category' | 'kitchen_item_type_icon' | 'prop_folder'>>;
 
-export const foodstuffData: Record<string, FoodstuffConfig> = Object.create(null);
+export default class Foodstuff {
+  private static readonly added = new Set<string>();
+  public static readonly data: Record<string, FoodstuffConfig> = Object.create(null);
 
-class Foodstuff {
-  public static add(key: string, config: FoodstuffConfig): void {
-    if (!isKey(key) || !isRecord(config)) return;
-    foodstuffData[key] = clone(config);
+  public static add(key: string, config: FoodstuffConfig): boolean {
+    if (!isKey(key) || !isRecord(config)) return false;
+    cover((Foodstuff.data[key] ??= {}), config);
+    return true;
+  }
+
+  public static consume(key: string, amount = 1): boolean {
+    if (!Number.isSafeInteger(amount) || amount <= 0) return false;
+    const item = dol.variables.foodstuff[key];
+    if (!Number.isFinite(item?.amount) || item.amount < amount) return false;
+    item.amount -= amount;
+    return true;
   }
 
   public static apply(): void {
@@ -71,76 +80,66 @@ class Foodstuff {
     Foodstuff.syncState();
   }
 
+  public static clear(vars: DoLVariables): void {
+    for (const key of Foodstuff.added) delete vars.foodstuff?.[key];
+  }
+
   public static syncState(): void {
-    for (const [key, config] of Object.entries(foodstuffData)) {
-      if (!isRecord(dol.setup.foodstuff[key])) Foodstuff.set(key, config);
-      (dol.variables.foodstuff ??= {})[key] ??= { amount: 0 };
+    const { foodstuff } = dol.variables;
+    const catalog = dol.setup.foodstuff;
+    for (const key of Object.keys(Foodstuff.data)) {
+      if (!Object.hasOwn(catalog, key)) continue;
+      const stock = (foodstuff[key] ??= { amount: 0 });
+      if (catalog[key].shop?.available_in?.includes('supermarket')) stock.supermarket ??= 0;
     }
   }
 
   public static applySetup(): void {
-    if (Object.keys(foodstuffData).length === 0) return;
-    for (const [key, config] of Object.entries(foodstuffData)) {
-      Foodstuff.set(key, config);
+    const entries = Object.entries(Foodstuff.data);
+    if (!entries.length) return;
+    const { foodstuff } = dol.setup;
+    for (const [key, config] of entries) {
+      const { cn, ...fields } = config;
+      const item: FoodstuffConfig = cover({}, foodstuff[key] ?? {}, fields);
+      const name = item.name ?? key.replaceAll('_', ' ');
+      const shop = (item.shop ??= {});
+      shop.sell_price ??= 0;
+      if (shop.available_in?.includes('supermarket') && !(shop.sell_price > 0 && Number.isFinite(shop.sell_price))) {
+        maplebirch.log(`${key} 缺少有效的 shop.sell_price，已跳过超市上架`, 'WARN');
+        shop.available_in = shop.available_in.filter(store => store !== 'supermarket');
+      }
+      if (item.recipe) {
+        item.recipe.ingredients ??= [];
+        item.recipe.tags ??= [];
+      }
+      const food: FoodstuffItem = {
+        singular: name,
+        plural: `${name}s`,
+        icon: `${key}.png`,
+        category: 'ingredient',
+        kitchen_item_type_icon: 'recipe-ingredient.png',
+        prop_folder: 'ingredient',
+        ...item,
+        name
+      };
+      if (!Object.hasOwn(foodstuff, key)) Foodstuff.added.add(key);
+      foodstuff[key] = food;
+      if (!cn) continue;
+      Foodstuff.label(food, config, 'name', cn.name);
+      Foodstuff.label(food, config, 'singular', cn.singular ?? cn.name);
+      Foodstuff.label(food, config, 'plural', cn.plural ?? cn.singular ?? cn.name);
+      if (food.recipe?.recipe_name) Foodstuff.label(food.recipe, (config.recipe ??= {}), 'recipe_name', cn.recipe_name ?? cn.name);
     }
-    Foodstuff.sort();
+    dol.setup.foodstuff = Object.fromEntries(
+      Object.keys(foodstuff)
+        .sort()
+        .map(key => [key, foodstuff[key]])
+    );
   }
 
-  private static set(key: string, config: FoodstuffConfig): void {
-    const current = dol.setup.foodstuff[key];
-    const { cn, ...definition } = clone(config);
-    const item: FoodstuffConfig = { ...clone(current), ...definition };
-    if (isRecord(item.recipe)) {
-      item.recipe = { ...clone(current?.recipe), ...item.recipe };
-      item.recipe.ingredients ??= [];
-      item.recipe.tags ??= [];
-    }
-    const name = item.name ?? key.replace(/_/g, ' ');
-    if (item.index === undefined) item.index = Foodstuff.nextIndex();
-    dol.setup.foodstuff[key] = {
-      index: item.index,
-      name,
-      singular: item.singular ?? name,
-      plural: item.plural ?? `${name}s`,
-      icon: item.icon ?? `${key}.png`,
-      category: item.category ?? 'ingredient',
-      kitchen_item_type_icon: item.kitchen_item_type_icon ?? 'recipe-ingredient.png',
-      prop_folder: item.prop_folder ?? 'ingredient',
-      ...item,
-      shop: { sell_price: 0, ...current?.shop, ...item.shop }
-    };
-    if (cn) {
-      const food = dol.setup.foodstuff[key];
-      Foodstuff.label(food, 'name', (config.name ??= food.name), cn.name);
-      Foodstuff.label(food, 'singular', (config.singular ??= food.singular), cn.singular ?? cn.name);
-      Foodstuff.label(food, 'plural', (config.plural ??= food.plural), cn.plural ?? cn.singular ?? cn.name);
-      if (food.recipe && config.recipe?.recipe_name) Foodstuff.label(food.recipe, 'recipe_name', config.recipe.recipe_name, cn.recipe_name ?? cn.name);
-    }
-  }
-
-  private static label(target: object, key: string, english: string, chinese?: string): void {
-    if (typeof chinese !== 'string') return;
+  private static label(target: Record<string, unknown>, source: Record<string, unknown>, key: string, chinese?: string): void {
+    if (chinese === undefined) return;
+    const english = (source[key] ??= target[key]) as string;
     Object.defineProperty(target, key, { configurable: true, enumerable: true, get: () => window.lanSwitch(english, chinese) });
   }
-
-  private static nextIndex(): number {
-    let maxIndex = -1;
-    for (const item of Object.values(dol.setup.foodstuff) as FoodstuffConfig[]) {
-      const index = Number(item.index);
-      if (Number.isFinite(index) && index > maxIndex) maxIndex = index;
-    }
-    return maxIndex + 1;
-  }
-
-  private static sort(): void {
-    const sorted: Record<string, FoodstuffItem> = {};
-    Object.keys(dol.setup.foodstuff)
-      .sort()
-      .forEach(key => {
-        sorted[key] = dol.setup.foodstuff[key];
-      });
-    dol.setup.foodstuff = sorted;
-  }
 }
-
-export default Foodstuff;

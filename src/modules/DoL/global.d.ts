@@ -34,6 +34,7 @@ declare global {
   type DoLSaveDatabase = SaveDatabase;
 
   interface Window {
+    readonly CombatRenderer: { readonly npcTypes: readonly string[] };
     idb?: DoLSaveDatabase;
     DoLSave?: SaveCompression;
     ironmanFlag?: boolean;
@@ -57,6 +58,16 @@ declare global {
     readonly T: typeof T;
     DefaultActions: { get(type: unknown, person: unknown, part: ActionType): ActionValue[] };
     pregnancyDaysEta: typeof pregnancyDaysEta;
+    getPregnancyOf: typeof getPregnancyOf;
+    getChildrenOf: typeof getChildrenOf;
+    getBornChildren: typeof getBornChildren;
+    getChildrenAt: typeof getChildrenAt;
+    childIsBorn: typeof childIsBorn;
+    childIsUnhatchedEgg: typeof childIsUnhatchedEgg;
+    childAgeOf: typeof childAgeOf;
+    knowsChild: typeof knowsChild;
+    childrenBetweenParents: typeof childrenBetweenParents;
+    childrenCountBetweenParents: typeof childrenCountBetweenParents;
     getChildDays: typeof getChildDays;
     Transformations?: {
       defaults?: Record<string, { colour?: { h: number; s: number; l: number } }>;
@@ -135,7 +146,16 @@ declare global {
   function NPCPregnancyPossibleWithPlayer(npc: string | { fullDescription: string }): boolean;
   function getPlayerPregnancy(): PregnancyRecord | undefined;
   function getActivePregnancies(carrier: string): PregnancyRecord[];
+  function getPregnancyOf(child: ChildRecord): PregnancyRecord;
   function getChildrenOf(pregnancyId: number): ChildRecord[];
+  function getBornChildren(): ChildRecord[];
+  function getChildrenAt(location: string): ChildRecord[];
+  function childIsBorn(child: ChildRecord): boolean;
+  function childIsUnhatchedEgg(child: ChildRecord): boolean;
+  function childAgeOf(child: ChildRecord): number;
+  function knowsChild(childId: number, who: string): boolean;
+  function childrenBetweenParents(parent1: string, parent2: string): ChildRecord[];
+  function childrenCountBetweenParents(parent1: string, parent2: string): number;
   function pregnancyProgress(record: PregnancyRecord): number;
   function getDueDate(record: PregnancyRecord): number;
   function npcMenstrualFertility(npcName: string): number;

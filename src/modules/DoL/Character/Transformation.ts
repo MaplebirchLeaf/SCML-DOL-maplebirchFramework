@@ -5,7 +5,7 @@ import type { ScopedLog } from '../../../infra/Diagnostics';
 import type { Translation } from '../../../services/Translator';
 import type Character from '../Character';
 import { AnimalMacros, AnimalTransforms, type NativeHistoryEntry, SuppressConditions, BuildUpdaters, type DecayCondition, type SuppressCondition, type BuildUpdater } from './Transformation/Config';
-import dol from '../Host';
+import dol, { type DoLVariables } from '../Host';
 
 interface Part {
   name: string;
@@ -96,6 +96,7 @@ class Transformation {
     return this.manager.log;
   }
   private config: Map<string, Entry> = new Map();
+  private readonly native = new Set<string>();
   private readonly chimeraConfig = new Map<string, ChimeraOption>();
   public readonly decayConditions: Record<string, DecayCondition[]> = {};
   public readonly suppressConditions: Record<string, SuppressCondition[]> = { ...SuppressConditions };
@@ -231,6 +232,7 @@ class Transformation {
   }
 
   public inject(): void {
+    if (!this.native.size) for (const tf of dol.setup.transformations) this.native.add(tf.name === 'fallenangel' ? 'fallenAngel' : tf.name);
     const transformations: NativeTransformation[] = dol.setup.transformations.filter((tf: NativeTransformation) => !tf.name || !this.config.has(tf.name === 'fallenangel' ? 'fallenAngel' : tf.name));
     for (const [name, entry] of this.config) {
       if (!entry?.type) continue;
@@ -278,6 +280,20 @@ class Transformation {
       chimera[name] = { ...parts, ...chimera[name] };
     }
     this.clean();
+  }
+
+  public clear(vars: DoLVariables): void {
+    const parts = vars.transformationParts;
+    if (!parts || !this.config.size) return;
+    const shared = new Set<string>();
+    for (const tf of dol.setup.transformations) {
+      if (this.native.has(tf.name) || !this.config.has(tf.name)) for (const trait of tf.traits ?? []) shared.add(trait.name);
+    }
+    for (const [name, entry] of this.config) {
+      if (this.native.has(name)) continue;
+      delete parts[name];
+      for (const trait of entry.traits ?? []) if (!shared.has(trait.name)) delete parts.traits?.[trait.name];
+    }
   }
 
   private clean(): void {

@@ -25,6 +25,26 @@ export interface NPCStatConfig {
 export default class NPCSocial {
   public constructor(private readonly manager: NPCManager) {}
 
+  public relations(from: string, to: string): readonly string[] {
+    return dol.variables.maplebirch.relations?.find(link => link.from === from && link.to === to)?.tags ?? [];
+  }
+
+  public relate(from: string, to: string, tag: string, enabled = true): boolean {
+    if (from === to || !tag.trim() || [from, to].some(id => id !== 'pc' && !this.manager.get(id))) return false;
+    const links = (dol.variables.maplebirch.relations ??= []);
+    const link = links.find(item => item.from === from && item.to === to);
+    if (!link) {
+      if (enabled) links.push({ from, to, tags: [tag] });
+      return enabled;
+    }
+    const index = link.tags.indexOf(tag);
+    if (enabled ? index >= 0 : index < 0) return false;
+    if (enabled) link.tags.push(tag);
+    else link.tags.splice(index, 1);
+    if (!link.tags.length) links.splice(links.indexOf(link), 1);
+    return true;
+  }
+
   public bindRelations(): void {
     const { data, vanilla, core } = this.manager;
     const romanceConditions = new Map<string, (() => boolean)[]>();

@@ -14,7 +14,9 @@ class Combat {
   public readonly actions = new Actions();
   public readonly companions = new Companions(this);
 
-  public constructor(readonly core: MaplebirchCore) {}
+  public constructor(readonly core: MaplebirchCore) {
+    core.services.addonPlugin.bindings.push('combatListColor');
+  }
 
   public get climax(): boolean {
     if (DoLX.isDoLX) return DoLX.climax;
@@ -29,13 +31,16 @@ class Combat {
     Controls.install(this);
     this.companions.widgets.install();
 
+    const render = (output: Node, type: CombatType | undefined, parts: readonly ActionType[]) => {
+      const effects = actions.effect(type, ...parts);
+      if (effects) output.appendChild(core.SugarCube.Wikifier.wikifyEval(effects));
+    };
     macro.define('maplebirchCombatAction', function () {
       const [first, ...rest] = this.args;
       const combatType = combatTypes.find(type => type === first);
       const parts = combatType ? rest : this.args;
       if (!parts.every((arg): arg is ActionType => actionTypes.some(type => type === arg))) return this.error('Invalid combat action type.');
-      const effects = actions.effect(combatType, ...parts);
-      if (effects) this.output.append(core.SugarCube.Wikifier.wikifyEval(effects));
+      render(this.output, combatType, parts);
     });
 
     const hands = ['leftaction', 'rightaction'] as const;
@@ -51,8 +56,7 @@ class Combat {
       macro.before(
         name,
         function () {
-          const content = actions.effect(type, ...parts);
-          if (content) this.output.append(core.SugarCube.Wikifier.wikifyEval(content));
+          render(this.output, type, parts);
         },
         'storyinit'
       );

@@ -2,7 +2,7 @@ import type { CombatState } from './Combat/Companions/Team';
 import type { NPCBase, NPCData } from './NPC';
 import type { BodywritingItem } from './ToolCollection/Patches/Bodywriting';
 import type { FoodstuffItem } from './ToolCollection/Patches/Foodstuff';
-import type { LocationConfig } from './ToolCollection/Patches/Location';
+import type { LocationConfig, PlaceConfig } from './ToolCollection/Patches/Location';
 import type { FishData } from './ToolCollection/Patches/Fishing';
 import type { AntiqueConfig } from './ToolCollection/Patches/Antiques';
 import type { TraitCategory } from './ToolCollection/Patches/Traits';
@@ -72,7 +72,7 @@ export interface ChildRecord {
   };
   gender: 'm' | 'f' | 'h';
   identical: number | null;
-  development: Record<string, unknown>;
+  development: { location?: string; [key: string]: unknown };
   bornDate: number | null;
   name: string | null;
   coParents: string[];
@@ -90,6 +90,7 @@ declare module 'twine-sugarcube/userdata' {
     bodywriting: Record<string, BodywritingItem>;
     bodywriting_namebyindex: (string | undefined)[];
     foodstuff: Record<string, FoodstuffItem>;
+    locations: Record<string, { name: string; descr: string; housing?: PlaceConfig['housing']; [key: string]: unknown }>;
     LocationImages: Record<string, LocationConfig>;
     Locations: Record<string, () => string>;
     tips: Record<string, string[]>;
@@ -102,7 +103,7 @@ declare module 'twine-sugarcube/userdata' {
     player: Player;
     facestyle: string;
     facevariant: string;
-    maplebirch: { combat?: CombatState; [key: string]: any };
+    maplebirch: { combat?: CombatState; relations?: { from: string; to: string; tags: string[] }[]; [key: string]: any };
     NPCName: NPCData[];
     npcMemories: Record<string, string[]>;
     NPCList: NPCBase[];
@@ -112,8 +113,8 @@ declare module 'twine-sugarcube/userdata' {
     storedNPCs?: Record<string, { npc: NPCBase }>;
     pregnancies?: PregnancyRecord[];
     childRecords?: ChildRecord[];
-    foodstuff: Record<string, { amount: number; [key: string]: unknown }>;
-    museumAntiques?: { antiques: Record<string, string>; maxCount: number; [key: string]: unknown };
+    foodstuff: Record<string, { amount: number; supermarket?: number; [key: string]: unknown }>;
+    museumAntiques?: { antiques: Record<string, string>; maxCount: number; museumCount: number; stolenCount: number; recoveredCount: number; [key: string]: unknown };
     [x: string]: any;
   }
 

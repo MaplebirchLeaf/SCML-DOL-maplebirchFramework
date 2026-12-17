@@ -3,6 +3,8 @@ import type { ScopedLog } from '../../infra/Diagnostics';
 import Hooks from '../../infra/Hooks';
 import Clothes from './Character/Clothes';
 import Canvas from './Character/Canvas';
+import Hair from './Character/Canvas/Hair';
+import dol, { type DoLVariables } from './Host';
 import Pet from './Character/Pet';
 import Transformation from './Character/Transformation';
 
@@ -27,6 +29,9 @@ class Character {
   public readonly transformation: Transformation;
 
   public constructor(readonly core: MaplebirchCore) {
+    const addon = core.services.addonPlugin;
+    addon.bindings.push('getClothingTraitOptions');
+    addon.constants.push('wardrobeTabGroupList');
     this.processors = {
       before: new Hooks(core.host.modLoader, 'continue'),
       pre: new Hooks(core.host.modLoader, 'continue'),
@@ -37,6 +42,34 @@ class Character {
     this.clothes = new Clothes(this.core);
     this.pet = new Pet(this);
     this.transformation = new Transformation(this);
+  }
+
+  public clear(vars: DoLVariables): void {
+    this.canvas.face.clear(vars);
+    this.clothes.clear(vars);
+    this.transformation.clear(vars);
+  }
+
+  public colours(kind: 'hair' | 'eyes' | 'lipstick' | 'eyeshadow' | 'mascara' | 'blusher', current?: string | number) {
+    const { colours } = dol.setup;
+    const palette = kind === 'blusher' ? { 'rosy pink': colours.blusher[0] } : colours[kind + '_map'];
+    const keys = Object.keys(palette).filter(key => key !== 'random' && !key.startsWith('colorWheelTemporary') && !key.endsWith(' possessed'));
+    const hair = kind === 'hair';
+    if (hair) keys.push(...Hair.aliases.keys());
+    const choices = new Map<string, { key: string | number; name: string; css: string }>();
+    if ((hair || kind === 'eyes') && current != null && !keys.includes(String(current))) {
+      choices.set('default', { key: current, name: String(current || this.core.t('colour.default')), css: '' });
+    }
+    for (const key of keys) {
+      const entry = palette[hair ? (Hair.aliases.get(key) ?? key) : key];
+      const colour = kind === 'mascara' ? entry.csstext : key;
+      if (choices.has(colour) && current !== key) continue;
+      const label = this.core.t('colour.' + colour);
+      const name = label.startsWith('[') ? (entry.name_cap ?? key) : label;
+      const css = hair || kind === 'eyes' ? entry.csstext : kind + '-' + key.replaceAll(' ', '-');
+      choices.set(colour, { key, name, css });
+    }
+    return [...choices.values()];
   }
 
   public get ZIndices() {

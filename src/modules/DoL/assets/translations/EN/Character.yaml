@@ -42,8 +42,8 @@
 'hair.length.thighs': 'Thighs'
 'hair.natural': Natural
 'hair.sides': 'Sides:'
-'hair.sides.back': 'Sides behind'
-'hair.sides.front': 'Sides in front'
+'hair.sides.back': 'Sides behind body'
+'hair.sides.front': 'Sides in front of body'
 'hair.sides.label': 'Sides'
 
 'tf.horns.back': Prioritise headwear over horns
@@ -54,26 +54,28 @@
 'tf.wings.front': Move wings forward
 
 'npc.adult': 'Adult'
+'npc.birth': 'Birthday'
+'npc.date': '{month}/{day}'
 'npc.age': 'Age'
 'npc.angle': 'Mask Angle'
 'npc.auto': 'Automatic'
 'npc.blush': 'Blush:'
 'npc.child': 'Child'
 'npc.demeanour': 'Demeanour:'
-'npc.description': 'Description'
-'npc.export.hint': 'Save the player’s face and NPC appearances. Imported face images are included in a ZIP.'
-'npc.eyes': 'Eye colour:'
+'npc.description': 'Known as'
+'npc.export.hint': 'Export the player’s face style and demeanour along with NPC appearances. Imported face images are included in a ZIP.'
+'npc.eyes': 'Eye Colour:'
 'npc.face': 'Face style:'
 'npc.female': female
-'npc.freckles.body': 'Body freckles:'
-'npc.freckles.face': 'Face freckles:'
+'npc.freckles.body': 'Body Freckles:'
+'npc.freckles.face': 'Face Freckles:'
 'npc.freckles.full': 'Full body'
 'npc.freckles.upper': 'Upper body'
 'npc.gender': 'Gender'
 'npc.group.x': 'Group Horizontal Offset'
 'npc.group.y': 'Group Vertical Offset'
-'npc.hair': 'Hair style:'
-'npc.hair.colour': 'Hair colour:'
+'npc.hair': 'Hair Style:'
+'npc.hair.colour': 'Hair Colour:'
 'npc.hair.hint': 'Choose a length for the sides and fringe separately. Use the arrows for finer adjustments.'
 'npc.human': 'Human'
 'npc.import.hint': 'Load appearance settings (JSON) or a face pack (ZIP).'
@@ -82,11 +84,11 @@
 'npc.layer.back': 'Back'
 'npc.layer.front': 'Front'
 'npc.layer.hint': 'Place NPC portraits in front of or behind the player.'
-'npc.lover': 'Partner'
+'npc.lover': 'Love Interest'
 'npc.male': male
 'npc.mask': 'Mask Position:'
 'npc.model': 'Use Player Model'
-'npc.model.hint': 'Use the player model for named and other human NPCs. Missing hairstyles and outfits are filled in automatically.'
+'npc.model.hint': 'Use the player model for named NPCs and other humanoid NPCs. Missing hairstyles and outfits are filled in automatically.'
 'npc.name': 'Name'
 'npc.neither': neither
 'npc.neutral': neutral
@@ -107,7 +109,7 @@
 'npc.second': 'Show a Second NPC'
 'npc.second.hint': 'Show up to two NPC portraits or pets at once.'
 'npc.secondary': 'Second NPC:'
-'npc.shade': 'Skin shade:'
+'npc.shade': 'Skin Shade:'
 'npc.shade.dark': 'Dark'
 'npc.shade.gyaru': 'Gyaru'
 'npc.shade.hint': 'Gyaru ranges from pale to very dark as the skin tone slider increases.'
@@ -118,7 +120,7 @@
 'npc.species': 'Species'
 'npc.tears': 'Tears:'
 'npc.teen': 'Teen'
-'npc.tone': 'Skin undertone:'
+'npc.tone': 'Skin Undertone:'
 'npc.tone.cool': 'Cool'
 'npc.tone.golden': 'Golden'
 'npc.tone.neutral': 'Neutral'
@@ -127,9 +129,9 @@
 'npc.years': '{age}'
 'npc.yes': 'Yes'
 
-'npc.title.businessperson': businessperson
 'npc.title.businessman': businessman
 'npc.title.businesswoman': businesswoman
+'npc.title.businessperson': businessperson
 'npc.title.crimsonHound': crimson hound
 'npc.title.caretaker': caretaker
 'npc.title.brothelOwner': brothel owner
@@ -147,9 +149,9 @@
 'npc.title.monk': monk
 'npc.title.loner': loner
 'npc.title.criminal': criminal
-'npc.title.headteacher': headteacher
 'npc.title.headmaster': headmaster
 'npc.title.headmistress': headmistress
+'npc.title.headteacher': headteacher
 'npc.title.swimmingTeacher': swimming teacher
 'npc.title.sewerDweller': sewer dweller
 'npc.title.mathsTeacher': maths teacher

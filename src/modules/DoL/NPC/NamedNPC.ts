@@ -3,8 +3,7 @@ import { clamp, clone } from '../../../utils';
 import type { NPCBase, PronounCode } from '../NPC';
 import type { NPCPregnancyState } from './Roster';
 import type { LanguageCode } from '../../../constants';
-
-const bodyDefaults = { hair_sides_length: 200, hair_fringe_length: 200 };
+import Appearance from './Sidebar/Appearance';
 
 export interface NPCData extends NPCBase {
   nam: string;
@@ -13,15 +12,7 @@ export interface NPCData extends NPCBase {
   insecurity?: string;
   chastity?: { penis: string; vagina: string; anus: string };
   virginity?: Record<string, boolean>;
-  hair_side_type?: string;
-  hair_fringe_type?: string;
-  hair_position?: string;
-  hair_sides_length?: number;
-  hair_fringe_length?: number;
-  eyeColour?: string;
-  hairColour?: string;
   bottomsize?: number;
-  skincolour?: number;
   init?: number;
   intro?: number;
   penis?: string;
@@ -104,6 +95,7 @@ export class NamedNPC {
   public adult: number;
   public teen: number;
   public age: number;
+  declare public birth?: number;
   public insecurity: string;
   public chastity: { penis: string; vagina: string; anus: string };
   public virginity: Record<string, boolean>;
@@ -145,6 +137,7 @@ export class NamedNPC {
     this.adult = data.adult ?? 0;
     this.teen = data.teen ?? 0;
     this.age = data.age ?? 0;
+    if (data.birth != null) this.birth = data.birth;
     if (!this.adult && !this.teen) {
       this.adult = Math.random(1);
       this.teen = this.adult ? 0 : 1;
@@ -155,8 +148,8 @@ export class NamedNPC {
     this.hair_side_type = data.hair_side_type ?? 'default';
     this.hair_fringe_type = data.hair_fringe_type ?? 'default';
     this.hair_position = data.hair_position ?? 'back';
-    this.hair_sides_length = typeof data.hair_sides_length === 'number' && Number.isFinite(data.hair_sides_length) ? data.hair_sides_length : bodyDefaults.hair_sides_length;
-    this.hair_fringe_length = typeof data.hair_fringe_length === 'number' && Number.isFinite(data.hair_fringe_length) ? data.hair_fringe_length : bodyDefaults.hair_fringe_length;
+    this.hair_sides_length = Number.isFinite(data.hair_sides_length) ? data.hair_sides_length! : Appearance.defaults.hair_sides_length;
+    this.hair_fringe_length = Number.isFinite(data.hair_fringe_length) ? data.hair_fringe_length! : Appearance.defaults.hair_fringe_length;
     this.eyeColour = data.eyeColour ?? ([...eyeColour].either() as string);
     this.hairColour = data.hairColour ?? ([...hairColour].either() as string);
     this.pronoun = data.pronoun ?? (this.gender === 'm' || this.gender === 'f' || this.gender === 'n' ? this.gender : (['m', 'f'].either() as PronounCode));

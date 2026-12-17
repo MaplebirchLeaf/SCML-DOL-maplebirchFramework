@@ -1,5 +1,5 @@
 'social.slots': '社交栏最少状态格数'
-'social.slots.hint': '为「主要关系」中的每名 NPC 预留属性格。属性较多时自动增加格数。'
+'social.slots.hint': '为「主要角色」中的每名 NPC 预留状态格。状态较多时自动增加格数。'
 
 'pet.angle': '桌宠遮罩角度'
 'pet.lock': '锁定桌宠'
@@ -54,6 +54,8 @@
 'tf.wings.front': 置翅膀于前
 
 'npc.adult': '成年'
+'npc.birth': '生日'
+'npc.date': '{month} 月 {day} 日'
 'npc.age': '年龄'
 'npc.angle': '遮罩角度'
 'npc.auto': '自动'
@@ -61,7 +63,7 @@
 'npc.child': '子女'
 'npc.demeanour': '仪态：'
 'npc.description': '称呼'
-'npc.export.hint': '导出玩家脸型、仪态和 NPC 外观。用到已导入的脸部图片时，自动打包为 ZIP。'
+'npc.export.hint': '导出玩家的脸型、仪态和 NPC 外观。包含已导入的脸部图片时，保存为 ZIP。'
 'npc.eyes': '瞳色：'
 'npc.face': '脸型：'
 'npc.female': 女性
@@ -86,7 +88,7 @@
 'npc.male': 男性
 'npc.mask': '遮罩位置：'
 'npc.model': '使用玩家模型'
-'npc.model.hint': '使用玩家模型绘制具名和普通人形 NPC。缺少发型或服装时自动搭配。'
+'npc.model.hint': '使用玩家模型绘制已命名 NPC 和普通人形 NPC。缺少发型或服装时自动搭配。'
 'npc.name': '姓名'
 'npc.neither': 皆无
 'npc.neutral': 中性
@@ -107,7 +109,7 @@
 'npc.second': '显示第二名 NPC'
 'npc.second.hint': '同时显示两名 NPC 的立绘或桌宠。'
 'npc.secondary': '第二名 NPC：'
-'npc.shade': '肤色深浅：'
+'npc.shade': '肤色明暗：'
 'npc.shade.dark': '深色'
 'npc.shade.gyaru': '辣妹'
 'npc.shade.hint': '选择「辣妹」后，肤色滑块可从极浅调至极深。'
@@ -118,7 +120,7 @@
 'npc.species': '种族'
 'npc.tears': '泪水：'
 'npc.teen': '青年'
-'npc.tone': '肤色基调：'
+'npc.tone': '基础肤色：'
 'npc.tone.cool': '冷色调'
 'npc.tone.golden': '金色调'
 'npc.tone.neutral': '中性'
@@ -127,16 +129,16 @@
 'npc.years': '{age} 岁'
 'npc.yes': '是'
 
-'npc.title.businessperson': 商人
 'npc.title.businessman': 商人
-'npc.title.businesswoman': 女商人
+'npc.title.businesswoman': '商人'
+'npc.title.businessperson': 商人
 'npc.title.crimsonHound': 猩红猎犬
 'npc.title.caretaker': 监护人
 'npc.title.brothelOwner': 妓院老板
 'npc.title.danceCoach': 舞蹈教练
 'npc.title.clubOwner': 俱乐部老板
 'npc.title.englishTeacher': 语文老师
-'npc.title.huntress': 女猎人
+'npc.title.huntress': '猎人'
 'npc.title.hunter': 猎人
 'npc.title.shopkeeper': 商店店主
 'npc.title.curious': 奇寻者
@@ -147,9 +149,9 @@
 'npc.title.monk': 修士
 'npc.title.loner': 不合群者
 'npc.title.criminal': 罪犯
-'npc.title.headteacher': 校长
 'npc.title.headmaster': 校长
-'npc.title.headmistress': 女校长
+'npc.title.headmistress': '校长'
+'npc.title.headteacher': 校长
 'npc.title.swimmingTeacher': 游泳老师
 'npc.title.sewerDweller': 下水道居民
 'npc.title.mathsTeacher': 数学老师
@@ -174,7 +176,7 @@
 'npc.title.delinquent': 违法者
 'npc.title.captain': 船长
 'npc.title.pirate': 海盗
-'npc.title.priestess': 女司祭
+'npc.title.priestess': '司祭'
 'npc.title.priest': 司祭
 'npc.title.horror': 恐怖者
 
@@ -184,60 +186,60 @@
 'makeup.blusher': 腮红
 
 'colour.red': 红色
-'colour.ebony': 乌木黑
-'colour.jetblack': 漆黑
+'colour.ebony': '乌木色'
+'colour.jetblack': '乌黑色'
 'colour.black': 黑色
 'colour.blond': 金色
-'colour.softblond': 浅金
-'colour.platinumblond': 铂金
-'colour.golden': 金黄
-'colour.ashyblond': 灰金
+'colour.softblond': '浅金色'
+'colour.platinumblond': '淡金色'
+'colour.golden': '金黄色'
+'colour.ashyblond': '灰金色'
 'colour.strawberryblond': 草莓金
-'colour.darkbrown': 深棕
+'colour.darkbrown': '深棕色'
 'colour.brown': 棕色
-'colour.copperbrown': 铜棕
-'colour.softbrown': 柔棕
-'colour.lightbrown': 浅棕
-'colour.burntorange': 焦橙
-'colour.ginger': 姜黄
-'colour.bloodorange': 血橙
+'colour.copperbrown': '铜棕色'
+'colour.softbrown': '柔褐色'
+'colour.lightbrown': '浅棕色'
+'colour.burntorange': '焦橙色'
+'colour.ginger': '姜黄色'
+'colour.bloodorange': '血橙色'
 'colour.blue': 蓝色
-'colour.deepblue': 深蓝
+'colour.deepblue': '深蓝色'
 'colour.neonblue': 霓虹蓝
-'colour.frostblue': 冰蓝
+'colour.frostblue': '霜蓝色'
 'colour.green': 绿色
-'colour.darklime': 深黄绿
+'colour.darklime': '暗绿黄色'
 'colour.toxicgreen': 荧光绿
-'colour.teal': 青绿
-'colour.aquamarine': 海蓝
+'colour.teal': '蓝绿色'
+'colour.aquamarine': '海蓝色'
 'colour.pink': 粉色
-'colour.brightpink': 亮粉
-'colour.hotpink': 艳粉
-'colour.softpink': 淡粉
+'colour.brightpink': '亮粉色'
+'colour.hotpink': '艳粉色'
+'colour.softpink': '柔粉色'
 'colour.rosegold': 玫瑰金
-'colour.crimson': 绯红
-'colour.wine': 酒红
+'colour.crimson': '绯红色'
+'colour.wine': '酒红色'
 'colour.purple': 紫色
-'colour.mediumpurple': 中紫
-'colour.brightpurple': 亮紫
+'colour.mediumpurple': '中紫色'
+'colour.brightpurple': '亮紫色'
 'colour.grey': 灰色
 'colour.white': 白色
-'colour.snowwhite': 雪白
-'colour.dark blue': 深蓝
-'colour.light blue': 浅蓝
+'colour.snowwhite': '雪白色'
+'colour.dark blue': '深蓝色'
+'colour.light blue': '淡蓝色'
 'colour.amber': 琥珀色
-'colour.hazel': 榛色
-'colour.lime green': 黄绿
-'colour.light green': 浅绿
-'colour.light grey': 浅灰
-'colour.orange': 橙色
-'colour.lime': 黄绿
-'colour.rosy pink': 玫瑰粉
-'colour.light pink': 浅粉
-'colour.dark red': 深红
+'colour.hazel': '榛子色'
+'colour.lime green': '柠檬绿'
+'colour.light green': '浅绿色'
+'colour.light grey': '浅灰色'
+'colour.orange': '橘黄色'
+'colour.lime': '酸橙色'
+'colour.rosy pink': '玫瑰红'
+'colour.light pink': '浅粉色'
+'colour.dark red': '深红色'
 'colour.yellow': 黄色
-'colour.light brown': 浅棕
-'colour.dark brown': 深棕
+'colour.light brown': '浅棕色'
+'colour.dark brown': '深棕色'
 'colour.silver': 银色
 'colour.mousy': 灰棕
 'colour.chestnut': 栗色

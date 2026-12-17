@@ -1,5 +1,5 @@
 import { isKey, isRecord } from '../../../../utils/config';
-import dol from '../../Host';
+import dol, { type DoLVariables } from '../../Host';
 
 export interface AntiqueConfig {
   hint: string;
@@ -22,6 +22,8 @@ interface InactiveAntique {
 }
 
 class Antiques {
+  private static readonly added = new Set<string>();
+
   public static add(key: string, config: AntiqueConfig): void {
     if (!isKey(key) || !isRecord(config)) return;
     antiquesData[key] = clone(config);
@@ -30,10 +32,27 @@ class Antiques {
   public static inject(data: Record<string, AntiqueConfig>): Record<string, AntiqueConfig> {
     if (!isRecord(data)) return data;
     for (const [key, config] of Object.entries(antiquesData)) {
+      if (!Object.hasOwn(data, key)) Antiques.added.add(key);
       data[key] = clone(config);
     }
     Antiques.syncState(data);
     return data;
+  }
+
+  public static clear(vars: DoLVariables): void {
+    const items = vars.museumAntiques;
+    if (!items?.antiques || !Antiques.added.size) return;
+    for (const key of Antiques.added) {
+      const status = items.antiques[key];
+      if (['museum', 'stolen', 'recovered'].includes(status)) items.museumCount = Math.max(0, items.museumCount - 1);
+      if (status === 'stolen' || status === 'recovered') items.stolenCount = Math.max(0, items.stolenCount - 1);
+      if (status === 'recovered') items.recoveredCount = Math.max(0, items.recoveredCount - 1);
+      delete items.antiques[key];
+    }
+    items.maxCount = Object.keys(items.antiques).length;
+    if (vars.museumAntiqueJournalHints) vars.museumAntiqueJournalHints = vars.museumAntiqueJournalHints.filter((key: string) => !Antiques.added.has(key));
+    if (Antiques.added.has(vars.museum?.antiqueHint)) delete vars.museum.antiqueHint;
+    if (Antiques.added.has(vars.winterHint)) vars.winterHint = 'notGiven';
   }
 
   public static syncState(data?: Record<string, AntiqueConfig>): void {

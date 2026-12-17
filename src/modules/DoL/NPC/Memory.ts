@@ -24,7 +24,7 @@ class History {
     protected readonly name: string,
     private readonly manager: NPCManager
   ) {
-    this.slot = name.toLowerCase();
+    this.slot = name.startsWith('per:') ? name : name.toLowerCase();
   }
 
   protected static scoped(key: string): key is MemoryKey {
@@ -33,7 +33,7 @@ class History {
   }
 
   private entries<K extends MemoryKey>(key: K): MemoryEntry<K>[] {
-    return dol.variables.maplebirch.npc[this.slot].memories?.[key] ?? [];
+    return dol.variables.maplebirch.npc[this.slot]?.memories?.[key] ?? [];
   }
 
   protected latest<K extends MemoryKey>(key: K): MemoryEntry<K> | undefined {
@@ -59,7 +59,8 @@ class History {
   public record<K extends MemoryKey>(key: K, data: MemoryMap[K], id?: string | number): boolean {
     if (!History.scoped(key)) throw new Error(`记忆键应为 mod:event，收到 ${key}`);
     const at = Time.date.timeStamp;
-    const npc = dol.variables.maplebirch.npc[this.slot];
+    if (this.name.startsWith('per:') && !this.manager.get(this.name)) throw new Error('未知 NPC: ' + this.name);
+    const npc = (dol.variables.maplebirch.npc[this.slot] ??= {});
     const entries: MemoryEntry[] = ((npc.memories ??= {})[key] ??= []);
     if (id != null && entries.some(entry => entry.at <= at && entry.id === id)) return false;
     while (entries.length && entries[entries.length - 1].at > at) entries.pop();
@@ -75,7 +76,7 @@ class History {
 
   protected forget(key: MemoryKey): void {
     const npc = dol.variables.maplebirch.npc[this.slot];
-    if (!npc.memories) return;
+    if (!npc?.memories) return;
     delete npc.memories[key];
     if (!Object.keys(npc.memories).length) delete npc.memories;
   }
@@ -88,7 +89,7 @@ export default class Memory extends History implements NPCMemory {
   public constructor(name: string, manager: NPCManager) {
     super(name, manager);
     this.id = name.replace(/\s+/g, '');
-    if (!manager.vanilla.size || manager.vanilla.has(name)) return;
+    if (name.startsWith('per:') || !manager.vanilla.size || manager.vanilla.has(name)) return;
 
     const config = manager.data.get(name)?.Config;
     const keys = new Set(config?.memories?.filter(key => !Memory.scoped(key)));
@@ -113,7 +114,7 @@ export default class Memory extends History implements NPCMemory {
   }
 
   private get native(): NPCMemory {
-    if (Object.hasOwn(Memories, this.id)) return Memories[this.id];
+    if (!this.name.startsWith('per:') && Object.hasOwn(Memories, this.id)) return Memories[this.id];
     throw new Error(`${this.name} 没有原版记忆，请使用 mod:event`);
   }
 

@@ -26,6 +26,11 @@ interface HairGradientPreprocessOptions {
 }
 
 export default class Hair {
+  public static readonly aliases = new Map([
+    ['mousy', 'softbrown'],
+    ['chestnut', 'copperbrown']
+  ]);
+
   public readonly layers = ['hair_sides', 'hair_fringe'];
 
   public constructor(private readonly canvas: Canvas) {}

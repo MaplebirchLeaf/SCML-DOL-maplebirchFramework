@@ -10,6 +10,8 @@ export class Profile {
   public readonly child: boolean = false;
   public readonly lover: boolean;
   public readonly pronoun?: PronounCode | 'none';
+  public readonly birth?: DateTime;
+  public readonly birthday: boolean = false;
   public readonly age?: number | 'adult' | 'teen';
   public readonly type: string;
 
@@ -23,14 +25,23 @@ export class Profile {
     const description = named || masked ? npc.description || record?.title : npc.fullDescription || npc.description;
     this.name = this.known ? manager.core.auto(named || npc.name!) : description || npc.type!;
     this.pronoun = npc.pronoun || record?.pronoun;
+    const child = npc.childId == null ? undefined : vars.childRecords?.[npc.childId];
+    const knownChild = child?.bornDate != null && child.awareOfChild.includes('pc');
+    const birth = npc.birth ?? record?.birth ?? (knownChild ? child.bornDate : undefined);
     const age = npc.age || record?.age;
-    if (age && age > 0) this.age = age;
+    if (birth != null && Number.isInteger(birth) && birth >= DateTime.MIN_DATE.timeStamp && birth <= Time.date.timeStamp) {
+      const today = Time.date;
+      this.birth = new DateTime(birth);
+      const years = DateTime.toSerialYear(today.year) - DateTime.toSerialYear(this.birth.year);
+      const anniversary = new DateTime(this.birth).addYears(years);
+      this.birthday = today.month === anniversary.month && today.day === anniversary.day;
+      this.age = years - Number(today.month < anniversary.month || (today.month === anniversary.month && today.day < anniversary.day));
+    } else if (age && age > 0) this.age = age;
     else if (npc.adult || record?.adult) this.age = 'adult';
     else if (npc.teen || record?.teen) this.age = 'teen';
     this.type = npc.type!;
     this.lover = this.known && !!named && isLoveInterest(named);
-    const child = npc.childId == null ? undefined : vars.childRecords?.[npc.childId];
-    if (child?.bornDate != null && child.awareOfChild.includes('pc')) {
+    if (knownChild) {
       const parents = vars.pregnancies?.[child.pregnancyId];
       this.child = child.coParents.includes('pc') || parents?.carrier === 'pc' || (parents?.donor === 'pc' && parents.awareOfDonor.includes('pc'));
     }
@@ -54,7 +65,6 @@ export class Profile {
           if (text instanceof Text && text.previousSibling === before && text.data.trim()) {
             const profile = new Profile(manager, npc);
             const person = $('<span class="tooltip-anchor" tabindex="0" tooltip></span>').text(text.data);
-            // 显示时才生成表格。原版会把 tooltip 属性里的文字当作 Wiki 源码执行。
             person.data('tooltip-settings', { position: 'bottom', message: () => profile.render(manager) });
             person.on('focus click', () => person.tooltip('show'));
             person.on('blur', () => person.tooltip('hide'));
@@ -76,12 +86,14 @@ export class Profile {
     const male = this.pronoun === 'm';
     const gender = male || this.pronoun === 'f' ? text(male ? 'male' : 'female').convert('title') : undefined;
     const age = typeof this.age === 'number' ? text('years').replace('{age}', String(this.age)) : this.age && text(this.age);
+    const birthday = this.known && this.birth && text('date').replace('{month}', String(this.birth.month)).replace('{day}', String(this.birth.day));
     const teen = typeof this.age === 'number' ? this.age < 18 : this.age === 'teen';
     const species = manager.types.get(this.type)?.name ?? this.type;
     const rows = [
       [this.known ? 'name' : 'description', this.name, 'gold'],
       ['gender', gender, male ? 'blue' : 'pink'],
       ['age', age, teen ? 'light-green' : 'green'],
+      ['birth', birthday, 'lblue'],
       ['species', species === 'human' ? text('human') : core.auto(species), 'brat'],
       ['child', text(this.child ? 'yes' : 'no'), 'teal'],
       ['lover', text(this.lover ? 'yes' : 'no'), 'lewd']

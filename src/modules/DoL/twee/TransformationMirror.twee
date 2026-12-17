@@ -22,7 +22,7 @@
   <<set $_chimera_options to maplebirch.char.transformation.chimeraOptions>>
   <<if Object.values($_chimera_options).some(Boolean)>>
   <div class='settingsToggleItemWide'>
-    <span class='gold bold'><<lanSwitch 'Mods: Chimera' '模组：融合形态'>></span>
+    <span class='gold bold'><<lanSwitch 'Mods: Chimera' '模组：奇美拉'>></span>
     <<for $_chimera range maplebirch.char.transformation.chimeras>>
       <<if $_chimera_options[$_chimera.name + '_' + $_chimera.part]>>
         <div class='tf-part-item'>
@@ -46,9 +46,9 @@
   <<set $_var_path to '$transformationParts.' + $_mod_transformation + '.' + $_part_name>>
   <div class='tf-part-item'>
     <<if $_part_config.label>>
-      <<= typeof $_part_config.label === 'function' ? $_part_config.label() : $_part_config.label>>：
+      <<= typeof $_part_config.label === 'function' ? $_part_config.label() : $_part_config.label>><<lanSwitch ': ' '：'>>
     <<else>>
-      <<= maplebirch.t(String($_part_name)).convert('title')>>：
+      <<= maplebirch.t(String($_part_name)).convert('title')>><<lanSwitch ': ' '：'>>
     <</if>>
     <<lanListbox $_var_path autoselect class:macro-listbox>>
       <<option 'hidden' 'hidden'>>

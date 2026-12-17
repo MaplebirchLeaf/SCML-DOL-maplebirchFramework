@@ -1,13 +1,41 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
+import Hair from '../../Character/Canvas/Hair';
 import type { FaceImage } from '../../Character/Canvas/Face';
 import dol from '../../Host';
 import maplebirch from '../../../../core';
 import { isRecord } from '../../../../utils/object';
 import Portraits from './Portraits';
+import type { NPCBase } from '../../NPC';
 
 type Check = (value: any) => boolean;
 
 export default class Appearance {
+  public static readonly defaults = Object.freeze({
+    skinTone: '',
+    skinShade: 'light',
+    faceFreckles: false,
+    bodyFreckles: 'none',
+    facestyle: 'default',
+    facevariant: 'default',
+    blush: 0,
+    tears: 0,
+    lipstick_colour: '',
+    eyeshadow_colour: '',
+    mascara_colour: '',
+    blusher_colour: '',
+    ears_position: 'back',
+    hair_position: 'back',
+    hair_sides_length: 200,
+    hair_fringe_length: 200
+  });
+
+  public static seed(npc: NPCBase, slot?: number, named?: string): number {
+    if (named) return maplebirch.tool.rand.seedOf(named);
+    if (npc.portraitSeed != null) return npc.portraitSeed;
+    const key = npc.per ? 'per:' + npc.per : ['slot:' + slot, npc.name, npc.fullDescription, npc.type].join('|');
+    return maplebirch.tool.rand.seedOf(key);
+  }
+
   private static readonly parse = JSON.parse.bind(JSON);
   private static readonly flag: Check = value => typeof value === 'boolean';
   private static readonly position: Check = value => value === 'front' || value === 'back';
@@ -15,33 +43,6 @@ export default class Appearance {
   private static readonly vertical: Check = value => Number.isInteger(value) && value >= -62 && value <= 46;
   private static readonly lengthCheck: Check = value => Number.isFinite(value) && value >= 0 && value <= 1000;
   private static readonly named: Check = value => value === '' || dol.setup.NPCNameList.includes(value);
-
-  public static readonly hairAliases = new Map([
-    ['mousy', 'softbrown'],
-    ['chestnut', 'copperbrown']
-  ]);
-
-  public static colours(kind: 'hair' | 'eyes' | 'lipstick' | 'eyeshadow' | 'mascara' | 'blusher', current?: string | number) {
-    const { colours } = dol.setup;
-    const palette = kind === 'blusher' ? { 'rosy pink': colours.blusher[0] } : colours[kind + '_map'];
-    const keys = Object.keys(palette).filter(key => key !== 'random' && !key.startsWith('colorWheelTemporary') && !key.endsWith(' possessed'));
-    const hair = kind === 'hair';
-    if (hair) keys.push(...Appearance.hairAliases.keys());
-    const choices = new Map<string, { key: string | number; name: string; css: string }>();
-    if ((hair || kind === 'eyes') && current != null && !keys.includes(String(current))) {
-      choices.set('default', { key: current, name: String(current || maplebirch.t('colour.default')), css: '' });
-    }
-    for (const key of keys) {
-      const entry = palette[hair ? (Appearance.hairAliases.get(key) ?? key) : key];
-      const colour = kind === 'mascara' ? entry.csstext : key;
-      if (choices.has(colour) && current !== key) continue;
-      const label = maplebirch.t('colour.' + colour);
-      const name = label.startsWith('[') ? (entry.name_cap ?? key) : label;
-      const css = hair || kind === 'eyes' ? entry.csstext : kind + '-' + key.replaceAll(' ', '-');
-      choices.set(colour, { key, name, css });
-    }
-    return [...choices.values()];
-  }
 
   private static readonly settings: Record<string, Check> = {
     show: Appearance.flag,
@@ -78,9 +79,11 @@ export default class Appearance {
     hair_sides_length: Appearance.lengthCheck,
     hair_fringe_length: Appearance.lengthCheck,
     skincolour: value => Number.isFinite(value) && value >= 0 && value <= 100,
-    hairColour: value => value === 0 || (typeof value === 'string' && (Appearance.hairAliases.has(value) || Object.hasOwn(dol.setup.colours.hair_map, value))),
+    hairColour: value => value === 0 || (typeof value === 'string' && (Hair.aliases.has(value) || Object.hasOwn(dol.setup.colours.hair_map, value))),
     eyeColour: value => value === 0 || (typeof value === 'string' && Object.hasOwn(dol.setup.colours.eyes_map, value))
   };
+
+  public static readonly fields = Object.freeze(Object.keys(Appearance.traits));
 
   private static pick(source: Record<string, unknown>, checks: Record<string, Check>) {
     const result: Record<string, unknown> = {};

@@ -155,11 +155,8 @@ export class AddonPlugin extends Hooks<[BootTask], void> {
     for (const [name, config] of Object.entries(params)) {
       if (name === 'module' || name === 'script' || config == null) continue;
       const task: BootTask = { modName: modInfo.name, modInfo, modZip, config };
-      if (this.bootReady) {
-        await this.dispatch(name, task);
-      } else {
-        this.queue(name, task);
-      }
+      if (this.bootReady) await this.dispatch(name, task);
+      else this.queue(name, task);
     }
 
     if (this.files.started) await this.files.load(modInfo.name, modZip, params);
@@ -178,8 +175,8 @@ export class AddonPlugin extends Hooks<[BootTask], void> {
 
   public async PatchModToGame_start(): Promise<void> {
     await this.events.trigger(':addon:patch', this);
-    const accessors = this.bindings.map(name => `get ${name}() { return typeof ${name} === 'undefined' ? undefined : ${name}; }, set ${name}(fn) { ${name} = window.${name} = fn; }`);
-    for (const name of this.constants) accessors.push(`${name}: typeof ${name} === 'undefined' ? undefined : ${name}`);
+    const accessors = [...new Set(this.bindings)].map(name => `get ${name}() { return typeof ${name} === 'undefined' ? undefined : ${name}; }, set ${name}(fn) { ${name} = window.${name} = fn; }`);
+    for (const name of new Set(this.constants)) accessors.push(`${name}: typeof ${name} === 'undefined' ? undefined : ${name}`);
     this.modloader!.defineTwineAsset(
       'script',
       'maplebirch/sugarcube-bridge.js',

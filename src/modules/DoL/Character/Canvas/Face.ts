@@ -17,6 +17,7 @@ export default class Face {
 
   public init(): void {
     const { core } = this.character;
+    core.once(':addon:preload', () => this.preloadFaceStyles());
     core.on(':language', () => this.options(), 'face style setup options');
     core.once(':storyready', () => this.options());
     this.character.use(
@@ -31,6 +32,13 @@ export default class Face {
       },
       ['main', this.character.pet.modelName, 'npc-pet-nnpc', 'npc-pet-previous']
     );
+  }
+
+  public clear(vars: { facestyle: string; facevariant: string }): void {
+    const { facestyle, facevariant } = vars;
+    if (!this.styles.has(facestyle)) return;
+    if (facestyle !== 'default') vars.facestyle = vars.facevariant = 'default';
+    else if (facevariant && !Face.variants.includes(facevariant) && this.styles.get(facestyle)?.includes(facevariant)) vars.facevariant = 'default';
   }
 
   public apply(options: { facestyle: string; facevariant: string }): void {
@@ -127,6 +135,19 @@ export default class Face {
     if (!style || style === 'masks') return;
     this.assets.add(path);
     if (style !== 'default' || !Face.variants.includes(variant)) this.add(style, variant);
+  }
+
+  private preloadFaceStyles(): void {
+    const modUtils = this.character.core.modUtils;
+    for (const modName of modUtils.getModListNameNoAlias()) {
+      if (modName === 'ModI18N') continue;
+      try {
+        const files = modUtils.getModZip(modName)?.zip?.files;
+        if (files) this.scan(files);
+      } catch (error) {
+        this.character.core.log(`读取 ${modName} 的人像文件失败`, 'WARN', error);
+      }
+    }
   }
 
   public scan(files: Record<string, unknown>): void {
