@@ -16,9 +16,9 @@
       <<numberslider '$options.maplebirch.relationcount' $options.maplebirch.relationcount 2 10 2>>
     </label></div>
 
-    <div class='settingsToggleItem'><label><<checkbox '$options.maplebirch.petLocked' false true autocheck>><<lanSwitch 'pet.lock'>></label> <span class='tooltip-anchor' tooltip-style='teal' tooltip="<<= maplebirch.t('pet.lock.hint')>>">(?)</span></div>
+    <div class='settingsToggleItem'><label><<checkbox '$options.maplebirch.petLocked' false true autocheck>><<lanSwitch 'pet.lock'>></label> <span class='tooltip-anchor linkBlue' tooltip-style='teal' tooltip="<<= maplebirch.t('pet.lock.hint')>>">(?)</span></div>
 
-    <div class='settingsToggleItem'><label><<checkbox '$options.maplebirch.character.pet.enabled' false true autocheck>><<lanSwitch 'pet.show'>></label> <span class='tooltip-anchor' tooltip-style='teal' tooltip="<<= maplebirch.t('pet.show.hint')>>">(?)</span>
+    <div class='settingsToggleItem'><label><<checkbox '$options.maplebirch.character.pet.enabled' false true autocheck>><<lanSwitch 'pet.show'>></label> <span class='tooltip-anchor linkBlue' tooltip-style='teal' tooltip="<<= maplebirch.t('pet.show.hint')>>">(?)</span>
       <<lanLink 'reset' 'capitalize' 'class:teal'>>
         <<set $options.maplebirch.character.pet.mask to 25>>
         <<set $options.maplebirch.character.pet.rotation to 0>>
@@ -93,11 +93,11 @@
       <div class='maplebirch-relationcount-slider'><label><<numberslider _close_up_end $options.maplebirch.character.closeUp.value[$options.maplebirch.character.closeUp.type][$options.maplebirch.character.closeUp.select][1] 0 1 0.01 { onInputChange: value => { maplebirch.SugarCube.Wikifier.wikifyEval('<<updatesidebarimg>>'); }, value: v => `${Math.floor(v*100)}%` }>></label></div>
     </div>
 
-    <div class='settingsToggleItem'><label><<checkbox '$options.maplebirch.npcsidebar.show' false true autocheck>><<lanSwitch 'npc.show'>></label> <span class='tooltip-anchor' tooltip-style='teal' tooltip="<<= maplebirch.t('npc.show.hint')>>">(?)</span></div>
+    <div class='settingsToggleItem'><label><<checkbox '$options.maplebirch.npcsidebar.show' false true autocheck>><<lanSwitch 'npc.show'>></label> <span class='tooltip-anchor linkBlue' tooltip-style='teal' tooltip="<<= maplebirch.t('npc.show.hint')>>">(?)</span></div>
 
-    <div class='settingsToggleItem'><label><<checkbox '$options.maplebirch.npcsidebar.model' false true autocheck>><<lanSwitch 'npc.model'>></label> <span class='tooltip-anchor' tooltip-style='teal' tooltip="<<= maplebirch.t('npc.model.hint')>>">(?)</span></div>
+    <div class='settingsToggleItem'><label><<checkbox '$options.maplebirch.npcsidebar.model' false true autocheck>><<lanSwitch 'npc.model'>></label> <span class='tooltip-anchor linkBlue' tooltip-style='teal' tooltip="<<= maplebirch.t('npc.model.hint')>>">(?)</span></div>
 
-    <div class='settingsToggleItem'><label><<checkbox '$options.maplebirch.npcsidebar.pet.enabled' false true autocheck>><<lanSwitch 'npc.pet.show'>></label> <span class='tooltip-anchor' tooltip-style='teal' tooltip="<<= maplebirch.t('npc.pet.show.hint')>>">(?)</span>
+    <div class='settingsToggleItem'><label><<checkbox '$options.maplebirch.npcsidebar.pet.enabled' false true autocheck>><<lanSwitch 'npc.pet.show'>></label> <span class='tooltip-anchor linkBlue' tooltip-style='teal' tooltip="<<= maplebirch.t('npc.pet.show.hint')>>">(?)</span>
       <<lanLink 'reset' 'capitalize' 'class:teal'>>
         <<set $options.maplebirch.npcsidebar.pet.mask to 25>>
         <<set $options.maplebirch.npcsidebar.pet.rotation to 0>>
@@ -118,7 +118,7 @@
     </label></div>
 
     <div class='settingsToggleItemWide'>
-      <label><<checkbox '$options.maplebirch.npcsidebar.second_model' false true autocheck>><<lanSwitch 'npc.second'>></label> <span class='tooltip-anchor' tooltip-style='teal' tooltip="<<= maplebirch.t('npc.second.hint')>>">(?)</span><br>
+      <label><<checkbox '$options.maplebirch.npcsidebar.second_model' false true autocheck>><<lanSwitch 'npc.second'>></label> <span class='tooltip-anchor linkBlue' tooltip-style='teal' tooltip="<<= maplebirch.t('npc.second.hint')>>">(?)</span><br>
       <div class='maplebirch-relationcount-slider'><label><<lanSwitch 'npc.offset.x'>><<numberslider '$options.maplebirch.npcsidebar.previous_dx' $options.maplebirch.npcsidebar.previous_dx -96 96 1 { onInputChange: value => { maplebirch.SugarCube.Wikifier.wikifyEval('<<updatesidebarimg>>'); }, value: v => `${v}px` }>></label></div>
       <div class='maplebirch-relationcount-slider'><label><<lanSwitch 'npc.offset.y'>><<numberslider '$options.maplebirch.npcsidebar.previous_dy' $options.maplebirch.npcsidebar.previous_dy -62 46 1 { onInputChange: value => { maplebirch.SugarCube.Wikifier.wikifyEval('<<updatesidebarimg>>'); }, value: v => `${v}px` }>></label></div>
     </div>
