@@ -95,11 +95,14 @@ flowchart LR
 
 ### 存档描述与 Worker 更新
 
-云端列表显示存档名、描述和时间。未命名时显示 `saveId`。缺少存档时间时显示上传时间。旧记录缺少描述时仍可下载或删除。
+云端列表显示存档名、描述和时间。未命名时显示 `saveId`。缺少存档时间时显示上传时间。
 
-此功能需要重新部署仓库中的 `cloudflare/worker.ts`。Worker 将名称、描述与存档时间写入 R2 对象的 `customMetadata`，`/saves` 列表只读取这些摘要，不下载完整游戏状态，并处理列表分页。参考 [R2 Workers API](https://developers.cloudflare.com/r2/api/workers/workers-api-reference/)。
+**列表摘要可选。** 旧云存档即使没有摘要，也能正常下载和使用。
 
-更新 Worker 后，已有云存档需要从原本的本地槽位重新上传一次，才能补齐列表摘要。如果本地没有对应记录，可先下载旧云存档，再重新上传。不需要创建新桶或更换访问令牌。
+> [!WARNING]
+> **不要为了补齐摘要而批量重传。** 每次上传都会覆盖对应云端槽位的全部内容。多台设备进度不一致时，较旧的本地存档可能覆盖较新的云端进度。上传前，请先确认本地进度是你想保留的版本。
+
+如需在后续上传时生成摘要，请重新部署仓库中的 `cloudflare/worker.ts`。Worker 将名称、描述与存档时间写入 R2 对象的 `customMetadata`，`/saves` 列表只读取这些摘要，不下载完整游戏状态，并处理列表分页。参考 [R2 Workers API](https://developers.cloudflare.com/r2/api/workers/workers-api-reference/)。不需要创建新桶或更换访问令牌。
 
 ### 使用限制
 

@@ -95,11 +95,14 @@ Uploading and loading follow the game's save and load confirmation settings.
 
 ### Save descriptions and Worker updates
 
-The list shows the save name, description and save time. It uses `saveId` for unnamed saves and the upload time when the save time is unavailable. Older saves without descriptions can still be downloaded or deleted.
+The list shows the save name, description and save time. It uses `saveId` for unnamed saves and the upload time when the save time is unavailable.
 
-Redeploy the supplied `cloudflare/worker.ts` to enable this feature. The Worker writes names, descriptions and saved times into R2 object `customMetadata`. The `/saves` list reads these summaries without downloading full game states and handles pagination. See the [R2 Workers API](https://developers.cloudflare.com/r2/api/workers/workers-api-reference/).
+**Save summaries are optional.** You can still download and use older cloud saves without a summary.
 
-After updating the Worker, upload each existing cloud save again from its original local slot to populate its summary. If the local copy is missing, download the old cloud save first, then upload it again. No new bucket or access token is required.
+> [!WARNING]
+> **Do not re-upload saves in bulk to add summaries.** Each upload replaces the entire save in the corresponding cloud slot. If you play on multiple devices, an older local save could overwrite newer progress in the cloud. Before uploading, check that the local save is the one you want to keep.
+
+To generate summaries for future uploads, redeploy the supplied `cloudflare/worker.ts`. The Worker writes names, descriptions and saved times into R2 object `customMetadata`. The `/saves` list reads these summaries without downloading full game states and handles pagination. See the [R2 Workers API](https://developers.cloudflare.com/r2/api/workers/workers-api-reference/). No new bucket or access token is required.
 
 ### Limitations
 
