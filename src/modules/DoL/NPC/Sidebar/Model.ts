@@ -161,6 +161,28 @@ export default class Model {
     return actors;
   }
 
+  private static monster(type: string): Partial<typeof transformationDefaults> | undefined {
+    switch (type) {
+      case 'wolfboy':
+      case 'wolfgirl':
+        return { wolf_ears_type: 'feral', wolf_tail_type: 'feral', wolf_cheeks_type: 'feral' };
+      case 'harpy':
+        return { bird_wings_type: 'default', bird_tail_type: 'default' };
+      case 'horned man':
+      case 'horned woman':
+        return { demon_horns_type: 'default' };
+      case 'catboy':
+      case 'catgirl':
+        return { cat_ears_type: 'default', cat_tail_type: 'default' };
+      case 'foxboy':
+      case 'foxgirl':
+        return { fox_ears_type: 'default', fox_tail_type: 'default', fox_cheeks_type: 'default' };
+      case 'cowgirl':
+      case 'bullboy':
+        return { cow_ears_type: 'default', cow_horns_type: 'default', cow_tail_type: 'default' };
+    }
+  }
+
   public static actor(slot: number | undefined, id?: string) {
     const vars = dol.variables;
     const sidebar = vars.options.maplebirch.npcsidebar;
@@ -172,7 +194,8 @@ export default class Model {
     const type = scene?.type || npc.type;
     const skin_type = npc.skinType === 'ghost' ? 'wraith' : (npc.skinTone ?? '') + (npc.skinShade ?? 'light');
     const base = { name, slot, named, type, skin_type, show: sidebar.show };
-    const supported = maplebirch.npc.types.get(type)?.model ?? (type === 'human' || type === 'plant');
+    const form = Model.monster(type);
+    const supported = maplebirch.npc.types.get(type)?.model ?? (type === 'human' || !!form);
     if (!sidebar.model || !supported) {
       if (!named) return;
       for (const key of Portraits.candidates(name, sidebar.display[name])) {
@@ -194,12 +217,15 @@ export default class Model {
         breastsize: npc.breastsize,
         ballssize: npc.ballssize
       });
-    const basic = () => Outfit.basic(scene?.clothes ? scene : npc, seed);
+    const monster = !!form || scene?.monster === 'monster';
+    const basic = () => Outfit.basic(scene?.clothes ? scene : npc, seed, monster);
     const outfit = maplebirch.npc.Clothes.wardrobe.worn(named ? name : 'type:' + type, basic, slot);
-    if (!named && (!outfit.upper || !outfit.lower)) return;
+    if (!named && !monster && (!outfit.upper || !outfit.lower)) return;
     return {
       ...base,
       model: true as const,
+      show_tf: !!form,
+      ...form,
       skin_tone: npc.skincolour ?? 0,
       freckles: npc.faceFreckles ?? false,
       blush: npc.blush ?? 0,

@@ -129,7 +129,7 @@ class Form {
 
   public static horns(type: string, offset = 0) {
     return Form.part(type, 'horns', 'horns', {
-      filtersfn: Form.filters(type, 'horns'),
+      filtersfn: Form.filters(type, 'horns', false),
       masksrcfn: (options: LayerOptions) => {
         const data = options.maplebirch.nnpc;
         return Layer.kaijuMask(options) || (data[`${type}_horns_layer`] === 'front' ? undefined : data.head_mask);
@@ -205,11 +205,11 @@ export default {
   nnpc_cat_ears: Form.ears('cat', true),
 
   nnpc_cow_horns: Form.horns('cow', 1),
-  nnpc_cow_ear_left: Form.ears('cow', true, {
+  nnpc_cow_ear_left: Form.ears('cow', false, {
     zfn: (options: LayerOptions) => Form.z('horns') + options.maplebirch.nnpc.position,
     masksrcfn: (options: LayerOptions) => Layer.kaijuMask(options) || 'img/face/masks/left.png'
   }),
-  nnpc_cow_ear_right: Form.ears('cow', true, {
+  nnpc_cow_ear_right: Form.ears('cow', false, {
     zfn: (options: LayerOptions) => Form.z('ears') + 0.5 + options.maplebirch.nnpc.position,
     masksrcfn: (options: LayerOptions) => Layer.kaijuMask(options) || 'img/face/masks/right.png'
   }),
@@ -219,7 +219,7 @@ export default {
     filtersfn: () => [],
     zfn: (options: LayerOptions) => Form.z('facewear') + options.maplebirch.nnpc.position
   }),
-  nnpc_cow_tail: Form.tail('cow', true),
+  nnpc_cow_tail: Form.tail('cow', false),
 
   nnpc_bird_wings_right: Form.wings('right', 'bird', true),
   nnpc_bird_wings_left: Form.wings('left', 'bird', true),

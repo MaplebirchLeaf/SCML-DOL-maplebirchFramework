@@ -170,6 +170,8 @@ When no outfit is selected, the sidebar fills the upper, lower and footwear slot
 2. For missing pieces, look for separates sold at the clothing shop that fit the character’s clothing preferences and outfit category. A school uniform can pick up school shoes. Everyday clothes fill any gaps.
 3. Keep valid colours and patterns. Missing colours come from the item’s own choices. The default pattern is the first available option.
 
+For [monster forms](sidebar.md#monster-forms), the sidebar keeps the current outfit and leaves empty slots empty. Use `Black Wolf` for Black Wolf’s wardrobe rules and `type:wolfboy` or `type:wolfgirl` for ordinary wolf people.
+
 These choices only affect the portrait. Calling `worn(name)` directly before the first selection returns `naked` placeholders. Editing the returned copy does not save an outfit. Use saved story variables to control wardrobe rules that must persist.
 
 ## Location and outfit conditions

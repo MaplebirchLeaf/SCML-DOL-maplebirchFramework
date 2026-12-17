@@ -252,6 +252,23 @@ $.wiki('<<updatesidebarimg>>');
 - 重绘和打开镜子不会重新抽取外观。要让人物再次出场，使用 [`saveNPC` 和 `loadNPC`](profile.md#按存档键再次出场)。在相同的模组和素材配置下，换槽后仍然沿用原来的外观。
 - 服装优先匹配人物当前的穿着。需要制服或按地点换装时，见 [NPC 服装与衣柜](clothes.md)。
 
+### 魔物人形
+
+勾选「使用玩家模型」后，侧栏和桌宠按当前场景的 `V.NPCList[slot].type` 显示人物。黑狼以狼的形态出场时是 `wolf`，以人形出场时才显示狼耳和狼尾。普通狼人的显示规则相同。
+
+| 原版类型                     | 人形特征         |
+| :--------------------------- | :--------------- |
+| `wolfboy`、`wolfgirl`        | 狼耳、狼尾、颊毛 |
+| `harpy`                      | 巨鹰的双翼和尾羽 |
+| `horned man`、`horned woman` | 夜魔的角         |
+| `catboy`、`catgirl`          | 猫耳、猫尾       |
+| `foxboy`、`foxgirl`          | 狐耳、狐尾、颊毛 |
+| `cowgirl`、`bullboy`         | 牛耳、牛角、牛尾 |
+
+兽形和缺少对应图层的类型（如 `plant`）默认跳过玩家模型。已命名 NPC 仍可使用选中的静态立绘或画师模型。没有可用立绘时，显示位置留给下一位 NPC。
+
+模组可以在[类型配置](profile.md#自定义类型)里用 `model: true` 明确启用人形，或用 `model: false` 关闭。已命名 NPC 的[转化配置](#npc-转化)可以覆盖同一部位的默认样式。
+
 ### 发型长度
 
 已命名 NPC 的侧发长度 `hair_sides_length` 和刘海长度 `hair_fringe_length` 默认都是 `200`。普通 NPC 未设置长度时，侧发从原版开局的三档中选择，刘海默认为 `200`。两项均可填 `0` 到 `1000`。
@@ -441,7 +458,7 @@ maplebirch.npc.Transformation.add('LibraryClerk', 'cat', {
 });
 ```
 
-未指定 `filter` 的部位使用 NPC 发色。牛耳标签等固定色素材保持原色。`filter` 还支持 `brightness`、`contrast`、`desaturate`。自定义滤镜只作用于当前 NPC 的对应部位。
+狼耳、狐尾和鸟翼等部位默认跟随 NPC 发色。牛耳、牛尾、牛角和恶魔角默认保留素材原色，可以用 `filter` 单独染色。牛耳标签始终保留原色。`filter` 还支持 `brightness`、`contrast`、`desaturate`。自定义滤镜只作用于当前 NPC 的对应部位。
 
 已有的 `sidebar()` 字段写法继续有效，例如 `nnpc.wolf_ears_type = 'default'`。回调可覆盖 `parts` 的结果，自定义资源仍可通过 `layers` 注册。
 

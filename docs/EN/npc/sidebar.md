@@ -252,6 +252,23 @@ $.wiki('<<updatesidebarimg>>');
 - Redrawing the sidebar or opening the mirror keeps the same appearance. Use [`saveNPC` and `loadNPC`](profile.md#returning-to-a-scene-by-save-key) for a returning character. With the same mods and assets, they keep their appearance even in a different slot.
 - The model tries to match the character’s current clothes. See [NPC wardrobe](clothes.md) for uniforms and location rules.
 
+### Monster forms
+
+With **Use Player Model** enabled, the sidebar and floating pets follow the current scene’s `V.NPCList[slot].type`. Black Wolf has the type `wolf` in animal form. Wolf ears and a tail appear only in humanoid form. Ordinary wolves follow the same rule.
+
+| Game type                    | Features                             |
+| :--------------------------- | :----------------------------------- |
+| `wolfboy`, `wolfgirl`        | Wolf ears, tail and cheek fur        |
+| `harpy`                      | Great Hawk’s wings and tail feathers |
+| `horned man`, `horned woman` | Night Monster’s horns                |
+| `catboy`, `catgirl`          | Cat ears and tail                    |
+| `foxboy`, `foxgirl`          | Fox ears, tail and cheek fur         |
+| `cowgirl`, `bullboy`         | Cow ears, horns and tail             |
+
+Animal forms and types without matching layers, such as `plant`, skip the player model by default. Named NPCs can still use their selected static or layered portrait. If no artwork is available, the next eligible NPC takes the spot.
+
+Set `model: true` or `model: false` in the [type configuration](profile.md#custom-types) to enable or disable the player model explicitly. For named NPCs, [transformation settings](#npc-transformations) can override individual parts.
+
 ### Hair length
 
 For named NPCs, `hair_sides_length` and `hair_fringe_length` each default to `200`. For ordinary NPCs, missing side lengths use one of the three starting lengths and missing fringes default to `200`. Both values accept `0` through `1000`.
@@ -441,7 +458,7 @@ maplebirch.npc.Transformation.add('LibraryClerk', 'cat', {
 });
 ```
 
-Parts without a filter use the NPC's hair colour. Fixed-colour assets such as cow ear tags keep their original colours. Filters also accept `brightness`, `contrast`, and `desaturate`, and apply only to that NPC's corresponding part.
+Wolf ears, fox tails and bird wings follow the NPC’s hair colour by default. Cow ears, cow tails, cow horns and demon horns keep their original colours unless you supply a `filter`. Cow ear tags always keep their original colours. Filters also accept `brightness`, `contrast`, and `desaturate`, and apply only to that NPC's corresponding part.
 
 Existing `sidebar()` assignments such as `nnpc.wolf_ears_type = 'default'` still work. Callbacks can override `parts`; custom assets can still use `layers`.
 

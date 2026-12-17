@@ -77,7 +77,7 @@ const upper_combat_slots: NPCClothesSlot[] = ['over_upper', 'upper', 'under_uppe
 const lower_combat_slots: NPCClothesSlot[] = ['over_lower', 'lower', 'under_lower', 'legs', 'feet'];
 
 export default class Outfit {
-  public static basic(npc: NPCBase, seed: number): WardrobeItem {
+  public static basic(npc: NPCBase, seed: number, monster: boolean): WardrobeItem {
     const result: WardrobeItem = {};
     const worn = npc.clothes;
     const set = worn?.set ? maplebirch.npc.Clothes.outfitSets.data.find(entry => entry.name === worn.set) : undefined;
@@ -95,12 +95,15 @@ export default class Outfit {
     const exact = { upper, lower, feet: find('feet', worn?.feet?.name) };
 
     for (const slot of ['upper', 'lower', 'feet'] as const) {
+      let item = exact[slot];
+      const linked = paired && slot !== 'feet';
+      if (item && !linked && !Outfit.separate(item)) item = undefined;
+      if (!item && monster) continue;
+
       const items: NPCSidebarClothing[] = dol.setup.clothes[slot];
       const random = rand.create({ seed: rand.seedOf(seed + slot) });
       const part = worn?.[slot];
-      let item = exact[slot];
-      const linked = paired && slot !== 'feet';
-      if (!item || (!linked && !Outfit.separate(item))) {
+      if (!item) {
         const pool = items.filter(entry => Outfit.visible(entry) && Outfit.separate(entry) && entry.shop?.includes('clothing') && genders.includes(entry.gender ?? 'n'));
         const matched = set ? pool.filter(entry => entry.type.includes(set.type)) : [];
         item = random.pick(matched.length ? matched : pool.filter(entry => entry.type.includes('normal')));
