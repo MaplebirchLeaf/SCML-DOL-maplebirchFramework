@@ -1,3 +1,15 @@
+##### (v.5.7.3更新日志):
+
+- 修复新建或覆盖套装时漏存副手等新增部位的物品，导致换装时无法还原的问题。
+- 修复部分模组衣物未在商店显示、无效特性产生空图标的问题。读档时会清除失效的商店筛选条件。
+- 修复读档时因其他套装失效而导致 NPC 重新换装的问题。
+
+**English**
+
+- Fix items in extra slots, such as the off-hand, being left out when creating or overwriting outfits.
+- Fix missing modded clothing in shops and blank icons for undefined traits. Loading a save now clears invalid shop filters.
+- Fix NPCs changing clothes on load when another outfit is no longer available.
+
 ##### (v.5.7.2更新日志):
 
 - 侧栏和桌宠支持黑狼、巨鹰、夜魔及部分普通魔物的人形，沿用当前穿着。植物人（`plant`）不再默认使用玩家模型。
