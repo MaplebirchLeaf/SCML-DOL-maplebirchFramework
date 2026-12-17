@@ -16,7 +16,7 @@
 框架的使用重点是：**少直接改原版内容，多通过公开接口追加内容。** 如果你的模组要扩展界面、NPC 或游戏事件，或想把多语言、音频和脚本资源纳入统一加载流程，可以将它作为基础依赖。
 
 > [!TIP]
-> 本分支面向 **DoL 0.5.14.x**。初次使用，先读[快速开始](docs/CN/bedroom.md)，需要查具体字段或功能时，再进入[模组制作者文档](docs/CN/README.md)。
+> 本分支面向 **DoL 0.5.14.x**。初次使用，先读[快速开始](docs/CN/guide/quickstart.md)，需要查具体字段或功能时，再进入[模组制作者文档](docs/CN/README.md)。
 
 ---
 
@@ -101,7 +101,7 @@
 ]
 ```
 
-**大多数模组只需 `script`。** 只有需要在框架模块注册阶段执行的代码，才放入 `module`。通过 `params.script` 加载时，记得把对应文件放进 `additionFile` 并从 `scriptFileList` 留空，避免重复执行（完整 `boot.json` 模板见[快速开始](docs/CN/bedroom.md)）。
+**大多数模组只需 `script`。** 只有需要在框架模块注册阶段执行的代码，才放入 `module`。通过 `params.script` 加载时，记得把对应文件放进 `additionFile` 并从 `scriptFileList` 留空，避免重复执行（完整 `boot.json` 模板见[快速开始](docs/CN/guide/quickstart.md)）。
 
 **`script`** 的定位是普通模组脚本入口，适合注册 NPC、事件、区域 widget、战斗按钮、角色图层等内容。**`module`** 的执行时机更早，主要给需要扩展框架模块系统的代码使用，_如果你不确定是否需要它，通常就是不需要_。
 
@@ -118,18 +118,18 @@
 
 作者可以使用 [DoL Mod Protection Tools](https://github.com/MaplebirchLeaf/Dol-Mod-Protection-Tools) 生成 `.modpack`。玩家加载需要授权的模组时，在弹窗粘贴作者签发的凭证。输错可以重试。关闭弹窗只会跳过本次加载，下次启动时仍可解锁。
 
-默认构建包含 `CredentialVault`。自定义构建即使只加载无需凭证的加密包，也请保留这项服务。详见[打包、续签与授权](docs/CN/services.md#加密模组授权)。
+默认构建包含 `CredentialVault`。自定义构建即使只加载无需凭证的加密包，也请保留这项服务。详见[模组加密](docs/CN/utils/services.md#模组加密)。
 
 ### 云存档
 
 云存档可把 DoL 的本地 IndexedDB 槽位和存档导出码同步到**玩家自己部署**的 Cloudflare Worker + R2。游戏存档窗口会增加「云存档」标签页，填写 Worker 地址与访问令牌后即可上传、恢复或删除云端存档。
 
 > [!WARNING]
-> 框架不提供公共存档服务器。上传内容是明文 JSON，请使用 HTTPS、足够随机的令牌，并保持 R2 桶私有。令牌默认不持久化，但玩家勾选“在此设备上记住令牌”后会保存到浏览器本地存储。详见[云存档文档](docs/CN/services.md#云存档)。
+> 框架不提供公共存档服务器。上传内容是明文 JSON，请使用 HTTPS、足够随机的令牌，并保持 R2 桶私有。令牌默认不持久化，但玩家勾选“在此设备上记住令牌”后会保存到浏览器本地存储。详见[云存档](docs/CN/utils/services.md#云存档)。
 
 ## 推荐写法
 
-从 5.6.x 升级时，先查阅 [5.7 接口变更](docs/CN/changes-5.7.md)。
+从 5.6.x 升级时，先查阅 [5.7 接口变更](docs/CN/guide/upgrade-5.7.md)。
 
 框架大多数功能都通过全局对象 **`maplebirch`** 访问。建议把注册代码集中放在一个入口脚本中，例如 **`framework.js`**：
 
@@ -216,22 +216,22 @@ npm install -D @scml-dol-maplebirch/types
 
 如果你是第一次使用框架，建议按这个顺序阅读：
 
-1. [快速开始](docs/CN/bedroom.md)介绍模组结构、选项与存档。[综合示例](docs/CN/library.md)说明如何组合人物日程、记忆和一次性剧情事件。
+1. [快速开始](docs/CN/guide/quickstart.md)介绍模组结构、选项与存档。[综合示例 · 日程、记忆与一次性事件](docs/CN/guide/walkthrough.md)说明如何组合人物日程、记忆和一次性剧情事件。
 2. 查 [boot.json 配置][BootJson]、[区域管理][Framework] 和 [事件发射器][EventEmitter]，了解最常见的配置字段、插入位置与监听时机。
 3. 根据模组类型选择阅读 NPC、动态事件、战斗、角色或工具相关文档。
 4. 遇到通用代码处理需求时，再查 [工具函数][Utilities]。
 
 - [boot.json 配置][BootJson]
-- [模块与诊断](docs/CN/core/modules.md)
+- [注册模块](docs/CN/core/lifecycle.md#注册模块)
 - [工具函数][Utilities]
-- [数值计算](docs/CN/tool/numpy.md)
+- [数值计算](docs/CN/utils/numpy.md)
 - [事件发射器][EventEmitter]
 - [翻译服务][Translator]
 - [SugarCube 宏][SugarCubeMacro]
 - [音频管理][Audio]
 - [可选服务](docs/CN/README.md#可选服务)
-  - [模组加密](docs/CN/services.md#加密模组授权)
-  - [云存档](docs/CN/services.md#云存档)
+  - [模组加密](docs/CN/utils/services.md#模组加密)
+  - [云存档](docs/CN/utils/services.md#云存档)
 - [动态事件][Dynamic]
   - [状态事件][StateEvents]
   - [时间事件][TimeEvents]
@@ -331,40 +331,40 @@ npm install -D @scml-dol-maplebirch/types
 - [ModLoader 说明文档](https://modloader.pages.dev/)
 
 [BootJson]: docs/CN/core/boot.md
-[Utilities]: docs/CN/tool/values.md
-[EventEmitter]: docs/CN/core/events.md
-[Translator]: docs/CN/tool/language.md
-[SugarCubeMacro]: docs/CN/tool/macros.md
-[Audio]: docs/CN/audio.md
+[Utilities]: docs/CN/utils/values.md
+[EventEmitter]: docs/CN/core/lifecycle.md#事件监听
+[Translator]: docs/CN/ui/i18n.md
+[SugarCubeMacro]: docs/CN/ui/macros.md
+[Audio]: docs/CN/gameplay/audio.md
 [Dynamic]: docs/CN/README.md#动态事件
-[StateEvents]: docs/CN/dynamic/state.md
-[TimeEvents]: docs/CN/dynamic/time.md#时间事件
-[WeatherEvents]: docs/CN/dynamic/time.md#天气事件
+[StateEvents]: docs/CN/gameplay/events-passage.md
+[TimeEvents]: docs/CN/gameplay/events-time.md#时间事件
+[WeatherEvents]: docs/CN/gameplay/events-weather.md#天气事件
 [ToolCollection]: docs/CN/README.md#开发工具
-[Migration]: docs/CN/tool/migration.md
-[RandSystem]: docs/CN/tool/random.md
-[HtmlTools]: docs/CN/tool/macros.md#文本构建与输出
-[Framework]: docs/CN/tool/zones.md
-[Traits]: docs/CN/patch/rewards.md#特质
-[Feats]: docs/CN/patch/rewards.md#成就
-[Tips]: docs/CN/patch/catalog.md#小贴士
-[Location]: docs/CN/patch/places.md#地点与住房
-[Bodywriting]: docs/CN/patch/markings.md
-[Foodstuff]: docs/CN/patch/items.md
-[Fishing]: docs/CN/patch/items.md#渔获与鱼饵
-[Antiques]: docs/CN/patch/places.md#古董
+[Migration]: docs/CN/core/storage.md
+[RandSystem]: docs/CN/utils/random.md
+[HtmlTools]: docs/CN/ui/macros.md#文本构建与输出
+[Framework]: docs/CN/ui/zones.md
+[Traits]: docs/CN/data/rewards.md#特质
+[Feats]: docs/CN/data/rewards.md#成就
+[Tips]: docs/CN/data/tips.md#小贴士
+[Location]: docs/CN/data/places.md#地点与住房
+[Bodywriting]: docs/CN/data/markings.md
+[Foodstuff]: docs/CN/data/items.md
+[Fishing]: docs/CN/data/items.md#渔获与鱼饵
+[Antiques]: docs/CN/data/places.md#古董
 [Character]: docs/CN/README.md#角色外观
 [CharacterLayer]: docs/CN/char/model.md
 [Transformation]: docs/CN/char/transformation.md
 [NamedNPC]: docs/CN/README.md#npc
-[NPCBase]: docs/CN/npc/profile.md#人物查询
-[NamedNPCMemory]: docs/CN/npc/memory.md
-[NamedNPCAdd]: docs/CN/npc/profile.md#已命名-npc-的登记与出场
-[NamedNPCStats]: docs/CN/npc/social.md
+[NPCBase]: docs/CN/npc/overview.md#人物查询
+[NamedNPCMemory]: docs/CN/npc/memory-and-social.md
+[NamedNPCAdd]: docs/CN/npc/named-npc.md#已命名-npc-的登记与出场
+[NamedNPCStats]: docs/CN/npc/memory-and-social.md
 [NamedNPCSchedule]: docs/CN/npc/schedule.md
 [NamedNPCClothes]: docs/CN/npc/clothes.md
-[NamedNPCSidebar]: docs/CN/npc/sidebar.md
-[NamedNPCTransformation]: docs/CN/npc/sidebar.md#npc-转化
-[Combat]: docs/CN/combat.md
-[CombatActions]: docs/CN/combat.md#战斗动作
-[CombatCompanions]: docs/CN/combat.md#同伴行动
+[NamedNPCSidebar]: docs/CN/npc/appearance.md
+[NamedNPCTransformation]: docs/CN/npc/appearance.md#npc-转化
+[Combat]: docs/CN/gameplay/combat.md
+[CombatActions]: docs/CN/gameplay/combat.md#战斗动作
+[CombatCompanions]: docs/CN/gameplay/combat.md#同伴行动

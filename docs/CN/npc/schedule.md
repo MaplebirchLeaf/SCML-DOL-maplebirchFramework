@@ -2,13 +2,23 @@
 
 [指南目录](../README.md) · [English](../../EN/npc/schedule.md)
 
-`maplebirch.npc.Schedule` 按游戏日期和时间查询人物的地点与活动。已命名 NPC 使用姓名，已保存的普通 NPC 使用 `per:` 标识。
+查询或覆盖人物在某时刻的地点与活动；出场仍由剧情控制。服装规则见 [NPC 服装](clothes.md)。
 
-[段落与地点查询](#段落与地点查询) · [普通 NPC 的日程](#普通-npc-的日程) · [已命名 NPC 的日程](#已命名-npc-的日程) · [覆盖原版日程](#覆盖原版日程) · [自定义日程](#自定义日程) · [日期查询方法](#日期查询方法)
+## 快速示例
 
-## 段落与地点查询
+**场景 JavaScript（进入游戏后）**
 
-`SugarCube.State.passage` 是段落名，`V.location` 是玩家所在区域。日程单独返回 NPC 所在地点。以下示例在学校图书馆渲染完成后运行。
+```javascript
+console.log(maplebirch.npc.Schedule.get('Robin').location);
+```
+
+## 常用配置与场景
+
+### 段落与地点查询
+
+`SugarCube.State.passage` 是段落名，`V.location` 是玩家所在区域。日程单独返回 NPC 所在地点。
+
+以下示例在学校图书馆渲染完成后运行。
 
 ```javascript
 // 段落渲染完成后，分别读取段落名、玩家所在地和悉尼的日程地点。
@@ -19,11 +29,15 @@ console.table({
 });
 ```
 
-三个结果可能分别为 `School Library`、`school` 和 `library`。原版 `sydneySchedule` 会写入临时变量。查询结果为空时，检查 `T.sydney_location`，避免重复执行日程。
+三个结果可能分别为 `School Library`、`school` 和 `library`。原版 `sydneySchedule` 会写入临时变量。
 
-## 普通 NPC 的日程
+查询结果为空时，检查 `T.sydney_location`，避免重复执行日程。
 
-沿用[店员的存档键](profile.md)。脚本启动时登记日程。店员平日八点上班，十八点下班，周末整天休息。
+### 普通 NPC 的日程
+
+沿用[店员的存档键](overview.md)。脚本启动时登记日程。
+
+店员平日八点上班，十八点下班，周末整天休息。
 
 ```javascript
 const { Schedule } = maplebirch.npc;
@@ -36,9 +50,11 @@ Schedule.set('per:cafe:clerk', plan =>
 );
 ```
 
-进入段落时用 `Schedule.present('cafe')` 查询此刻按框架日程在店里的人物标识。店员尚未创建、已下班或已经移除时，查询结果不包含这位店员。由剧情决定谁实际出场。`when` 也接受[日期与周期条件](../dynamic/time.md)。
+进入段落时用 `Schedule.present('cafe')` 查询此刻按框架日程在店里的人物标识。店员尚未创建、已下班或已经移除时，查询结果不包含这位店员。
 
-## 已命名 NPC 的日程
+由剧情决定谁实际出场。`when` 也接受[日期与周期条件](../gameplay/events-time.md)。
+
+### 已命名 NPC 的日程
 
 ```javascript
 // 先读原版，尤其注意初遇之前 Robin 可能没有地点。
@@ -57,7 +73,7 @@ plan.when(studying, { location: 'orphanage', activity: 'study' });
 // plan.remove(studying);
 ```
 
-## 覆盖原版日程
+### 覆盖原版日程
 
 下面是独立的写法。`bind()` 会影响这个角色的整份日程，先读 `date.original`，保留原版已经安排的上课、睡眠和特殊剧情。
 
@@ -80,11 +96,21 @@ npc.Schedule.get('Sydney')
   );
 ```
 
-`bind()` 支持 Robin、Sydney、Kylar、Bailey 和 Gwylan。Robin 的返回值和 `_robin_location` 会同步。Kylar 分别使用 `area` 和 `state`。Sydney 的 `message` 对应 `_sydney_location_message`，在神殿的 `activity` 对应 `$sydney_templeWork`。规则不会替换回放中的原版结果。
+`bind()` 支持 Robin、Sydney、Kylar、Bailey 和 Gwylan。Robin 的返回值和 `_robin_location` 会同步。
 
-`bind()` 影响整份日程。配置对象可写 `native: true`。只移除自己的规则请传入原条件函数。用 `bind(false)` 停止整份日程对原版的覆盖。Bailey 和 Gwylan 依赖原版提供对应地点入口，Avery 只可读取已算出的状态。写死在段落里的出场条件仍由剧情控制。
+Kylar 分别使用 `area` 和 `state`。Sydney 的 `message` 对应 `_sydney_location_message`，在神殿的 `activity` 对应 `$sydney_templeWork`。
 
-## 自定义日程
+规则不会替换回放中的原版结果。
+
+`bind()` 影响整份日程。配置对象可写 `native: true`。
+
+只移除自己的规则请传入原条件函数。用 `bind(false)` 停止整份日程对原版的覆盖。
+
+Bailey 和 Gwylan 依赖原版提供对应地点入口，Avery 只可读取已算出的状态。
+
+写死在段落里的出场条件仍由剧情控制。
+
+### 自定义日程
 
 ```javascript
 maplebirch.npc.Schedule.set('LibraryClerk', schedule =>
@@ -97,7 +123,7 @@ maplebirch.npc.Schedule.set('LibraryClerk', schedule =>
 
 `Schedule.set` 会替换整份日程。也可在 `npc.add` 的第二项提供 `schedule`，或用配置对象写成 `daily: [{ time: [6, 21], location: 'library' }]` 和 `special: [{ condition, location }]`。
 
-### 修改与移除规则
+#### 修改与移除规则
 
 ```javascript
 const plan = maplebirch.npc.Schedule.get('LibraryClerk');
@@ -111,9 +137,13 @@ plan.when(visit, 'library');
 plan.remove(visit);
 ```
 
-按声明顺序采用首个命中的条件。没有条件命中就读当前小时，缺失时向前查找，可跨午夜。没有日常安排才沿用原版。后写入的 `at` 覆盖同一时段。要替换整份日程可用 `Schedule.set(name, config)`，用 `Schedule.clear(name)` 清空。
+按声明顺序采用首个命中的条件。没有条件命中就读当前小时，缺失时向前查找，可跨午夜。
 
-## 日期查询方法
+没有日常安排才沿用原版。后写入的 `at` 覆盖同一时段。
+
+要替换整份日程可用 `Schedule.set(name, config)`，用 `Schedule.clear(name)` 清空。
+
+### 日期查询方法
 
 `condition` 和动态 `location` 函数会收到增强日期对象。它基于 `DateTime` 和 `Time`，并补充了一些便捷属性与方法。
 
@@ -166,3 +196,20 @@ schedule.when(
 ```
 
 也可以用 `date.hour >= 21 || date.hour <= 5` 表达同一范围。
+
+## 配置与 API 速查
+
+没有独立的 `params.npc.Schedule` 字段。已命名 NPC 可内联 `params.npc.NamedNPC` 第二项的 `schedule`；需要回调时改用脚本的 `npc.Schedule.set`。
+
+| 字段      | 类型                               | 必填 | 默认值 | 说明/示例                          |
+| --------- | ---------------------------------- | ---- | ------ | ---------------------------------- |
+| `name`    | `string`                           | 是   | `—`    | 已命名 ID 或 per: 键。             |
+| `config`  | `ScheduleConfig / ScheduleBuilder` | 是   | `—`    | 覆盖整张日程；支持对象或构建函数。 |
+| `daily`   | `array`                            | 否   | `—`    | 按小时配置，未覆盖时参考原版。     |
+| `special` | `array`                            | 否   | `—`    | 按配置顺序匹配特例。               |
+
+## 常见问题与排错
+
+- **有日程却不出场？** 先检查剧情是否引入人物。
+- **小时区段重叠？** 后一次 at 覆盖相同小时。
+- **要恢复原版？** 清除自定义日程时检查是否还绑定了原版覆盖。

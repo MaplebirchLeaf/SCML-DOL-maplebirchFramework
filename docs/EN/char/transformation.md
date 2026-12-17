@@ -1,12 +1,27 @@
-# Character transformations
+# Player transformations
 
 [Guide index](../README.md) · [中文](../../CN/char/transformation.md)
 
-`maplebirch.char.transformation` manages conditions, growth, decay and parts that can coexist. Preview effects next to a choice and apply changes when the player confirms it.
+Configure player transformation progression, parts, and previews. Named NPC transformations use a separate API; see [NPC transformations](../npc/appearance.md#npc-transformations).
 
-[Transformation rules](#transformation-rules) · [Custom transformations](#custom-transformations) · [Configuration fields](#configuration-fields) · [Transformation data](#transformation-data) · [Examples](#examples) · [Choice previews](#choice-previews)
+## Quick example
 
-## Transformation rules
+**framework.js**
+
+```javascript
+maplebirch.tool.onInit(() => {
+  maplebirch.char.transformation.add('myMod:fairy', 'physical', {
+    parts: [{ name: 'wings', tfRequired: 1 }],
+    build: 100,
+    level: 1,
+    update: [100]
+  });
+});
+```
+
+## Common configurations and scenarios
+
+### Transformation rules
 
 ```javascript
 maplebirch.char.transformation.add(name, type, config);
@@ -14,7 +29,9 @@ maplebirch.char.transformation.add(name, type, config);
 
 Top-level `pre`, `post`, and `layers` target the vanilla PC `main` canvas. Supply the corresponding hooks in `combat` to register them to `combatMainPc`.
 
-The native `transformationStateUpdate` handles decay, hidden parts and history for built-in forms. The framework settles mod decay and growth when the game calls `transformationAlteration`. It participates in selection for coexistence, custom physical forms or divine hooks. Let the game trigger the daily update once.
+The native `transformationStateUpdate` handles decay, hidden parts and history for built-in forms. The framework settles mod decay and growth when the game calls `transformationAlteration`.
+
+It participates in selection for coexistence, custom physical forms or divine hooks. Let the game trigger the daily update once.
 
 ```mermaid
 flowchart TD
@@ -29,7 +46,7 @@ flowchart TD
 > [!IMPORTANT]
 > Calling `maplebirch.char.transformation.add()` only registers definitions, parts, and layers — it does **not** grant transformation points or increase levels. In your story scenes, call `<<transform "dragon" 10>>` to change points, and let `<<transformationStateUpdate>>` evaluate thresholds and update `V.transformationParts`.
 
-### Coexisting animal transformations
+#### Coexisting animal transformations
 
 Mods can register runtime conditions that let native and framework-registered `physical` transformations grow together:
 
@@ -37,11 +54,17 @@ Mods can register runtime conditions that let native and framework-registered `p
 maplebirch.char.transformation.coexistConditions.push(() => V.myMod?.hasCoexistTrait === true);
 ```
 
-`coexist` is true when any condition returns `true`. Each update checks every animal form against its own growth thresholds, while skipping mutual suppression and natural decay. Explicit point losses and transformation removal still apply. Divine transformations are unaffected. With no active condition, the default rules apply. The familiar collar retains its existing behaviour.
+`coexist` is true when any condition returns `true`. Each update checks every animal form against its own growth thresholds, while skipping mutual suppression and natural decay.
 
-### Compatibility hooks
+Explicit point losses and transformation removal still apply. Divine transformations are unaffected.
 
-Register branch adapters through `tool.onInit()` before save restoration, using `maplebirch.char.transformation.hooks`. Registration configures rules; read game variables when the callbacks execute. These use the existing `Hooks` API: `add(name, callback, order)` and `remove(name)`. Callbacks must be synchronous.
+With no active condition, the default rules apply. The familiar collar retains its existing behaviour.
+
+#### Compatibility hooks
+
+Register branch adapters through `tool.onInit()` before save restoration, using `maplebirch.char.transformation.hooks`. Registration configures rules; read game variables when the callbacks execute.
+
+These use the existing `Hooks` API: `add(name, callback, order)` and `remove(name)`. Callbacks must be synchronous.
 
 | Hook     | Arguments and timing                                                                                        |
 | :------- | :---------------------------------------------------------------------------------------------------------- |
@@ -59,11 +82,15 @@ maplebirch.tool.onInit(() => {
 });
 ```
 
-Adapters can extend `animalTransforms`, `animalMacros`, `historyTransforms`, and the existing build, decay, and suppression tables. Any true condition in `protectConditions` prevents passive decay and mutual suppression. Explicit point loss still applies. Register adapters once and keep `setup` callbacks from adding duplicate entries.
+Adapters can extend `animalTransforms`, `animalMacros`, `historyTransforms`, and the existing build, decay, and suppression tables. Any true condition in `protectConditions` prevents passive decay and mutual suppression.
 
-### Shared rendering and blending
+Explicit point loss still applies. Register adapters once and keep `setup` callbacks from adding duplicate entries.
 
-`layers` and `combat.layers` accept a layer map or a function returning one. Layer maps register immediately. Functions run during the game's `StoryInit` phase, when native `Renderer.CanvasModels` are available. Transformations and chimera conditions can therefore register in `onInit` before image resources are ready.
+#### Shared rendering and blending
+
+`layers` and `combat.layers` accept a layer map or a function returning one. Layer maps register immediately.
+
+Functions run during the game's `StoryInit` phase, when native `Renderer.CanvasModels` are available. Transformations and chimera conditions can therefore register in `onInit` before image resources are ready.
 
 ```javascript
 // Supply both images in the ZIP/imgFileList; adjust zfn for the artwork layering.
@@ -128,9 +155,9 @@ maplebirch.tool.onInit(() => {
 - The framework adds native defaults and mirror controls. The toggle lives at `$chimera[name][part]`, defaults to `true`, and preserves a saved `false`. One chimera name can have several distinct parts.
 - Select fusion images in the transformation's own `pre` and `layers`. Read the toggle with the native `isChimeraEnabled(name, part)`.
 
-## Custom transformations
+### Custom transformations
 
-### Configuration structure
+#### Configuration structure
 
 ```javascript
 // Register the transformation during mod initialization
@@ -248,9 +275,9 @@ maplebirch.tool.onInit(() => {
 });
 ```
 
-## Configuration fields
+### Configuration fields
 
-### Required parameters
+#### Required parameters
 
 | Field   | Type   | Description                                        |
 | :------ | :----- | :------------------------------------------------- |
@@ -258,7 +285,7 @@ maplebirch.tool.onInit(() => {
 | `type`  | string | Transformation type: `'physical'` or a custom type |
 | `parts` | Array  | Array of transformation part definitions           |
 
-### Parts and traits
+#### Parts and traits
 
 Each part or trait object contains:
 
@@ -279,7 +306,7 @@ traits: [
 ];
 ```
 
-### Levels
+#### Levels
 
 | Field    | Type     | Description                               |
 | :------- | :------- | :---------------------------------------- |
@@ -293,7 +320,7 @@ level: 6,
 update: [20, 40, 60, 80, 95, 100] // Level 1 at 20 build, Level 2 at 40 build...
 ```
 
-### Decay and suppression
+#### Decay and suppression
 
 | Field                | Type       | Description                                                |
 | :------------------- | :--------- | :--------------------------------------------------------- |
@@ -316,7 +343,7 @@ suppressConditions: [
 ]
 ```
 
-### Messages
+#### Messages
 
 ```javascript
 message: {
@@ -331,11 +358,15 @@ message: {
 }
 ```
 
-Message keys are language codes. No message is output when the current language has no entry. `translations` provides bilingual display names for parts and traits; see [Translator](../tool/language.md).
+Message keys are language codes. No message is output when the current language has no entry.
 
-### Preprocessing and postprocessing
+`translations` provides bilingual display names for parts and traits; see [Translator](../ui/i18n.md).
 
-Top-level `pre` and `post` apply to `main`. Use them to adjust regular PC render options or add post-render effects. `combat.pre` and `combat.post` apply to the native combat PC model, `combatMainPc`.
+#### Preprocessing and postprocessing
+
+Top-level `pre` and `post` apply to `main`. Use them to adjust regular PC render options or add post-render effects.
+
+`combat.pre` and `combat.post` apply to the native combat PC model, `combatMainPc`.
 
 ```javascript
 pre: options => {
@@ -351,11 +382,11 @@ post: options => {
 }
 ```
 
-### Transformation layers
+#### Transformation layers
 
 Top-level `layers` register to `main`; `combat.layers` register to `combatMainPc` without a second manual registration. Use `maplebirch.char.use(layers, target)` for other models, with the actual name from `Renderer.CanvasModels`.
 
-## Transformation data
+### Transformation data
 
 ```javascript
 V.maplebirch.transformation = {
@@ -378,9 +409,9 @@ V.transformationParts = {
 };
 ```
 
-## Examples
+### Examples
 
-### Fairy transformation
+#### Fairy transformation
 
 ```javascript
 maplebirch.char.transformation.add('fairy', 'physical', {
@@ -407,7 +438,7 @@ maplebirch.char.transformation.add('fairy', 'physical', {
 });
 ```
 
-### Elemental transformation
+#### Elemental transformation
 
 ```javascript
 maplebirch.char.transformation.add('fire_elemental', 'elemental', {
@@ -439,17 +470,19 @@ maplebirch.char.transformation.add('fire_elemental', 'elemental', {
 });
 ```
 
-### Trait ownership and message indices
+#### Trait ownership and message indices
 
 > [!NOTE]
 > `up[n - 1]` describes entering level n, and `down[n - 1]` describes leaving level n. Both arrays are ordered from the lowest level upward.
 
-Traits with the same name, such as vanilla `sharpEyes`, remain enabled while any owning transformation meets its requirement. They disable only when all owners lose eligibility, without stacking vanilla bonuses. Registering a trait switch does not implement its skill or damage effect; the effect still needs vanilla or mod settlement logic.
+Traits with the same name, such as vanilla `sharpEyes`, remain enabled while any owning transformation meets its requirement. They disable only when all owners lose eligibility, without stacking vanilla bonuses.
+
+Registering a trait switch does not implement its skill or damage effect; the effect still needs vanilla or mod settlement logic.
 
 > [!WARNING]
 > Part visibility and trait switches are stored separately in `V.transformationParts`. Rendering should check `isPartEnabled()`, rather than the level alone, so parts hidden in the mirror stay hidden.
 
-## Choice previews
+### Choice previews
 
 Use `<<transform-hint "horse" "softbrown">>` outside a choice link to display a transformation label.
 
@@ -464,3 +497,21 @@ The first argument is a framework translation key. The second is a CSS colour cl
 
 > [!NOTE]
 > This macro only renders a `| <label>` hint, matching vanilla animal-transformation hints. It does **not** change transformation progress (call `<<transform>>` in your link or action), and it outputs nothing when numerical hints are hidden by `blindStatsEnabled`.
+
+## Configuration and API reference
+
+There is no static equivalent of `char.transformation.add` for player transformations. Do not place player config under the NPC-only `params.npc.Transformation`.
+
+| Field        | Type     | Required | Default   | Notes / Example                             |
+| ------------ | -------- | -------- | --------- | ------------------------------------------- |
+| `name`       | `string` | Yes      | `—`       | Transformation ID; e.g. myMod:fairy.        |
+| `type`       | `string` | Yes      | `—`       | physical or a custom group.                 |
+| `parts`      | `array`  | Yes      | `—`       | Player part entries, not the NPC parts map. |
+| `tfRequired` | `number` | Yes      | `—`       | Minimum level to enable this part.          |
+| `default`    | `string` | No       | `default` | Default part style.                         |
+
+## Troubleshooting
+
+- **Registered but no growth?** Apply changes when the condition or story action occurs.
+- **Using NPC config?** Keep the two APIs and schemas separate.
+- **Does preview write to the save?** Apply effects only in the confirmed branch.

@@ -26,7 +26,7 @@
 
 **模组作者**
 
-- 从 5.6.x 升级时，请先对照 [5.7 接口变更](https://github.com/MaplebirchLeaf/SCML-DOL-maplebirchFramework/blob/main/docs/CN/changes-5.7.md)。使用新版接口的模组请将框架依赖和 `modVersion` 都设为 `>=5.7.0`。
+- 从 5.6.x 升级时，请先对照 [5.7 接口变更](https://github.com/MaplebirchLeaf/SCML-DOL-maplebirchFramework/blob/main/docs/CN/guide/upgrade-5.7.md)。使用新版接口的模组请将框架依赖和 `modVersion` 都设为 `>=5.7.0`。
 - 用 `:variable` 的宏名区分开局与读档，在 `:options` 中区分重置与恢复。状态、时间、天气事件分别由 `dynamic.State`、`dynamic.Time`、`dynamic.Weather` 管理。
 - 人物资料直接读写 `C.npc[name]`。日程按声明顺序匹配，`schedule.current` 同时返回地点和活动。旧存档中模组自有字段的迁移由模组负责。
 - 用 `tool.patch.location.add` 登记地点和住房，原版 `<<location>>` 处理区域与室内外。
@@ -47,7 +47,7 @@
 
 **For mod authors**
 
-- Review the [5.7 API changes](https://github.com/MaplebirchLeaf/SCML-DOL-maplebirchFramework/blob/main/docs/EN/changes-5.7.md) when upgrading from 5.6.x. Mods using these APIs should set both the framework dependency and `modVersion` to `>=5.7.0`.
+- Review the [5.7 API changes](https://github.com/MaplebirchLeaf/SCML-DOL-maplebirchFramework/blob/main/docs/EN/guide/upgrade-5.7.md) when upgrading from 5.6.x. Mods using these APIs should set both the framework dependency and `modVersion` to `>=5.7.0`.
 - Check the macro name passed to `:variable` to distinguish a new game from a load. Use `:options` for reset and restore actions. Register events through `dynamic.State`, `dynamic.Time` and `dynamic.Weather`.
 - Read and write named NPC data through `C.npc[name]`. Schedules match in declaration order, and `schedule.current` returns both location and activity. Mods handle migration of their own save fields.
 - Add locations and housing with `tool.patch.location.add`. The native `<<location>>` macro handles areas and indoor status.

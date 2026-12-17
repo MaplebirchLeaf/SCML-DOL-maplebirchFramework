@@ -2,11 +2,19 @@
 
 [Guide index](../README.md) · [中文](../../CN/npc/clothes.md)
 
-`maplebirch.npc.Clothes` manages in-game interaction outfits and the player-model wardrobe separately. Layered artist models use their own clothing images.
+Configure interaction outfits and the player-model wardrobe separately from artist layers. See [NPC portraits and appearance](appearance.md) for rendering modes.
 
-[Outfit APIs](#outfit-apis) · [Interaction outfits](#interaction-outfits) · [Player-model wardrobe](#player-model-wardrobe) · [Rule selection and current outfit](#rule-selection-and-current-outfit) · [Location and outfit conditions](#location-and-outfit-conditions) · [Merge order and partial changes](#merge-order-and-partial-changes) · [Artist models](#artist-models)
+## Quick example
 
-## Outfit APIs
+**Passage JavaScript (after entering the game)**
+
+```javascript
+console.log(maplebirch.npc.Clothes.wardrobe.worn('Robin'));
+```
+
+## Common configurations and scenarios
+
+### Outfit APIs
 
 | Entry point                               | Changes                                                         | Does not automatically provide                                        |
 | :---------------------------------------- | :-------------------------------------------------------------- | :-------------------------------------------------------------------- |
@@ -14,9 +22,11 @@
 | `params.npc.Sidebar.config`               | Artist-model image candidates and conditions                    | Native interaction outfits or clothing data inferred from image names |
 | `maplebirch.npc.Clothes.wardrobe`         | Sidebar clothing drawn with PC assets                           | Changes to encounter interaction clothing or scene presence           |
 
-One character can use all three. When story text and appearance must agree, drive both from the same mod state. Registering one system does not synchronize the others.
+One character can use all three. When story text and appearance must agree, drive both from the same mod state.
 
-## Interaction outfits
+Registering one system does not synchronize the others.
+
+### Interaction outfits
 
 Register after native `setup` is available, for example in `tool.onInit()`:
 
@@ -53,7 +63,9 @@ maplebirch.npc.add({
 });
 ```
 
-`outfits` lists available sets; the framework also adds the gender's default set. Native outfit generation and scene logic still choose what is worn. Registration does not immediately redress an active encounter.
+`outfits` lists available sets; the framework also adds the gender's default set. Native outfit generation and scene logic still choose what is worn.
+
+Registration does not immediately redress an active encounter.
 
 | Field                      | Meaning and default                                                                      |
 | :------------------------- | :--------------------------------------------------------------------------------------- |
@@ -68,9 +80,9 @@ maplebirch.npc.add({
 
 The framework appends sets to `setup.npcClothesSets`; do not replace that array. `Clothes.outfitSets.add()` accepts several configurations and returns nothing.
 
-## Player-model wardrobe
+### Player-model wardrobe
 
-### Wardrobe templates
+#### Wardrobe templates
 
 `data/npc/wardrobe.yaml`:
 
@@ -96,11 +108,15 @@ The framework appends sets to `setup.npcClothesSets`; do not replace that array.
     colour: 'black'
 ```
 
-These compact entries use native 0.5.14.4 clothes. `name` and `variable` must identify actual PC clothing; guessed names such as `school_shirt` do not suffice. The framework resolves the full definition through native `clothesIndex`, then combines it with current state. Custom clothes also require their owning mod's definitions and sprites.
+These compact entries use native 0.5.14.4 clothes. `name` and `variable` must identify actual PC clothing; guessed names such as `school_shirt` do not suffice.
 
-Use `colour`, not `color`. Copy a complete clothing object when damage, style, colour or other state needs to be retained. The framework includes the `naked` slot template, so no large naked configuration is needed. Supply other sets yourself and prefix their keys.
+The framework resolves the full definition through native `clothesIndex`, then combines it with current state. Custom clothes also require their owning mod's definitions and sprites.
 
-### Importing through boot.json
+Use `colour`, not `color`. Copy a complete clothing object when damage, style, colour or other state needs to be retained.
+
+The framework includes the `naked` slot template, so no large naked configuration is needed. Supply other sets yourself and prefix their keys.
+
+#### Importing through boot.json
 
 This is a `maplebirchAddon` entry:
 
@@ -121,7 +137,7 @@ This is a `maplebirchAddon` entry:
 
 A script may instead call `await wardrobe.load('myMod', 'data/npc/wardrobe.yaml')`, using the actual mod name and ZIP-relative path. Loading failures are logged, so check paths and `wardrobe.has(key)`; completion of the Promise does not prove the template exists.
 
-### Schedules and outfit rules
+#### Schedules and outfit rules
 
 ```javascript
 maplebirch.npc.Schedule.set('LibraryClerk', schedule => {
@@ -136,9 +152,9 @@ maplebirch.once(':storyready', () => {
 ```
 
 > [!IMPORTANT]
-> Waiting for `:storyready` allows the wardrobe file to load first; `wear()` checks template existence immediately and skips missing keys. In addition, wear locations come from **LibraryClerk's framework schedule**, not the player's `V.location`. Select “Show NPC Portraits” and “Use Player Model” in framework settings, and generate LibraryClerk in the actual scene to see the clothes (see [Sidebar](sidebar.md#display-modes)).
+> Waiting for `:storyready` allows the wardrobe file to load first; `wear()` checks template existence immediately and skips missing keys. In addition, wear locations come from **LibraryClerk's framework schedule**, not the player's `V.location`. Select “Show NPC Portraits” and “Use Player Model” in framework settings, and generate LibraryClerk in the actual scene to see the clothes (see [Sidebar](appearance.md#display-modes)).
 
-## Rule selection and current outfit
+### Rule selection and current outfit
 
 `wardrobe.wear(npcName, location, choice, options?)`:
 
@@ -155,14 +171,18 @@ wardrobe.wear('LibraryClerk', 'library', [
 ]);
 ```
 
-This weighted rule takes precedence over the earlier rule for the same location. It chooses once when becoming the active rule; repeated `worn()` calls or redraws do not reroll. It chooses again after deactivation and reactivation. Missing keys and nonfinite or nonpositive weights are ignored with a warning.
+This weighted rule takes precedence over the earlier rule for the same location. It chooses once when becoming the active rule; repeated `worn()` calls or redraws do not reroll.
+
+It chooses again after deactivation and reactivation. Missing keys and nonfinite or nonpositive weights are ignored with a warning.
 
 ```javascript
 const outfit = maplebirch.npc.Clothes.wardrobe.worn('LibraryClerk');
 console.log(outfit.upper?.name);
 ```
 
-**Named NPCs** keep the last selected outfit until a new rule matches or a save is loaded. **Ordinary NPCs** share species rules, with weighted choices made separately for each character. When a condition expires, the character returns to their current scene clothing.
+**Named NPCs** keep the last selected outfit until a new rule matches or a save is loaded. **Ordinary NPCs** share species rules, with weighted choices made separately for each character.
+
+When a condition expires, the character returns to their current scene clothing.
 
 When no outfit is selected, the sidebar fills the upper, lower and footwear slots in this order.
 
@@ -170,11 +190,13 @@ When no outfit is selected, the sidebar fills the upper, lower and footwear slot
 2. For missing pieces, look for separates sold at the clothing shop that fit the character’s clothing preferences and outfit category. A school uniform can pick up school shoes. Everyday clothes fill any gaps.
 3. Keep valid colours and patterns. Missing colours come from the item’s own choices. The default pattern is the first available option.
 
-For [monster forms](sidebar.md#monster-forms), the sidebar keeps the current outfit and leaves empty slots empty. Use `Black Wolf` for Black Wolf’s wardrobe rules and `type:wolfboy` or `type:wolfgirl` for ordinary wolf people.
+For [monster forms](appearance.md#monster-forms), the sidebar keeps the current outfit and leaves empty slots empty. Use `Black Wolf` for Black Wolf’s wardrobe rules and `type:wolfboy` or `type:wolfgirl` for ordinary wolf people.
 
-These choices only affect the portrait. Calling `worn(name)` directly before the first selection returns `naked` placeholders. Editing the returned copy does not save an outfit. Use saved story variables to control wardrobe rules that must persist.
+These choices only affect the portrait. Calling `worn(name)` directly before the first selection returns `naked` placeholders.
 
-## Location and outfit conditions
+Editing the returned copy does not save an outfit. Use saved story variables to control wardrobe rules that must persist.
+
+### Location and outfit conditions
 
 “Where does LibraryClerk's schedule place her?” and “Where is the player?” are separate questions. Wardrobe rules can use either, through different arguments.
 
@@ -187,7 +209,9 @@ These choices only affect the portrait. Calling `worn(name)` directly before the
 | `passage` in a `when()` group    | Current passage title                                           |
 | `hours` in a `when()` group      | Current `V.time.hour`; inclusive and may cross midnight         |
 
-Ordinary NPCs share rules by `type:species` and use the current `V.location`. Use the actual slot to check the role. A content mod can also apply its own uniform template with `wardrobe.put`. This leaves the vanilla interaction outfit unchanged.
+Ordinary NPCs share rules by `type:species` and use the current `V.location`. Use the actual slot to check the role.
+
+A content mod can also apply its own uniform template with `wardrobe.put`. This leaves the vanilla interaction outfit unchanged.
 
 ```javascript
 const { wardrobe } = maplebirch.npc.Clothes;
@@ -199,7 +223,7 @@ wardrobe.modify('type:human', (clothes, { slot }) => {
 > [!NOTE]
 > `passage: "School Library"` matches the library passage. `location: "school"` matches the school area.
 
-### Reusable conditions
+#### Reusable conditions
 
 On a rainy night at school, show damp clothing when the player meets the clerk. This condition checks the player’s location.
 
@@ -223,9 +247,11 @@ const rainyNight = wardrobe.when(
 wardrobe.wet('LibraryClerk', 'damp', rainyNight);
 ```
 
-Replace `school` with the value your scene writes to `V.location`. Use `passage` instead of `location` to match a passage title. This rule controls wetness; the story still controls whether LibraryClerk is present.
+Replace `school` with the value your scene writes to `V.location`. Use `passage` instead of `location` to match a passage title.
 
-### Referencing a condition
+This rule controls wetness; the story still controls whether LibraryClerk is present.
+
+#### Referencing a condition
 
 `when(name, group, extraCondition)` **registers** a check. Passing only the name **retrieves** it:
 
@@ -244,7 +270,7 @@ console.log(sameRainyNight === rainyNight); // true
 
 Pass the retrieved function to `wet()`, `layer()` or `wear()`; each check reads current state. Register each name once, then pass only its name to retrieve it.
 
-### Combining conditions
+#### Combining conditions
 
 Conditions passed to `wet()`, `layer()` and `wear()` can also be arrays. This is an **alternative** way to express the rainy-night rule; choose one version when registering it:
 
@@ -267,7 +293,7 @@ wardrobe.wet('LibraryClerk', 'damp', [
 
 JSON/YAML supports booleans, expression strings and condition arrays. Put functions in JavaScript scripts; a string containing `() => ...` is not a JSON/YAML callback.
 
-## Merge order and partial changes
+### Merge order and partial changes
 
 ```mermaid
 flowchart LR
@@ -305,7 +331,7 @@ maplebirch.once(':storyready', () => {
 
 Rendering and condition callbacks may repeat. Change only the supplied clothing copy; payments, consumption and rewards belong in actual action resolution.
 
-### Wetness
+#### Wetness
 
 ```javascript
 maplebirch.once(':storyready', () => {
@@ -318,10 +344,33 @@ maplebirch.once(':storyready', () => {
 });
 ```
 
-`dry / damp / wet / soaked` correspond to alpha `1 / 0.9 / 0.7 / 0.5`, affecting only `upper`, `lower`, `under_upper` and `under_lower`. Other slots are unchanged. Wear-rule wetness belongs to that rule. `wet()` overrides the current outfit; the last matching override wins, otherwise the wear-rule setting applies.
+`dry / damp / wet / soaked` correspond to alpha `1 / 0.9 / 0.7 / 0.5`, affecting only `upper`, `lower`, `under_upper` and `under_lower`. Other slots are unchanged.
 
-Your mod owns `libraryclerkSwimming` and `libraryclerkJustFellInWater`. Clear the latter when recovery actually occurs, allowing wetness to fall back to the wear rule. Omitting the third `wet()` argument makes the override apply at every location.
+Wear-rule wetness belongs to that rule. `wet()` overrides the current outfit; the last matching override wins, otherwise the wear-rule setting applies.
 
-## Artist models
+Your mod owns `libraryclerkSwimming` and `libraryclerkJustFellInWater`. Clear the latter when recovery actually occurs, allowing wetness to fall back to the wear rule.
 
-`Sidebar.config` loads image composition data, separate from wardrobe templates. Each part chooses the first matching image; put the default last. See [NPC Sidebar](sidebar.md#layered-artist-models) for fields, paths and examples.
+Omitting the third `wet()` argument makes the override apply at every location.
+
+### Artist models
+
+`Sidebar.config` loads image composition data, separate from wardrobe templates. Each part chooses the first matching image; put the default last.
+
+See [NPC Sidebar](appearance.md#layered-artist-models) for fields, paths and examples.
+
+## Configuration and API reference
+
+Use a ZIP-relative wardrobe YAML path in static `params.npc.Sidebar.clothes` or in `wardrobe.load(modName, path)` for the same data. List the startup script in `additionFile` separately.
+
+| Field      | Type                                   | Required | Default | Notes / Example                                                        |
+| ---------- | -------------------------------------- | -------- | ------- | ---------------------------------------------------------------------- |
+| `clothes`  | `string[]`                             | No       | `—`     | Static Sidebar wardrobe paths; JS uses wardrobe.load.                  |
+| `npcName`  | `string`                               | Yes      | `—`     | NPC ID for an outfit rule.                                             |
+| `location` | `string`                               | Yes      | `—`     | Match the NPC’s scheduled location; * is the wildcard.                 |
+| `choice`   | `string / readonly [string, number][]` | Yes      | `—`     | Template key or weighted keys; load templates before using their keys. |
+
+## Troubleshooting
+
+- **Why is the interaction outfit not drawn?** Configure wardrobe or artist imagery separately.
+- **Wrong location for an outfit?** Check the NPC’s schedule, not the player location.
+- **Missing template?** Check the ZIP path and registration timing.

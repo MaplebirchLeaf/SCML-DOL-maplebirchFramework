@@ -1,12 +1,26 @@
-# Main canvas and appearance assets
+# Player canvas and appearance assets
 
 [Guide index](../README.md) · [中文](../../CN/char/model.md)
 
-Use `maplebirch.char.use` to extend the main canvas. Layers supply images and render hooks adjust drawing parameters. Face assets, palettes and equipment slots have separate configuration options.
+Add layers, faces, palettes and equipment slots to the player’s main canvas. For NPC rendering, see [NPC portraits and appearance](../npc/appearance.md).
 
-[Canvas layers](#canvas-layers) · [Render hooks](#render-hooks) · [Shared palettes](#shared-palettes) · [Face styles and demeanours](#face-styles-and-demeanours) · [Clothing and equipment slots](#clothing-and-equipment-slots)
+## Quick example
 
-## Canvas layers
+**framework.js (include `img/myMod/glow.png` in the ZIP)**
+
+```javascript
+maplebirch.char.use({
+  my_mod_glow: {
+    srcfn: () => 'img/myMod/glow.png',
+    showfn: () => true,
+    zfn: () => maplebirch.char.ZIndices.hair
+  }
+});
+```
+
+## Common configurations and scenarios
+
+### Canvas layers
 
 ```mermaid
 flowchart LR
@@ -17,7 +31,7 @@ flowchart LR
   E --> F["post handler"]
 ```
 
-### Registration
+#### Registration
 
 ```javascript
 maplebirch.char.use(layerMap);
@@ -51,7 +65,7 @@ Common model names come from vanilla `Renderer.CanvasModels`, such as `main`, `l
 > [!TIP]
 > Omit `target` to patch only `main` and avoid unintended changes to other models. Use an array for a known list of models; use a predicate only for rule-based matching.
 
-### Adding a layer
+#### Adding a layer
 
 Minimal example:
 
@@ -91,7 +105,7 @@ Dynamic target:
 maplebirch.char.use(layers, name => name.startsWith('main'));
 ```
 
-#### Layer fields
+##### Layer fields
 
 | Field                | Purpose         |
 | :------------------- | :-------------- |
@@ -107,13 +121,13 @@ maplebirch.char.use(layers, name => name.startsWith('main'));
 > [!IMPORTANT]
 > `showfn` and `srcfn` run on every render; keep them read-only and never mutate `V` variables inside them. When `showfn` returns falsy, the framework automatically short-circuits `srcfn` to `''`.
 
-## Render hooks
+### Render hooks
 
-### before
+#### before
 
 `before` runs before vanilla `preprocess`, suitable for adjusting base options before vanilla logic runs.
 
-### pre
+#### pre
 
 `pre` runs after vanilla `preprocess` and before layer rendering, suitable for preparing derived data or adjusting `options`.
 
@@ -137,7 +151,7 @@ maplebirch.char.use(
 );
 ```
 
-### post
+#### post
 
 `post` runs after vanilla `postprocess`, suitable for post-render adjustments.
 
@@ -150,7 +164,7 @@ maplebirch.char.use('post', options => {
 
 The second handler argument is the active `CanvasModel` instance. Ignore it when only the render options are needed.
 
-### Masks
+#### Masks
 
 `maplebirch.char.mask()` generates a hair-gradient mask (returning a cached PNG data URL) with position and rotation controls:
 
@@ -160,7 +174,7 @@ const mask = maplebirch.char.mask(0, 15);
 
 Full signature: `maplebirch.char.mask(x = 0, rotation = 0, swap = false, width = 256, height = 256)`. Use it when implementing custom hair, gradients, or mask layers.
 
-### Layer example
+#### Layer example
 
 ```javascript
 maplebirch.char.use('pre', options => {
@@ -178,19 +192,23 @@ maplebirch.char.use({
 });
 ```
 
-### Layer configuration notes
+#### Layer configuration notes
 
 - Prefix custom layer names with your mod name to avoid collisions with vanilla or other mods.
 - Keep face style image paths consistent in casing.
 - If you are only adding transformations, see [Transformations](transformation.md#transformation-rules) first.
 
-## Shared palettes
+### Shared palettes
 
-Use `maplebirch.char.colours('hair')` for player and NPC hair options. Pick `eyes` for eye colours or `lipstick`, `eyeshadow`, `mascara` and `blusher` for makeup. Display each option with `name` and `css` and save its `key`. Pass the current hair or eye value as the second argument to keep a custom colour selectable.
+Use `maplebirch.char.colours('hair')` for player and NPC hair options. Pick `eyes` for eye colours or `lipstick`, `eyeshadow`, `mascara` and `blusher` for makeup.
 
-## Face styles and demeanours
+Display each option with `name` and `css` and save its `key`. Pass the current hair or eye value as the second argument to keep a custom colour selectable.
 
-The PC and NPCs using the player model share `img/face/`. The style (`facestyle`) supplies the head, mouth and ears. The demeanour (`facevariant`) supplies eyes, brows and eye makeup. Illustrated portraits use their own [artist slots](../npc/sidebar.md#layered-artist-models).
+### Face styles and demeanours
+
+The PC and NPCs using the player model share `img/face/`. The style (`facestyle`) supplies the head, mouth and ears.
+
+The demeanour (`facevariant`) supplies eyes, brows and eye makeup. Illustrated portraits use their own [artist slots](../npc/appearance.md#layered-artist-models).
 
 | Goal                                    | File                                                     | Where to load it                                             |
 | --------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------ |
@@ -198,7 +216,7 @@ The PC and NPCs using the player model share `img/face/`. The style (`facestyle`
 | Add your own artwork                    | A ZIP with `img/` at its root                            | Framework settings → Import. Choices persist in this browser |
 | Change only the PC’s face and demeanour | JSON containing only `player`                            | Install the images first, then use Import                    |
 
-### Face style directories
+#### Face style directories
 
 Keep the `img/face/` folder in your mod. For a style called Birch with a default pair of eyes and a Soft demeanour, include these three files at their game paths.
 
@@ -235,12 +253,14 @@ If the mod already loads images, add the three paths to its list. For BeautySele
 }
 ```
 
-Enable the image loader, the framework and your mod. Pick Birch → Soft in character creation or **Named NPC Settings**. Players need no separate ZIP import. Missing artwork such as lashes uses the style’s default images first, then the game’s originals.
+Enable the image loader, the framework and your mod. Pick Birch → Soft in character creation or **Named NPC Settings**.
+
+Players need no separate ZIP import. Missing artwork such as lashes uses the style’s default images first, then the game’s originals.
 
 > [!TIP]
 > If the name appears but the picture is missing, check that the PNGs are in the mod archive and that the image loader lists each path with matching capitalisation.
 
-### Adding a demeanour
+#### Adding a demeanour
 
 Name your own drawing `eyes.png`. Zip the `img` directory directly so the archive contains this path.
 
@@ -248,9 +268,11 @@ Name your own drawing `eyes.png`. Zip the `img` directory directly so the archiv
 img/face/default/quiet/eyes.png
 ```
 
-Choose `Quiet` under the traditional face in character creation or at the mirror. You can also select it for one NPC. This example keeps the original head and uses default images for the other eye layers. An image-only pack leaves current selections intact.
+Choose `Quiet` under the traditional face in character creation or at the mirror. You can also select it for one NPC.
 
-### Pairing a face style with a demeanour
+This example keeps the original head and uses default images for the other eye layers. An image-only pack leaves current selections intact.
+
+#### Pairing a face style with a demeanour
 
 ```text
 img/face/willow/base-head.png
@@ -264,7 +286,9 @@ img/face/willow/quiet/makeup/eyeshadow.png
 appearance.json
 ```
 
-Use folder names such as `willow` and `quiet` as the saved values. Pick distinct names to avoid clashes with installed packs. To select this combination immediately for the PC, add the following `appearance.json` at the root. You can also import the JSON alone once the images are installed.
+Use folder names such as `willow` and `quiet` as the saved values. Pick distinct names to avoid clashes with installed packs.
+
+To select this combination immediately for the PC, add the following `appearance.json` at the root. You can also import the JSON alone once the images are installed.
 
 ```json
 {
@@ -286,9 +310,11 @@ Use folder names such as `willow` and `quiet` as the saved values. Pick distinct
 | Demeanour folder               | `eyes.png`, `sclera.png`, `iris.png`, `eyelids.png`, `lashes.png`, `brow-top.png` | Eye layers and eyebrows            |
 | Demeanour's `makeup/`          | `mascara.png`, `eyeshadow.png`                                                    | Mascara and eyeshadow              |
 
-These are common filenames. Match the dimensions, transparency and animation frames of the game's `img/face/default/` for your version. The shared `blush` and `blush-freckles` folders and `img/face/masks/` do not create demeanours.
+These are common filenames. Match the dimensions, transparency and animation frames of the game's `img/face/default/` for your version.
 
-### Troubleshooting options and images
+The shared `blush` and `blush-freckles` folders and `img/face/masks/` do not create demeanours.
+
+#### Troubleshooting options and images
 
 | Problem                                         | What to try                                                                                                                                                      |
 | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -304,9 +330,11 @@ console.table(setup.faceStyleOptions);
 console.table(setup.faceVariantOptions[V.facestyle]);
 ```
 
-## Clothing and equipment slots
+### Clothing and equipment slots
 
-Use the fields you need under `params.framework.clothes` in the `maplebirchAddon` entry. ModdedClothesAddon loads garments and edits. The framework registers special sets with the vanilla shop catalog.
+Use the fields you need under `params.framework.clothes` in the `maplebirchAddon` entry. ModdedClothesAddon loads garments and edits.
+
+The framework registers special sets with the vanilla shop catalog.
 
 ```json
 {
@@ -332,13 +360,25 @@ forest_outfit:
   requirements: "isLoveInterest('Gwylan')"
 ```
 
-Startup scripts can also call `maplebirch.char.clothes.set(id, config)`. Use the English name from each garment definition. To stock a vanilla garment in the set’s shops, use `{ slot: neck, name: ivory necklace }`. For a new garment, set `shop` in its clothing file. The optional `module` field limits a set to an enabled module.
+Startup scripts can also call `maplebirch.char.clothes.set(id, config)`. Use the English name from each garment definition.
 
-The vanilla shop checks `requirements` for unlocks. Loading a save fills missing pieces at level 0 and preserves existing levels. With `unlockOnRestore: true`, a missing piece starts at level 3 when the requirements are met. Use `restoreWhen` to restrict when missing pieces are filled. Conditions accept functions in scripts and boolean expressions in configuration files.
+To stock a vanilla garment in the set’s shops, use `{ slot: neck, name: ivory necklace }`. For a new garment, set `shop` in its clothing file.
 
-### Equipment slots
+The optional `module` field limits a set to an enabled module.
 
-Supply a YAML or JSON path or an object keyed by slot ID under `slots`. Startup scripts can also call `maplebirch.char.clothes.slot(id, config)`. The first registration for each ID takes effect. Declare slots in a startup script or in `preInit()`. The framework adds them to the vanilla list at the end of `StoryInit`, in time for `clothinginit` on `Start` to create worn items and wardrobe entries.
+The vanilla shop checks `requirements` for unlocks. Loading a save fills missing pieces at level 0 and preserves existing levels.
+
+With `unlockOnRestore: true`, a missing piece starts at level 3 when the requirements are met. Use `restoreWhen` to restrict when missing pieces are filled.
+
+Conditions accept functions in scripts and boolean expressions in configuration files.
+
+#### Equipment slots
+
+Supply a YAML or JSON path or an object keyed by slot ID under `slots`. Startup scripts can also call `maplebirch.char.clothes.slot(id, config)`.
+
+The first registration for each ID takes effect. Declare slots in a startup script or in `preInit()`.
+
+The framework adds them to the vanilla list at the end of `StoryInit`, in time for `clothinginit` on `Start` to create worn items and wardrobe entries.
 
 ```yaml
 handheld_left:
@@ -349,13 +389,29 @@ head:
   layers: { torso: true }
 ```
 
-The off-hand copies the loaded handheld catalog, preserving indices and layer memberships. `omit` applies only to the copies. In this example the off-hand leaves the arm pose to the main hand. The second entry adds the existing head slot to the `torso` group. Set a group to `false` to remove the slot from it. Unspecified groups keep their membership.
+The off-hand copies the loaded handheld catalog, preserving indices and layer memberships. `omit` applies only to the copies.
 
-For an independent slot, supply a matching catalog through `files`, such as `clothes/satchel.json`, with a `naked` item at index 0. Register `satchel: {}` under `slots`. A new independent slot joins `clothingLayer.all` by default. The framework fills missing worn, carried, wardrobe, storage and try-on records. Scripts can read the active extra slots from `char.clothes.slots`. Your mod supplies equipment rules such as hand conflicts. Use `char` for portrait layers.
+In this example the off-hand leaves the arm pose to the main hand. The second entry adds the existing head slot to the `torso` group.
 
-In DoL 0.5.14.1, extra slots appear in the wardrobe tabs and the All list. The framework translates each slot ID and replaces underscores with spaces. Shop and wardrobe filters skip traits missing from `setup.shopDetails` and leave each item's `type` array intact.
+Set a group to `false` to remove the slot from it. Unspecified groups keep their membership.
 
-The DoL 0.5.14.1 wardrobe takes an item object directly. Framework 5.7.x drops the old `wardrobewear` patch. On click, pass an item from the current wardrobe to `wardrobeWearItem` or a slot name to `wardrobeTakeOff`. Remove any writes to `$wear_<slot>`. This example assumes the off-hand slot is active and the player has opened the wardrobe.
+For an independent slot, supply a matching catalog through `files`, such as `clothes/satchel.json`, with a `naked` item at index 0. Register `satchel: {}` under `slots`.
+
+A new independent slot joins `clothingLayer.all` by default. The framework fills missing worn, carried, wardrobe, storage and try-on records.
+
+Scripts can read the active extra slots from `char.clothes.slots`. Your mod supplies equipment rules such as hand conflicts.
+
+Use `char` for portrait layers.
+
+In DoL 0.5.14.1, extra slots appear in the wardrobe tabs and the All list. The framework translates each slot ID and replaces underscores with spaces.
+
+Shop and wardrobe filters skip traits missing from `setup.shopDetails` and leave each item's `type` array intact.
+
+The DoL 0.5.14.1 wardrobe takes an item object directly. Framework 5.7.x drops the old `wardrobewear` patch.
+
+On click, pass an item from the current wardrobe to `wardrobeWearItem` or a slot name to `wardrobeTakeOff`. Remove any writes to `$wear_<slot>`.
+
+This example assumes the off-hand slot is active and the player has opened the wardrobe.
 
 ```twee
 <<if selectWardrobe().handheld_left.length>>
@@ -369,3 +425,20 @@ The DoL 0.5.14.1 wardrobe takes an item object directly. Framework 5.7.x drops t
   <</link>>
 <</if>>
 ```
+
+## Configuration and API reference
+
+`files` scans `additionFile` for ZIP-relative entries under that directory. Use JS for canvas layers; clothing `sets` and `slots` can be static data or registered in JS.
+
+| Field          | Type                           | Required       | Default | Notes / Example                                                            |
+| -------------- | ------------------------------ | -------------- | ------- | -------------------------------------------------------------------------- |
+| `layers`       | `CanvasLayerMap`               | Yes (see note) | `—`     | Required by the layer overload.                                            |
+| `target`       | `string / string[] / function` | No             | `main`  | Restrict changes to selected canvas models.                                |
+| `pet`          | `boolean`                      | No             | `—`     | Optional property in the third argument of the layer overload.             |
+| `sets / slots` | `path / object`                | No             | `—`     | Static equivalents of registering each entry with char.clothes.set / slot. |
+
+## Troubleshooting
+
+- **Layer missing?** Check the target canvas and asset path.
+- **Multiple canvases?** Pass an array or a target predicate.
+- **New slot has no catalog?** Supply a slot catalog with a naked item at index 0.

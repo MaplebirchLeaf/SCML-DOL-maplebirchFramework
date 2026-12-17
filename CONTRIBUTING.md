@@ -1,15 +1,21 @@
 # 参与秋枫白桦框架开发
 
-改框架时，先想一件事。**把 DoL 换成另一个 SugarCube 故事，这段代码还成立吗？** 监听段落显示、保存模组设置可以复用。查询已命名 NPC、注入服装和读取原版天气，需要由游戏接入层提供。
+修改框架源码、接入其他 SugarCube 故事或维护发行包，从这里开始。只想给 DoL 写模组，请用[中文制作指南](docs/CN/README.md)或 [English guide](docs/EN/README.md)，无需构建框架。
 
-[架构图](#框架如何组装) · [导出与声明](#公开接口放在哪里) · [移植到其他故事](#移植到其他-sugarcube-故事) · [新增模块](#给另一个故事接入笔记模块) · [事件与时机](#选择事件与时机) · [验证与提交](#验证与提交)
+[选择贡献](#1-选择贡献) · [准备环境](#2-准备本地环境) · [修改与验证](#3-修改与验证) · [提交](#4-提交反馈或-pr) · [维护者发布](#5-维护者发布) · [接入其他故事](#附录接入其他-sugarcube-故事)
 
-> [!TIP]
-> 如果你想给 DoL 写模组，从[中文制作指南](docs/CN/README.md)或 [English guide](docs/EN/README.md) 开始。本文讲的是修改框架源码、接入游戏和维护类型包。
+## 1. 选择贡献
 
-## 本地启动
+| 我要做什么   | 从哪里开始                                                                          |
+| ------------ | ----------------------------------------------------------------------------------- |
+| 报告问题     | [反馈与讨论](README.md#反馈与讨论)，注明游戏版本和分支                              |
+| 改作者指南   | 在 `docs/CN/` 和 `docs/EN/` 同步改同一路径；从[中文目录](docs/CN/README.md)找到专题 |
+| 改框架代码   | 按下面的层级表找到实现，再按[验证表](#验证改动)测试                                 |
+| 接入其他故事 | 先看[附录](#附录接入其他-sugarcube-故事)，不要把故事专属数据写进通用层              |
 
-在仓库根目录执行。CI 使用 Bun `1.4.5`，见 [ci.yml](.github/workflows/ci.yml)。
+## 2. 准备本地环境
+
+在仓库根运行；[CI](.github/workflows/ci.yml) 使用 Bun `1.4.5`。
 
 ```sh
 bun install --frozen-lockfile
@@ -17,48 +23,23 @@ bun run verify
 bun run build
 ```
 
-构建产物 `dist/inject_early.js` 由 SugarCube 2 ModLoader 在早期注入。要在游戏里试改动，继续运行 `bun run package:zip` 和 `bun run package:verify`，用本地包替换测试环境中的框架，避免同时加载两个版本。
+`dist/inject_early.js` 由 SugarCube 2 ModLoader 早期注入。进游戏验证时，使用本地打包的 ZIP 替换测试环境中的框架，别同时加载两个版本。
 
-## 框架如何组装
+## 3. 修改与验证
 
-从 [src/index.ts](src/index.ts) 往下读。入口先通过 [main.ts](src/main.ts) 取得框架实例，再装配可选服务，最后加载游戏模块。图中实线表示装配关系，虚线表示调用通用接口。
+### 选对代码层
 
-```mermaid
-flowchart TB
-    entry("src/index.ts<br/>选择服务和游戏") --> common
-    entry --> optional
-    entry --> game
+先问：**换成另一个 SugarCube 故事，这段代码还能用吗？** 段落事件、模组设置可以复用；已命名 NPC、原版服装和天气挂钩属于游戏接入层。
 
-    subgraph common["通用层 · src/main.ts"]
-        direction TB
-        core("core.ts<br/>创建 maplebirch") --> host("host<br/>SugarCube · ModLoader")
-        core --> infra("infra<br/>事件 · 生命周期 · 诊断")
-        core --> services("services<br/>模块 · 存储 · 翻译 · 设置")
-    end
+| 入口                                                             | 负责什么                                                     |
+| ---------------------------------------------------------------- | ------------------------------------------------------------ |
+| [src/index.ts](src/index.ts)                                     | 装配通用实例、可选服务和游戏模块；最后锁定服务表与加载器对象 |
+| [src/main.ts](src/main.ts) 与 [src/core.ts](src/core.ts)         | 创建和导出通用框架，挂接宿主、事件、诊断、加载器和基础服务   |
+| [src/modules/DoL/index.ts](src/modules/DoL/index.ts)             | 装配 DoL 业务模块；游戏依赖、加载顺序和兼容分支留在此层      |
+| [src/modules/DoL/Integration.ts](src/modules/DoL/Integration.ts) | 接入原版脚本、存档与资源                                     |
+| [src/utils/](src/utils/)                                         | 可复用算法；`maplebirch.numpy` 由 core 提供，不经过模块注册  |
 
-    subgraph optional["可选服务 · services/"]
-        vault("CredentialVault<br/>加载器授权")
-        cloud("CloudSave<br/>存档同步")
-    end
-
-    subgraph game["游戏接入 · modules/DoL"]
-        direction TB
-        dol("index.ts<br/>声明依赖并挂载") --> modules("业务模块<br/>角色 · NPC · 战斗")
-        dol --> integration("Integration.ts<br/>脚本 · 存档 · 资源")
-        dol --> compat("compat<br/>DoLX · NewWorld · DoLP")
-    end
-
-    optional -.->|services · addonPlugin| common
-    game -.->|define · on · trigger| common
-
-    classDef topNode fill:#194b78,stroke:#163b61,color:#fff,font-weight:bold
-    classDef part fill:#e4f2ff,stroke:#96bada,color:#104d82
-    class entry topNode
-    style common fill:#f8fbff,stroke:#b0c1d0,color:#113b58
-    style optional fill:#f8fbff,stroke:#b0c1d0,color:#113b58
-    style game fill:#f8fbff,stroke:#b0c1d0,color:#113b58
-    class core,host,infra,services,vault,cloud,dol,modules,integration,compat part
-```
+DoL 依赖链是 `dynamic → tool → var → char → npc → combat`，音频从 `tool` 分支。用 `define` 的依赖参数维护先后顺序，用 `meta.core` 声明受保护模块；两者不是同一份清单。
 
 ### 从一个改动找到文件
 
@@ -79,62 +60,49 @@ flowchart TB
 | 调整战斗操作或同伴回合          | `DoL/Combat.ts` → `DoL/Combat/Actions.ts`、`DoL/Combat/Companions.ts`                                                               | 操作提示、执行顺序、同伴回合是否只结算一次   |
 | 修改游戏脚本接入                | `DoL/Integration.ts` → [AddonPlugin](src/services/AddonPlugin.ts)                                                                   | 变量作用域、执行阶段、原版与汉化版的命中次数 |
 
-DoL 当前的模块依赖如下。箭头从依赖项指向使用它的模块。只负责播放音频的代码无需等待 NPC 和战斗初始化。
+### 改接口或时机时
 
-```mermaid
-flowchart LR
-    dynamic("dynamic") --> tool("tool")
-    tool --> audio("audio")
-    tool --> vars("var")
-    vars --> char("char")
-    char --> npc("npc")
-    npc --> combat("combat")
-    classDef part fill:#e4f2ff,stroke:#96bada,color:#104d82
-    class dynamic,tool,audio,vars,char,npc,combat part
-```
+- 从实现处定义类型，只通过业务模块和适用入口导出公开接口。例：在 [Schedule.ts](src/modules/DoL/NPC/Schedule.ts) 定义、由 [NPC.ts](src/modules/DoL/NPC.ts) 汇总，并经 DoL 入口导出。
+- 通用全局类型在 [src/types/global.d.ts](src/types/global.d.ts)。DoL 独有模块、事件及脚本作用域在 [DoL/global.d.ts](src/modules/DoL/global.d.ts)，故事数据模型在 [DoL/Story.ts](src/modules/DoL/Story.ts)。
+- 可选服务在自身 `global.d.ts` 扩展 `MaplebirchServices`；加载器接口如 `loadCrypt` 扩展 `MaplebirchAddon`。
+- 事件参数看 [Emitter](src/infra/Emitter.ts) 和声明，时机以触发点为准。完整启动及存读档顺序只维护在[生命周期](docs/CN/core/lifecycle.md)，存档字段和迁移见[存档专题](docs/CN/core/storage.md)。
+- 即使事件允许异步，调用点写 `void core.trigger(...)` 时也不会等待。模块的 `loadInit()` 由 [AddonPlugin](src/services/AddonPlugin.ts) 在 `save.use` 内处理待载入的变量。
+- 往界面插入内容时优先用[区域](docs/CN/ui/zones.md)与[宏](docs/CN/ui/macros.md)。确需[源码补丁](docs/CN/ui/source-patch.md)时，用稳定的最小匹配范围，并按实际命中数设置 `expected`。
 
-> [!NOTE]
-> `meta.core` 决定哪些模块受保护。`define` 的第三个参数决定依赖关系。修改其中一个时，检查另一个是否仍符合预期。分支适配按 DoLX、NewWorld、DoLP 的顺序选择首个匹配项。
+类型包只含声明，不是运行模组。DoL 作者用 `@scml-dol-maplebirch/types`；通用故事用 `@scml-dol-maplebirch/types/core`，并选支持子路径的模块解析（如 `bundler`），同时移除 `compilerOptions.types` 中的 DoL 根包。两个入口同时加载会合并全局声明。
 
-## 公开接口放在哪里
+### 验证改动
 
-| 层级       | 职责                                     | 示例                                                              |
-| ---------- | ---------------------------------------- | ----------------------------------------------------------------- |
-| 实现文件   | 在定义处写清参数、返回值和约束           | `DoL/NPC/Schedule.ts` 定义 `ScheduleConfig`                       |
-| 业务模块   | 选出作者可以使用的类和配置               | `DoL/NPC.ts` 汇总日程、记忆和人物资料                             |
-| 游戏入口   | 组合业务模块，声明当前游戏提供的能力     | `DoL/index.ts` 公开 `NPCManager` 和 NPC 类型                      |
-| 可选服务   | 装配服务，导出实现与类型                 | `services/CloudSave/index.ts` 公开 `CloudSave` 和存档接口         |
-| 通用入口   | 公开宿主、基础设施、基础服务和可复用模块 | [main.ts](src/main.ts) 公开 `Emitter`、`Module`、`ToolCollection` |
-| 最外层入口 | 选择服务和游戏，保留默认实例             | [index.ts](src/index.ts)                                          |
+| 改动范围         | 运行                                            | 手工核对                                                                       |
+| ---------------- | ----------------------------------------------- | ------------------------------------------------------------------------------ |
+| 文档和示例       | `bun run docs:check`、`bunx oxfmt --check`      | 双语目录、锚点、示例调用与源码一致；涉及交互时再从游戏入口跑一遍               |
+| 普通源码         | `bun run verify`、`bun run build`               | 对应行为与原版分支；`verify` 覆盖类型、检查和许可清单                          |
+| 公开导出与声明   | `bun run types:pack`                            | 两个独立 TS 项目分别导入根包和 `/core`；DoL 类型不应进入通用包                 |
+| 装配、存档或补丁 | `bun run package:zip`、`bun run package:verify` | 用独立测试档验证冷启动、新开局和读档后的首次调用；分支适配同时测目标分支与原版 |
 
-[数值工具](src/utils/numpy.ts) 和数组、矩阵、分布算法放在 `src/utils/`，由 [core.ts](src/core.ts) 提供 `maplebirch.numpy`。通用入口和 DoL 入口都可以使用。这里不调用 `define`。
+`bun run fix` 会修改整个工作树的格式和可自动修复项，运行后检查差异。需要生成并检验完整产物时用 `bun run build:all`。
 
-例如，给日程添加公开的条件类型，在 `Schedule.ts` 定义后从 `NPC.ts` 导出。DoL 入口已有 `export type * from './NPC'`，作者可以直接从包根导入。只在日程内部使用的辅助类型留在实现文件。
+## 4. 提交反馈或 PR
 
-### 全局声明与类型包
+- 问题报告附游戏、框架、加载器和模组的版本、加载顺序、复现步骤、预期与实际结果。可从设置复制诊断；公开前删掉隐私数据，不要附原始私人存档。
+- PR 说明涉及模块、公开接口变化、已验证的游戏分支和未测试项。把独立改动拆开，避免混入全仓格式改动。
+- 类名用 `PascalCase`，方法与成员用 `camelCase`，保留既有存档与 Twee 字段。事件以 `:` 开头，动态任务 ID 用 `模组名:动作`。
 
-- [通用 global.d.ts](src/types/global.d.ts) 集中声明 `maplebirch`、宿主窗口、工具函数、原型和扩展接口。
-- 每个可选服务的 `global.d.ts` 补充 `MaplebirchServices`。给加载器提供的接口写入 `MaplebirchAddon`，例如 `loadCrypt`。
-- `DoL/global.d.ts` 为 `MaplebirchExtensions` 补充模块，为 `MaplebirchEvents` 补充事件参数，为 `MaplebirchStory` 补充脚本作用域。`V`、`C`、`Time` 和画布声明也在这里。
-- [twine-sugarcube.ts](src/types/twine-sugarcube.ts) 描述运行时接口。`DoL/Story.ts` 描述本游戏的故事变量、临时变量和数据记录。
+## 5. 维护者发布
 
-```ts
-import type { EventMap } from '@scml-dol-maplebirch/types';
+贡献者不需要发布，也不要为了验证推送发布标签。游戏运行包与 npm 声明包分别由不同工作流发布。
 
-// 参数类型跟随框架的事件签名。改动记忆字段后，这里也会得到新的提示。
-type OnMemory = (...args: EventMap[':npcMemory']) => void;
-const logMemory: OnMemory = (name, key, entry) => {
-  maplebirch.log(`${name} / ${key} / ${entry.count}`, 'DEBUG');
-};
-maplebirch.on(':npcMemory', logMemory);
-```
+| 路径                                              | 触发与验证                                                                                                                                         |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [GitHub 运行包](.github/workflows/release.yml)    | 推送 `maplebirch-release-v*` 标签；标签必须为 `MAJOR.MINOR.PATCH` 且与该提交的 `package.json` 一致。检查 Release 附件及支持的游戏版本。            |
+| [npm 类型包](.github/workflows/publish-types.yml) | 同一标签触发独立的 Trusted Publishing；需要重试时可手动填原 `release_tag`。工作流用 `id-token: write` 与 npm 11 发布 `dist/`，已存在的版本会跳过。 |
+| 本地检查                                          | `bun run types:pack` 只做 dry run，不能证明发布鉴权。不要用 `bun run types:publish` 代替 CI 验证；它会尝试真实发布。                               |
 
-> [!IMPORTANT]
-> 类型包只提供声明。DoL 作者用 `@scml-dol-maplebirch/types`，只需要通用能力的项目用 `@scml-dol-maplebirch/types/core`。后一种项目应使用支持包子路径的模块解析方式，例如 `bundler`，并从 `compilerOptions.types` 移除 DoL 根包。两种入口同时加载时，TypeScript 会合并全局声明。
+`bun run bump` 不推送；`bun run release` 会推送并触发上述流程。发布后分别验证 ZIP 下载与 npm 上的精确版本，不要用一个渠道的成功代替另一个。
 
-游戏 ZIP 和 ModPack 只携带运行脚本、加载器配置、说明与许可文件。`bun run types` 仍在 `dist/` 生成声明，模组作者可以直接链接该目录，或安装独立的 `@scml-dol-maplebirch/types`。用 `bun run types:pack` 核对类型包的内容。
+## 附录：接入其他 SugarCube 故事
 
-## 裁剪可选服务
+### 裁剪可选服务
 
 例如，只使用本地存档时，删除 `src/services/CloudSave/` 目录和 [src/index.ts](src/index.ts) 里的 `export * from './services/CloudSave';`，即可保留模组授权功能。DoL 的本地存档仍走原版流程。
 
@@ -149,7 +117,7 @@ maplebirch.on(':npcMemory', logMemory);
 > [!TIP]
 > 服务的界面、样式、翻译、事件和类型放在同一目录。装配时可以添加设置面板，读取存档时再通过宿主取当前数据。`preInit` 发生在 SugarCube 交付运行时之前，模组可先登记默认值，等 `:variable` 再操作 `dol.variables`。
 
-## 移植到其他 SugarCube 故事
+### 移植到其他 SugarCube 故事
 
 在仓库副本里做两处改动，先得到不含 DoL 的版本。两项可选服务可以独立保留或移除。
 
@@ -171,7 +139,7 @@ bun run package:verify
 > [!TIP]
 > 新故事有专属变量时，把变量类型和 `global.d.ts` 放到同一个游戏目录。需要自定义样式时，把 CSS 文本加入 `maplebirch.services.addonPlugin.styles`。需要云存档槽位时，在游戏入口提供数据库与压缩接口。
 
-## 给另一个故事接入笔记模块
+### 最小接入示例：Notebook
 
 在上面的通用版本中，给故事挂载工具和笔记两个模块。打开故事后，笔记模块会记录它是否收到了 `:storyready`。
 
@@ -222,44 +190,3 @@ export * from './modules/Notebook';
 
 > [!NOTE]
 > 要给 DoL 增删单个模块，请同步调整 `DoL/index.ts` 中的依赖关系和 `CoreModules`。例如 `combat` 依赖 `npc`，直接删除 `NPC.ts` 会让战斗模块失去依赖。学校、社交等专属区域见 `DoL/ToolCollection/Zones.ts`。
-
-## 选择事件与时机
-
-模块按需要实现生命周期方法。空方法可以省略。完整流程见[模块指南](docs/CN/core/modules.md)和[事件指南](docs/CN/core/events.md)。
-
-| 需要做什么                     | 推荐入口    | 注意事项                                                                |
-| ------------------------------ | ----------- | ----------------------------------------------------------------------- |
-| 准备异步资源、安装早期监听     | `preInit`   | 可以返回 Promise                                                        |
-| 模块就绪后建立一次性关联       | `Init`      | 不要在每次段落显示时重复绑定                                            |
-| 在读档流程里读取目标存档       | `loadInit`  | [AddonPlugin](src/services/AddonPlugin.ts) 在 `save.use` 中暂时切换变量 |
-| 初始化或读档阶段完成后刷新关联 | `postInit`  | 确保重复执行不会重复累计                                                |
-| 等 DoL 创建本次开局或读档变量  | `:variable` | `DoL/Variables.ts` 传入来源，读取当前变量对象                           |
-
-**排查某个事件时，先看签名，再查触发点。** [Emitter](src/infra/Emitter.ts) 负责分发，具体业务决定何时通知。
-
-| DoL 事件                       | 触发位置                 | 同步约束       |
-| ------------------------------ | ------------------------ | -------------- |
-| `:variable`、`:options`        | `DoL/Variables.ts`       | 同步           |
-| `:npcInit`、`:npcInject`       | `DoL/NPC/Roster.ts`      | 同步           |
-| `:npcMemory`                   | `DoL/NPC/Memory.ts`      | 可返回 Promise |
-| `:timeChange`                  | `DoL/Dynamic/Time.ts`    | 可返回 Promise |
-| `:modifyWeather`、`:onWeather` | `DoL/Dynamic/Weather.ts` | 前者同步       |
-
-允许异步回调的事件也要看调用点。`void core.trigger(...)` 会继续执行，后续逻辑不能假设异步任务已经完成。
-
-## 验证与提交
-
-优先使用已有[区域](docs/CN/tool/zones.md)、事件和[宏](docs/CN/tool/macros.md)。需要替换源码时，挑最短且唯一的稳定锚点，按实际命中数设置 `expected`，并从游戏入口验证结果。框架面向 DoL 0.5.14.x，模组自己的存档升级可使用 [tool.migration](docs/CN/tool/migration.md)。
-
-类名用 `PascalCase`，方法与成员用 `camelCase`，存档内部字段与 Twee 临时变量沿用 `snake_case`。事件以 `:` 开头，动态任务用 `模组名:动作`，例如 `maplebirch:decayFluids`。把方法放到负责该行为的类，给时机选择、数据归属和回滚条件写注释。
-
-| 改动范围                 | 运行命令                                        | 人工核对                                                             |
-| ------------------------ | ----------------------------------------------- | -------------------------------------------------------------------- |
-| 日常开发                 | `bun run verify`、`bun run build`               | 通用入口、完整框架、Worker、格式、文档和许可检查通过                 |
-| 公开类型、导出或全局声明 | `bun run types:pack`                            | 用两个独立的 TS 项目分别导入根包与 `/core`。检查游戏类型只出现在根包 |
-| 宏、示例或作者指南       | `bun run docs:check`                            | 同步更新中英文示例，核对界面文字与实际点击结果                       |
-| 装配、存档或补丁         | `bun run package:zip`、`bun run package:verify` | 冷启动、新开局、读档后的第一次调用。分支改动同时测试对应分支与原版   |
-
-`bun run fix` 会自动修复并格式化整个仓库，运行后请检查差异。需要完整构建和包体验证时可用 `bun run build:all`。
-
-[反馈问题](README.md#反馈与讨论)时，附上游戏、加载器、框架和相关模组版本、加载顺序、复现步骤、预期与实际结果。可以从设置中复制诊断，分享前检查隐私信息。提交 PR 时说明影响的模块、公开接口变化、已验证的游戏分支与仍未覆盖的场景。便于独立验证的改动可以分开提交。
