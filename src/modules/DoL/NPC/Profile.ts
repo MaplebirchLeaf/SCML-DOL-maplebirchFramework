@@ -95,8 +95,8 @@ export class Profile {
       ['age', age, teen ? 'light-green' : 'green'],
       ['birth', birthday, 'lblue'],
       ['species', species === 'human' ? text('human') : core.auto(species), 'brat'],
-      ['child', text(this.child ? 'yes' : 'no'), 'teal'],
-      ['lover', text(this.lover ? 'yes' : 'no'), 'lewd']
+      ['child', text(this.child ? 'yes' : 'no'), this.child && 'teal'],
+      ['lover', text(this.lover ? 'yes' : 'no'), this.lover && 'lewd']
     ] as const;
     const table = document.createElement('table');
     for (const [label, value, colour] of rows) {
@@ -107,7 +107,7 @@ export class Profile {
       header.textContent = text(label) + '\u2003';
       row.append(header);
       const cell = row.insertCell();
-      cell.className = colour;
+      if (colour) cell.className = colour;
       cell.textContent = value;
     }
     return table;
