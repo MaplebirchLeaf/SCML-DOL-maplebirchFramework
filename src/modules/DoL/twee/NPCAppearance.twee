@@ -127,10 +127,10 @@
         V.NPCName[T.npcId][part] = value;
         $.wiki('<<replace #maplebirch-npc-lengths>><<maplebirchNPCLengths>><</replace>>');
       })(_part)}>>
-      <<set _stages[_part] to String(Math.trunc(_length / 200))>>
+      <<set _stages[_part] to convertHairLengthToStage(_part is 'hair_sides_length' ? 'sides' : 'fringe', _length)>>
       <<set _lengthPath to '_stages.' + _part>>
-      <<radiobuttonsfrom _lengthPath '0[hair.length.short]|1[hair.length.shoulder]|2[hair.length.chest]|3[hair.length.navel]|4[hair.length.thighs]|5[hair.length.feet]'>>
-        <<set $NPCName[_npcId][_part] to Number(_stages[_part]) * 200>>
+      <<radiobuttonsfrom _lengthPath 'short[hair.length.short]|shoulder[hair.length.shoulder]|chest[hair.length.chest]|navel[hair.length.navel]|thighs[hair.length.thighs]|feet[hair.length.feet]'>>
+        <<set $NPCName[_npcId][_part] to hairLengthStringToNumber(_stages[_part])>>
         <<replace #maplebirch-npc-lengths>><<maplebirchNPCLengths>><</replace>>
       <</radiobuttonsfrom>>
     <</capture>>

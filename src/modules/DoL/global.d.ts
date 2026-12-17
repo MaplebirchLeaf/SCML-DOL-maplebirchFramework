@@ -122,6 +122,7 @@ declare global {
   function getShortFormattedDate(date: any): string;
   function ordinalSuffixOf(i: number): string;
   const Dynamic: { [key: string]: any };
+  function convertHairLengthToStage(hair: 'sides' | 'fringe', length: number): string;
   function hairLengthStringToNumber(lengthStr: string): number;
   const Renderer: { CanvasModels: { main: any }; [key: string]: any };
   const ZIndices: { [key: string]: number };

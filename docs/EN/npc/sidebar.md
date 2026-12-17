@@ -239,11 +239,22 @@ PC models read current NPC appearance, framework transformations and the sidebar
 | `config`        | Artist image-candidate files      |
 | `clothes`       | PC-model wardrobe template files  |
 
-See [NPC wardrobe](clothes.md) for outfits. Without a custom outfit, an ordinary NPC wears matching vanilla items where available and basic clothes for missing pieces. To choose just hair and eye colours, set those fields and leave the rest blank.
+Ordinary NPCs use the appearance of the character in the current slot. You can set individual features. This example changes the hairstyle in slot 0 and keeps the existing hair and eye colours.
+
+```javascript
+const npc = V.NPCList[0];
+npc.hair_side_type = 'wolfcut';
+npc.hair_sides_length = 700;
+$.wiki('<<updatesidebarimg>>');
+```
+
+- Missing sides and fringe styles come from the game’s hairstyle lists. Missing hair and eye colours use natural shades. You can still specify a dye colour.
+- Redrawing the sidebar or opening the mirror keeps the same appearance. Use [`saveNPC` and `loadNPC`](profile.md#returning-to-a-scene-by-save-key) for a returning character. With the same mods and assets, they keep their appearance even in a different slot.
+- The model tries to match the character’s current clothes. See [NPC wardrobe](clothes.md) for uniforms and location rules.
 
 ### Hair length
 
-`hair_sides_length` (main hair) and `hair_fringe_length` (fringe) store separate finite numbers, each defaulting to `200`. Use the recommended range `0` through `1000`:
+For named NPCs, `hair_sides_length` and `hair_fringe_length` each default to `200`. For ordinary NPCs, missing side lengths use one of the three starting lengths and missing fringes default to `200`. Both values accept `0` through `1000`.
 
 | Starting length | Render stage |
 | :-------------- | :----------- |
@@ -251,17 +262,17 @@ See [NPC wardrobe](clothes.md) for outfits. Without a custom outfit, an ordinary
 | `200`           | `shoulder`   |
 | `400`           | `chest`      |
 | `600`           | `navel`      |
-| `800`           | `thighs`     |
-| `1000`          | `feet`       |
+| `700`           | `thighs`     |
+| `900`           | `feet`       |
 
-The picture changes every 200 units. Use `400` for chest-length hair. Values from `400` to `599` share the same artwork. Back hair follows the main length.
+Hair uses the same stages as the player model. Values from `700` to `899` reach the thighs. Hair reaches the feet at `900`. Back hair follows the side length.
 
 ```javascript
 maplebirch.npc.add({
   nam: 'LibraryClerk',
   hair_side_type: 'default',
   hair_fringe_type: 'default',
-  hair_sides_length: 800,
+  hair_sides_length: 700,
   hair_fringe_length: 200
 });
 ```

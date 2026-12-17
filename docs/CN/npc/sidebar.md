@@ -239,11 +239,22 @@ PC 模型读取 NPC 当前外貌、框架转化与侧边栏衣柜，不使用画
 | `config`       | 画师图片候选文件    |
 | `clothes`      | PC 模型衣柜模板文件 |
 
-衣物搭配见 [NPC 服装与衣柜](clothes.md)。没给普通 NPC 配专属穿搭时，会优先画出原版同名衣物，再用基础款补齐缺少的部位。只想指定发色或瞳色，可以单独填这两项，其余留空。
+普通 NPC 直接使用当前槽位的外观。可以只指定几项，例如在剧情中给 0 号槽的人物换发型，保留原来的发色和瞳色。
+
+```javascript
+const npc = V.NPCList[0];
+npc.hair_side_type = 'wolfcut';
+npc.hair_sides_length = 700;
+$.wiki('<<updatesidebarimg>>');
+```
+
+- 未指定的侧发和刘海从游戏发型表中选择。缺少发色或瞳色时，只从对应的自然色中选择。手动指定的染发色仍然有效。
+- 重绘和打开镜子不会重新抽取外观。要让人物再次出场，使用 [`saveNPC` 和 `loadNPC`](profile.md#按存档键再次出场)。在相同的模组和素材配置下，换槽后仍然沿用原来的外观。
+- 服装优先匹配人物当前的穿着。需要制服或按地点换装时，见 [NPC 服装与衣柜](clothes.md)。
 
 ### 发型长度
 
-`hair_sides_length`（主体头发）与 `hair_fringe_length`（刘海）分别保存有限数字，默认各为 `200`。建议使用 `0` 至 `1000`，对应阶段如下：
+已命名 NPC 的侧发长度 `hair_sides_length` 和刘海长度 `hair_fringe_length` 默认都是 `200`。普通 NPC 未设置长度时，侧发从原版开局的三档中选择，刘海默认为 `200`。两项均可填 `0` 到 `1000`。
 
 | 长度起点 | 绘制阶段   |
 | :------- | :--------- |
@@ -251,17 +262,17 @@ PC 模型读取 NPC 当前外貌、框架转化与侧边栏衣柜，不使用画
 | `200`    | `shoulder` |
 | `400`    | `chest`    |
 | `600`    | `navel`    |
-| `800`    | `thighs`   |
-| `1000`   | `feet`     |
+| `700`    | `thighs`   |
+| `900`    | `feet`     |
 
-长度每增加 200 换一张图。要让头发垂到胸前，填 `400` 即可，`400` 到 `599` 的效果相同。背发跟随主体长度。
+发长分档与玩家模型一致。填 `700` 到 `899` 都会显示及大腿的长发，从 `900` 开始及脚。背发跟随侧发长度。
 
 ```javascript
 maplebirch.npc.add({
   nam: 'LibraryClerk',
   hair_side_type: 'default',
   hair_fringe_type: 'default',
-  hair_sides_length: 800,
+  hair_sides_length: 700,
   hair_fringe_length: 200
 });
 ```

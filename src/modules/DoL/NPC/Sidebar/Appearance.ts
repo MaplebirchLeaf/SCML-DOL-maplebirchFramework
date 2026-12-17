@@ -38,6 +38,34 @@ export default class Appearance {
     return maplebirch.tool.rand.seedOf(key);
   }
 
+  private static sample(seed: number, part: string, keys: string[]) {
+    const { rand } = maplebirch.tool;
+    return rand.create({ seed: rand.seedOf(seed + part) }).pick(keys);
+  }
+
+  public static styles(npc: NPCBase, seed: number) {
+    const pick = (part: 'sides' | 'fringe') => {
+      const keys = dol.setup.hairstyles[part].map((style: { variable: string }) => style.variable);
+      return Appearance.sample(seed, part, keys.sort()) ?? 'default';
+    };
+    return {
+      hair_side_type: npc.hair_side_type || pick('sides'),
+      hair_fringe_type: npc.hair_fringe_type || pick('fringe')
+    };
+  }
+
+  public static resolve(npc: NPCBase, seed: number) {
+    const colour = (kind: 'hair' | 'eyes', current?: string) => (current && current !== 'random' ? current : Appearance.sample(seed, kind, maplebirch.char.naturalColours(kind)));
+    return {
+      ...Appearance.styles(npc, seed),
+      hair_position: npc.hair_position || Appearance.defaults.hair_position,
+      hair_sides_length: npc.hair_sides_length ?? hairLengthStringToNumber(Appearance.sample(seed, 'length', ['short', 'shoulder', 'chest'])!),
+      hair_fringe_length: npc.hair_fringe_length ?? Appearance.defaults.hair_fringe_length,
+      eyeColour: colour('eyes', npc.eyeColour),
+      hairColour: colour('hair', npc.hairColour)
+    };
+  }
+
   private static readonly parse = JSON.parse.bind(JSON);
   private static readonly flag: Check = value => typeof value === 'boolean';
   private static readonly position: Check = value => value === 'front' || value === 'back';

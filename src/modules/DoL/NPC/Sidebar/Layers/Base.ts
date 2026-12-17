@@ -266,111 +266,27 @@ export default {
   nnpc_tears: Layer.native('tears', ''),
 
   nnpc_hair_sides: {
+    ...Layer.native('hair_sides', 'hair'),
     masksrcfn: (options: LayerOptions) => {
       const nnpc = options.maplebirch.nnpc;
       return Layer.mask(options, Layer.kaijuMask(options) || nnpc.head_mask);
-    },
-    srcfn: (options: LayerOptions) => {
-      const nnpc = options.maplebirch.nnpc;
-      return `img/hair/sides/${nnpc.hair_sides_type}/${nnpc.hair_sides_length}.png`;
-    },
-    showfn: (options: LayerOptions) => {
-      const nnpc = options.maplebirch.nnpc;
-      return !!nnpc.show_hair && !!nnpc.hair_sides_type;
-    },
-    zfn: (options: LayerOptions) => {
-      const nnpc = options.maplebirch.nnpc;
-      return (nnpc.hair_sides_position === 'front' ? maplebirch.char.ZIndices.hair_forward : maplebirch.char.ZIndices.backhair) + nnpc.position;
-    },
-    dxfn: (options: LayerOptions) => {
-      return options.maplebirch.nnpc.dxfn;
-    },
-    dyfn: (options: LayerOptions) => {
-      return options.maplebirch.nnpc.dyfn;
-    },
-    filters: ['nnpc_hair'],
-    animation: 'idle'
+    }
   },
 
   nnpc_hair_fringe: {
+    ...Layer.native('hair_fringe', 'hair_fringe'),
     masksrcfn: (options: LayerOptions) => {
       const nnpc = options.maplebirch.nnpc;
       const headMask = nnpc.head_mask.some(mask => mask !== nnpc.close_up_mask) ? nnpc.head_mask : nnpc.fringe_mask_src || undefined;
       return Layer.mask(options, Layer.kaijuMask(options) || headMask);
-    },
-    srcfn: (options: LayerOptions) => {
-      const nnpc = options.maplebirch.nnpc;
-      return `img/hair/fringe/${nnpc.hair_fringe_type}/${nnpc.hair_fringe_length}.png`;
-    },
-    showfn: (options: LayerOptions) => {
-      const nnpc = options.maplebirch.nnpc;
-      return !!nnpc.show_hair && !!nnpc.hair_fringe_type;
-    },
-    zfn: (options: LayerOptions) => {
-      return maplebirch.char.ZIndices.front_hair + options.maplebirch.nnpc.position;
-    },
-    dxfn: (options: LayerOptions) => {
-      return options.maplebirch.nnpc.dxfn;
-    },
-    dyfn: (options: LayerOptions) => {
-      return options.maplebirch.nnpc.dyfn;
-    },
-    filters: ['nnpc_hair_fringe'],
-    animation: 'idle'
+    }
   },
 
   nnpc_hair_extra: {
+    ...Layer.native('hair_extra', 'hair'),
     masksrcfn: (options: LayerOptions) => {
       const nnpc = options.maplebirch.nnpc;
       return Layer.mask(options, Layer.kaijuMask(options) || nnpc.head_mask);
-    },
-    srcfn: (options: LayerOptions) => {
-      const nnpc = options.maplebirch.nnpc;
-      const hairs = [
-        'default',
-        'loose',
-        'curl',
-        'defined curl',
-        'drill ringlets',
-        'neat',
-        'dreads',
-        'afro pouf',
-        'thick ponytail',
-        'all down',
-        'half up',
-        'messy ponytail',
-        'ruffled',
-        'half up twintails',
-        'princess wave',
-        'space buns',
-        'sleek',
-        'bedhead',
-        'classic',
-        'cornrows',
-        'french curls',
-        'jellyfish bob',
-        'princess ponytail'
-      ];
-      const path = `img/hair/back/${nnpc.hair_sides_type}`;
-      if (nnpc.hair_sides_length === 'feet' && [...hairs, 'straight'].includes(nnpc.hair_sides_type)) return `${path}/feet.png`;
-      if (nnpc.hair_sides_length === 'thighs' && hairs.includes(nnpc.hair_sides_type)) return `${path}/thighs.png`;
-      if (nnpc.hair_sides_length === 'navel' && nnpc.hair_sides_type === 'messy ponytail') return `${path}/navel.png`;
-      return '';
-    },
-    showfn: (options: LayerOptions) => {
-      const nnpc = options.maplebirch.nnpc;
-      return !!nnpc.show_hair && !!nnpc.hair_sides_type;
-    },
-    zfn: (options: LayerOptions) => {
-      return maplebirch.char.ZIndices.backhair + options.maplebirch.nnpc.position;
-    },
-    dxfn: (options: LayerOptions) => {
-      return options.maplebirch.nnpc.dxfn;
-    },
-    dyfn: (options: LayerOptions) => {
-      return options.maplebirch.nnpc.dyfn;
-    },
-    filters: ['nnpc_hair'],
-    animation: 'idle'
+    }
   }
 };

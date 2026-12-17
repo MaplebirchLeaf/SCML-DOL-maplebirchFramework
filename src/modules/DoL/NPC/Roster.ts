@@ -76,7 +76,7 @@ export default class NPCRoster {
       'saveNPC',
       function (next) {
         const [slot, key] = this.args;
-        if (typeof key !== 'string' || !key.includes(':')) return next();
+        if (typeof key !== 'string' || !key) return next();
         const vars = dol.variables;
         const previous = vars.per_npc[key];
         const result = next();
@@ -84,7 +84,7 @@ export default class NPCRoster {
         if (saved !== previous) {
           const npc = vars.NPCList[slot];
           saved.portraitSeed = npc.portraitSeed = appearance.seed(npc, slot);
-          saved.per = npc.per = key;
+          if (key.includes(':')) saved.per = npc.per = key;
         }
         return result;
       },

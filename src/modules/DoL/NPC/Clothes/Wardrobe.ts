@@ -1,13 +1,11 @@
 import { dataParser, isRecord } from '../../../../utils/config';
-import { load } from 'js-yaml';
 import { weightedIndex } from '../../../../utils/array';
 import Diagnostics from '../../../../infra/Diagnostics';
-import builtinWardrobe from '../../assets/npc-clothes.yaml?raw';
 import type { Condition } from '../Clothes';
 import type NPCManager from '../../NPC';
 import { clone } from '../../../../utils';
 import dol from '../../Host';
-import type { NPCClothesSlot, NPCSidebarClothing } from '../Sidebar/Outfit';
+import { clothes_slots, type NPCClothesSlot, type NPCSidebarClothing } from '../Sidebar/Outfit';
 
 type WardrobeClothing = Partial<NPCSidebarClothing>;
 export type WardrobeItem = Partial<Record<NPCClothesSlot, WardrobeClothing>>;
@@ -31,7 +29,7 @@ type WardrobeChoice = string | readonly WardrobeWeightedChoice[];
 type OutfitSource = string | (() => string);
 
 interface WearRule {
-  outfit: OutfitSource;
+  outfit: string | ((roll: number) => string);
   cond?: Condition;
   wetness?: WardrobeWetnessResolver;
 }
@@ -52,8 +50,6 @@ interface WardrobeProfile {
   wetness: WetnessRule[];
   baseModifiers: WardrobeModifier[];
   modifiers: WardrobeModifier[];
-  active?: WearRule;
-  current?: CurrentWearRule;
 }
 
 interface WardrobeContext {
@@ -77,20 +73,15 @@ const alpha: Record<WardrobeWetness, number> = {
 const slots = ['upper', 'lower', 'under_upper', 'under_lower'] as const;
 
 class Wardrobe {
-  private readonly templates: Record<string, WardrobeItem> = {};
+  private readonly templates: Record<string, WardrobeItem> = {
+    naked: Object.fromEntries(clothes_slots.map(slot => [slot, { index: 0, name: 'naked', type: ['naked'] }]))
+  };
+  private readonly outfits = new Map<string, CurrentWearRule & { active?: WearRule; seed: number }>();
   private readonly profiles = new Map<string, WardrobeProfile>();
   private readonly conditions = new Map<string, () => boolean>();
 
-  public constructor(private readonly manager: NPCManager) {}
-
-  public loadBuiltin(): void {
-    try {
-      const data = load(builtinWardrobe);
-      if (!isRecord(data)) throw new Error('无法解析内置衣柜配置');
-      this.addTemplates(data as Record<string, WardrobeItem>);
-    } catch (e) {
-      this.manager.log(`Wardrobe 初始化失败: ${Diagnostics.message(e)}`, 'ERROR');
-    }
+  public constructor(private readonly manager: NPCManager) {
+    manager.core.on(':onLoad', () => this.outfits.clear());
   }
 
   public async load(modName: string, filePath: string): Promise<void> {
@@ -146,9 +137,9 @@ class Wardrobe {
   }
 
   public wear(npcName: string, location: string | readonly string[], choice: WardrobeChoice, options?: Condition | WardrobeWearOptions): void {
-    let outfit: OutfitSource;
+    let outfit: WearRule['outfit'];
     if (typeof choice === 'string') {
-      if (choice !== 'naked' && !this.has(choice)) {
+      if (!this.has(choice)) {
         this.manager.log(`侧边栏服装配置 ${choice} 不存在`, 'WARN');
         return;
       }
@@ -169,7 +160,7 @@ class Wardrobe {
         }
       }
       if (!keys.length) return;
-      outfit = () => keys[weightedIndex(weights, total, Math.random())];
+      outfit = roll => keys[weightedIndex(weights, total, roll)];
     }
     const profile = this.profile(npcName);
     const locations = typeof location === 'string' ? [location] : location;
@@ -216,7 +207,7 @@ class Wardrobe {
   }
 
   public strip(clothes: WardrobeItem, slot: NPCClothesSlot | readonly NPCClothesSlot[]): void {
-    const naked = this.templates.naked ?? {};
+    const naked = this.templates.naked;
     for (const key of typeof slot === 'string' ? [slot] : slot) {
       if (naked[key] != null) clothes[key] = clone(naked[key]);
     }
@@ -230,35 +221,52 @@ class Wardrobe {
     this.profile(npcName).modifiers.push(modifier);
   }
 
-  public worn(npcName: string, fallback?: WardrobeItem, slot?: number): WardrobeItem {
+  public worn(npcName: string, fallback?: WardrobeItem | (() => WardrobeItem), slot?: number): WardrobeItem {
     const profile = this.profiles.get(npcName);
-    if (!profile) return fallback ?? clone(this.templates.naked ?? {});
-    const { location, activity } = npcName.startsWith('type:') ? { location: dol.variables.location, activity: undefined } : this.manager.Schedule.get(npcName).current;
+    const basic = () => (typeof fallback === 'function' ? fallback() : (fallback ?? clone(this.templates.naked)));
+    if (!profile) return basic();
+    const ordinary = npcName.startsWith('type:');
+    const { location, activity } = ordinary ? { location: dol.variables.location, activity: undefined } : this.manager.Schedule.get(npcName).current;
     const selected = this.match(profile.locations.get(location)) ?? this.match(profile.global);
-    if (selected !== profile.active) {
-      profile.active = selected;
-      if (selected) {
-        const { outfit, wetness } = selected;
-        profile.current = { key: typeof outfit === 'function' ? outfit() : outfit, wetness };
-      }
-    }
-    const rule = profile.current ?? { key: 'naked' };
-    const wetness = this.resolveWet(this.match(profile.wetness)?.wetness ?? rule.wetness);
+    const rule = this.choose(npcName, selected, ordinary, slot);
+    const wetness = this.resolveWet(this.match(profile.wetness)?.wetness ?? rule?.wetness);
     const context: WardrobeContext = {
       npcName,
       slot,
       location,
       activity,
-      key: rule.key,
+      key: rule?.key ?? 'naked',
       wetness
     };
-    const clothes = clone(this.templates.naked ?? {});
-    if (fallback && !profile.current && !profile.baseModifiers.length) this.merge(clothes, fallback);
+    const clothes = clone(this.templates.naked);
+    if (!rule && fallback) this.merge(clothes, basic());
     this.runModifiers(profile.baseModifiers, clothes, context, '基层服装配置');
-    if (rule.key !== 'naked') this.merge(clothes, this.templates[rule.key] ?? {});
+    if (rule && rule.key !== 'naked') this.merge(clothes, this.templates[rule.key]);
     this.runModifiers(profile.modifiers, clothes, context, '动态服装修改');
     this.applyWet(clothes, wetness);
     return clothes;
+  }
+
+  private choose(name: string, rule: WearRule | undefined, ordinary: boolean, slot?: number): CurrentWearRule | undefined {
+    const { rand } = this.manager.core.tool;
+    if (ordinary) {
+      if (!rule) return;
+      const { outfit, wetness } = rule;
+      if (typeof outfit === 'string') return { key: outfit, wetness };
+      const npc = slot == null ? undefined : dol.variables.NPCList[slot];
+      const seed = npc ? this.manager.Sidebar.appearance.seed(npc, slot) : rand.seedOf(name);
+      return { key: outfit(rand.create({ seed }).unit()), wetness };
+    }
+    const current = this.outfits.get(name);
+    if (!rule || current?.active === rule) {
+      if (current) current.active = rule;
+      return current;
+    }
+    const random = rand.create({ seed: current?.seed ?? rand.seedOf(name) });
+    const key = typeof rule.outfit === 'string' ? rule.outfit : rule.outfit(random.unit());
+    const next = { active: rule, key, wetness: rule.wetness, seed: random.seed! };
+    this.outfits.set(name, next);
+    return next;
   }
 
   private runModifiers(modifiers: WardrobeModifier[], clothes: WardrobeItem, context: WardrobeContext, label: string): void {

@@ -5,7 +5,7 @@ import type { NPCBase } from '../../NPC';
 import type { WardrobeItem } from '../Clothes/Wardrobe';
 
 // prettier-ignore
-const clothes_slots = [
+export const clothes_slots = [
   'head', 'face', 'neck', 'upper', 'lower', 'feet', 'legs', 'handheld',
   'genitals', 'under_upper', 'under_lower', 'over_head', 'over_upper', 'over_lower', 'hands'
 ] as const;
@@ -32,6 +32,13 @@ export interface NPCSidebarClothing {
   accessory_colour_sidebar?: string;
   accessory?: number;
   accessory_integrity_img?: number;
+  pattern_options?: string[];
+  colour_options?: string[];
+  accessory_colour_options?: string[];
+  exposed?: number;
+  one_piece?: number;
+  shop?: string[];
+  gender?: string;
   mainImage?: number;
   accImage?: number;
   leftImage?: number;
@@ -70,23 +77,59 @@ const upper_combat_slots: NPCClothesSlot[] = ['over_upper', 'upper', 'under_uppe
 const lower_combat_slots: NPCClothesSlot[] = ['over_lower', 'lower', 'under_lower', 'legs', 'feet'];
 
 export default class Outfit {
-  public static basic(npc: NPCBase, random: InstanceType<typeof maplebirch.tool.rand>): WardrobeItem {
-    const clothes: WardrobeItem = {};
+  public static basic(npc: NPCBase, seed: number): WardrobeItem {
+    const result: WardrobeItem = {};
+    const worn = npc.clothes;
+    const set = worn?.set ? maplebirch.npc.Clothes.outfitSets.data.find(entry => entry.name === worn.set) : undefined;
+    const { rand } = maplebirch.tool;
+    const { pronoun, crossdressing = 0 } = npc;
+    const genders = ['n'];
+    if (pronoun && crossdressing < 2) genders.push(pronoun);
+    if (crossdressing > 0) genders.push(pronoun === 'm' ? 'f' : 'm');
+
+    const find = (slot: NPCClothesSlot, name?: string): NPCSidebarClothing | undefined =>
+      name ? dol.setup.clothes[slot].find((item: NPCSidebarClothing) => item.name === name && Outfit.visible(item)) : undefined;
+    const lower = find('lower', worn?.lower?.name ?? set?.clothes.lower.name);
+    const upper = find('upper', worn?.upper?.name ?? set?.clothes.upper.name) ?? find('upper', lower?.outfitSecondary?.[1]);
+    const paired = upper && lower && upper.outfitPrimary?.lower === lower.name && lower.outfitSecondary?.[1] === upper.name;
+    const exact = { upper, lower, feet: find('feet', worn?.feet?.name) };
+
     for (const slot of ['upper', 'lower', 'feet'] as const) {
-      const items = dol.setup.clothes[slot];
-      const worn = npc.clothes?.[slot];
-      let index = worn?.name ? items.findIndex((item: NPCSidebarClothing) => item.name === worn.name) : -1;
-      const match = items[index];
-      if (!match || index <= 0 || match.outfitPrimary || match.outfitSecondary || match.exposed || match.one_piece || match.mainImage === 0) {
-        const name = slot === 'feet' ? 'trainers' : random.pick(slot === 'upper' ? ['t-shirt', 'hoodie'] : ['jeans', 'trousers']);
-        index = items.findIndex((item: NPCSidebarClothing) => item.name === name);
+      const items: NPCSidebarClothing[] = dol.setup.clothes[slot];
+      const random = rand.create({ seed: rand.seedOf(seed + slot) });
+      const part = worn?.[slot];
+      let item = exact[slot];
+      const linked = paired && slot !== 'feet';
+      if (!item || (!linked && !Outfit.separate(item))) {
+        const pool = items.filter(entry => Outfit.visible(entry) && Outfit.separate(entry) && entry.shop?.includes('clothing') && genders.includes(entry.gender ?? 'n'));
+        const matched = set ? pool.filter(entry => entry.type.includes(set.type)) : [];
+        item = random.pick(matched.length ? matched : pool.filter(entry => entry.type.includes('normal')));
       }
-      const item = items[index];
       if (!item) continue;
-      const colours = item.colour_options?.filter((key: string) => key !== 'custom');
-      clothes[slot] = { index, name: item.name, colour: colours?.includes(worn?.colour) ? worn.colour : random.pick(colours ?? []) };
+      const top = paired && slot === 'lower' ? result.upper : undefined;
+      const colour = (options: string[] = [], current?: string) => {
+        const keys = options.filter(key => key !== 'custom');
+        const selected = random.pick(keys);
+        return current && keys.includes(current) ? current : selected;
+      };
+      const pattern = part?.pattern || top?.pattern;
+      result[slot] = {
+        index: items.indexOf(item),
+        name: item.name,
+        colour: colour(item.colour_options, part?.colour || top?.colour),
+        accessory_colour: colour(item.accessory_colour_options, part?.accessory_colour || top?.accessory_colour),
+        pattern: item.pattern_options?.includes(pattern) ? pattern : item.pattern_options?.[0]
+      };
     }
-    return clothes;
+    return result;
+  }
+
+  private static visible(item: NPCSidebarClothing) {
+    return item.index > 0 && !item.exposed && item.mainImage !== 0;
+  }
+
+  private static separate(item: NPCSidebarClothing) {
+    return !item.one_piece && !item.outfitPrimary && !item.outfitSecondary;
   }
 
   private static index(slot: NPCClothesSlot, item: Partial<NPCSidebarClothing>) {
@@ -101,6 +144,7 @@ export default class Outfit {
       ...data,
       index,
       setup: setupData,
+      pattern: data.pattern || setupData.pattern_options?.[0] || setupData.pattern,
       type: data.type ?? setupData.type ?? [],
       altdisabled: data.altdisabled ?? setupData.altdisabled ?? [],
       alt,

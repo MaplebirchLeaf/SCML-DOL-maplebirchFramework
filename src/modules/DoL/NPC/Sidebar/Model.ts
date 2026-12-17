@@ -129,8 +129,6 @@ export type NPCSidebarOptions = {
   [key: string]: any;
 };
 
-const hair_length_list = ['short', 'shoulder', 'chest', 'navel', 'thighs', 'feet'] as const;
-
 type Actor = NonNullable<ReturnType<typeof Model.actor>>;
 
 export default class Model {
@@ -186,18 +184,7 @@ export default class Model {
     }
 
     const seed = Appearance.seed(npc, slot, id);
-    const random = maplebirch.tool.rand.create({ seed });
-    // 换装与发型各用独立序列，重绘不推进剧情随机数。
-    const basic = Outfit.basic(scene?.clothes ? scene : npc, maplebirch.tool.rand.create({ seed: ~seed }));
-    const bodydata: NPCBodyData = {
-      hair_side_type: npc.hair_side_type || random.pick(['classic', 'messy', 'neat', 'short', 'default']),
-      hair_fringe_type: npc.hair_fringe_type || random.pick(['classic', 'messy', 'straight', 'default']),
-      hair_position: npc.hair_position || 'back',
-      hair_sides_length: npc.hair_sides_length ?? random.pick([0, 200, 400]),
-      hair_fringe_length: npc.hair_fringe_length ?? Appearance.defaults.hair_fringe_length,
-      eyeColour: npc.eyeColour || random.pick(['dark blue', 'green', 'grey', 'hazel']),
-      hairColour: npc.hairColour || random.pick(['brown', 'black', 'blond', 'ginger'])
-    };
+    const bodydata: NPCBodyData = Appearance.resolve(npc, seed);
     if (named)
       Object.assign(bodydata, {
         penis: npc.penis,
@@ -207,6 +194,7 @@ export default class Model {
         breastsize: npc.breastsize,
         ballssize: npc.ballssize
       });
+    const basic = () => Outfit.basic(scene?.clothes ? scene : npc, seed);
     const outfit = maplebirch.npc.Clothes.wardrobe.worn(named ? name : 'type:' + type, basic, slot);
     if (!named && (!outfit.upper || !outfit.lower)) return;
     return {
@@ -279,9 +267,9 @@ export default class Model {
     nnpc.hair_sides_type = hairstyle?.alt_head_type?.includes(head_type) ? hairstyle.alt : bodydata.hair_side_type;
     nnpc.hair_fringe_type = bodydata.hair_fringe_type;
     nnpc.hair_position = bodydata.hair_position;
-    nnpc.hair_sides_length = hair_length_list[Math.trunc((bodydata.hair_sides_length ?? 0) / 200)] ?? 'short';
+    nnpc.hair_sides_length = convertHairLengthToStage('sides', bodydata.hair_sides_length ?? 0);
     nnpc.hair_sides_position = nnpc.hair_position;
-    nnpc.hair_fringe_length = hair_length_list[Math.trunc((bodydata.hair_fringe_length ?? 0) / 200)] ?? 'short';
+    nnpc.hair_fringe_length = convertHairLengthToStage('fringe', bodydata.hair_fringe_length ?? 0);
 
     nnpc.calculate_penis_bulge = (target = nnpc) => {
       const clothes = target.clothes;

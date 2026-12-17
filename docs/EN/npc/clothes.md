@@ -96,7 +96,7 @@ The framework appends sets to `setup.npcClothesSets`; do not replace that array.
     colour: 'black'
 ```
 
-These compact entries use native 0.5.14.1 clothes. `name` and `variable` must identify actual PC clothing; guessed names such as `school_shirt` do not suffice. The framework resolves the full definition through native `clothesIndex`, then combines it with current state. Custom clothes also require their owning mod's definitions and sprites.
+These compact entries use native 0.5.14.4 clothes. `name` and `variable` must identify actual PC clothing; guessed names such as `school_shirt` do not suffice. The framework resolves the full definition through native `clothesIndex`, then combines it with current state. Custom clothes also require their owning mod's definitions and sprites.
 
 Use `colour`, not `color`. Copy a complete clothing object when damage, style, colour or other state needs to be retained. The framework includes the `naked` slot template, so no large naked configuration is needed. Supply other sets yourself and prefix their keys.
 
@@ -162,7 +162,15 @@ const outfit = maplebirch.npc.Clothes.wardrobe.worn('LibraryClerk');
 console.log(outfit.upper?.name);
 ```
 
-When no rule matches, the last selected outfit is retained for this runtime. Before the first selection, a direct call to `worn(name)` starts with `naked` placeholders. The sidebar fills in vanilla separates and basics when no outfit or base rule is set. `worn()` returns the newly composed copy, so changing its result does not save an outfit. Rules and selections are runtime data rebuilt on loading; persistent story outfit state belongs in your mod's saved variables.
+**Named NPCs** keep the last selected outfit until a new rule matches or a save is loaded. **Ordinary NPCs** share species rules, with weighted choices made separately for each character. When a condition expires, the character returns to their current scene clothing.
+
+When no outfit is selected, the sidebar fills the upper, lower and footwear slots in this order.
+
+1. Match the current clothes by name. For a dress or another linked outfit, check that both pieces belong together.
+2. For missing pieces, look for separates sold at the clothing shop that fit the character’s clothing preferences and outfit category. A school uniform can pick up school shoes. Everyday clothes fill any gaps.
+3. Keep valid colours and patterns. Missing colours come from the item’s own choices. The default pattern is the first available option.
+
+These choices only affect the portrait. Calling `worn(name)` directly before the first selection returns `naked` placeholders. Editing the returned copy does not save an outfit. Use saved story variables to control wardrobe rules that must persist.
 
 ## Location and outfit conditions
 

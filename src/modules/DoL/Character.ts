@@ -50,10 +50,19 @@ class Character {
     this.transformation.clear(vars);
   }
 
+  private colourKeys(palette: object) {
+    return Object.keys(palette).filter(key => key !== 'random' && !key.startsWith('colorWheelTemporary') && !key.endsWith(' possessed'));
+  }
+
+  public naturalColours(kind: 'hair' | 'eyes'): string[] {
+    const palette = dol.setup.colours[kind + '_map'];
+    return this.colourKeys(palette).filter(key => palette[key].natural);
+  }
+
   public colours(kind: 'hair' | 'eyes' | 'lipstick' | 'eyeshadow' | 'mascara' | 'blusher', current?: string | number) {
     const { colours } = dol.setup;
     const palette = kind === 'blusher' ? { 'rosy pink': colours.blusher[0] } : colours[kind + '_map'];
-    const keys = Object.keys(palette).filter(key => key !== 'random' && !key.startsWith('colorWheelTemporary') && !key.endsWith(' possessed'));
+    const keys = this.colourKeys(palette);
     const hair = kind === 'hair';
     if (hair) keys.push(...Hair.aliases.keys());
     const choices = new Map<string, { key: string | number; name: string; css: string }>();

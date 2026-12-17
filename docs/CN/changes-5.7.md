@@ -135,7 +135,7 @@
 | `npc.Sidebar.hair_type(type)`                                                          | `npc.Sidebar.hairStyles(type)` 返回侧发或刘海的选项。存档里的 `hair_side_type`、`hair_fringe_type` 保持不变。                              |
 | `npc.Sidebar.init`、`npc.Sidebar.config`                                               | 分别改为 `mount`、`loadAssets`。模组仍在 `boot.json` 填写 `params.npc.Sidebar.config`。                                                    |
 | `npc.social.init`、`fill`、`update`                                                    | 分别改为 `bindRelations`、`fillStats`、`collectGroups`。由框架调用，模组使用 `npc.add` 和 `npc.addStats`。                                 |
-| `npc.Clothes.init()`                                                                   | 框架在 `Init` 调用 `outfitSets.addDefaults()` 和 `wardrobe.loadBuiltin()`。模组用 `npc.Clothes.outfitSets.add` 或 `wardrobe.load`。        |
+| `npc.Clothes.init()`                                                                   | 用 `npc.Clothes.outfitSets.add` 添加 NPC 套装，用 `npc.Clothes.wardrobe.load` 载入立绘衣柜。                                               |
 | `new npc.NamedNPC(manager, data)`                                                      | 构造器只接收 `data`，登记人物用 `npc.add(data, config)`                                                                                    |
 | `npc.NamedNPC` 静态辅助函数、`npc.injectModNPCs()`、`npc.data.get(name).Patch`         | 在 `preInit` 或更早调用 `npc.add`。已声明的字段保存在 `npc.data.get(name).Data`，运行时读取 `C.npc[name]`                                  |
 | `transformation._transform`、`_transformationAlteration`、`_transformationStateUpdate` | 使用原版宏 `<<transform>>`、`<<transformationAlteration>>`、`<<transformationStateUpdate>>`。原版自行处理每日衰退与历史                    |

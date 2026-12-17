@@ -28,8 +28,6 @@ export interface NPCData extends NPCBase {
 }
 
 const insecurity = ['weak', 'looks', 'ethics', 'skill'] as const;
-const eyeColour = ['purple', 'dark blue', 'light blue', 'amber', 'hazel', 'green', 'red', 'pink', 'grey', 'light grey', 'lime green'] as const;
-const hairColour = ['red', 'black', 'brown', 'lightbrown', 'blond', 'platinumblond', 'strawberryblond', 'ginger'] as const;
 
 // prettier-ignore
 const virginityTypes = {
@@ -150,8 +148,8 @@ export class NamedNPC {
     this.hair_position = data.hair_position ?? 'back';
     this.hair_sides_length = Number.isFinite(data.hair_sides_length) ? data.hair_sides_length! : Appearance.defaults.hair_sides_length;
     this.hair_fringe_length = Number.isFinite(data.hair_fringe_length) ? data.hair_fringe_length! : Appearance.defaults.hair_fringe_length;
-    this.eyeColour = data.eyeColour ?? ([...eyeColour].either() as string);
-    this.hairColour = data.hairColour ?? ([...hairColour].either() as string);
+    this.eyeColour = data.eyeColour ?? (maplebirch.char.naturalColours('eyes').either() as string);
+    this.hairColour = data.hairColour ?? (maplebirch.char.naturalColours('hair').either() as string);
     this.pronoun = data.pronoun ?? (this.gender === 'm' || this.gender === 'f' || this.gender === 'n' ? this.gender : (['m', 'f'].either() as PronounCode));
     this.setPronouns();
     this.setBodyTraits(data);
