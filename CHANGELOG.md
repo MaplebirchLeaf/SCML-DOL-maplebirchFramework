@@ -1,3 +1,11 @@
+##### (v.5.7.1更新日志):
+
+- 优化 NPC 发型和服装的随机搭配，修复长发和部分衣物显示异常、普通 NPC 再次出场时外观变化的问题。
+
+**English**
+
+- Improve random NPC hairstyles and outfits, fix display issues with long hair and some clothing, and preserve the appearance of returning ordinary NPCs.
+
 ##### (v.5.7.0更新日志):
 
 **玩家**
