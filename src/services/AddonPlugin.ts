@@ -175,7 +175,9 @@ export class AddonPlugin extends Hooks<[BootTask], void> {
 
   public async PatchModToGame_start(): Promise<void> {
     await this.events.trigger(':addon:patch', this);
-    const accessors = [...new Set(this.bindings)].map(name => `get ${name}() { return typeof ${name} === 'undefined' ? undefined : ${name}; }, set ${name}(fn) { ${name} = window.${name} = fn; }`);
+    const accessors = [...new Set(this.bindings)].map(
+      name => `get ${name}() { return typeof ${name} === 'undefined' ? undefined : ${name}; }, set ${name}(fn) { ${name} = fn; if (Object.hasOwn(window, '${name}')) window.${name} = fn; }`
+    );
     for (const name of new Set(this.constants)) accessors.push(`${name}: typeof ${name} === 'undefined' ? undefined : ${name}`);
     this.modloader!.defineTwineAsset(
       'script',

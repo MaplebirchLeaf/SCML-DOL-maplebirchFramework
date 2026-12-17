@@ -378,7 +378,7 @@ Supply a YAML or JSON path or an object keyed by slot ID under `slots`. Startup 
 
 The first registration for each ID takes effect. Declare slots in a startup script or in `preInit()`.
 
-The framework adds them to the vanilla list at the end of `StoryInit`, in time for `clothinginit` on `Start` to create worn items and wardrobe entries.
+The framework reads the catalog on its first `:passagestart` event, after `ModdedClothesAddon` has loaded mod items. Use extra slots once gameplay begins. The `Start` title screen skips this event.
 
 ```yaml
 handheld_left:
@@ -403,11 +403,13 @@ Scripts can read the active extra slots from `char.clothes.slots`. Your mod supp
 
 Use `char` for portrait layers.
 
-In DoL 0.5.14.1, extra slots appear in the wardrobe tabs and the All list. The framework translates each slot ID and replaces underscores with spaces.
+Each extra slot appears on its own wardrobe tab and under All. The framework translates the slot ID and replaces underscores with spaces.
 
-Shop and wardrobe filters skip traits missing from `setup.shopDetails` and leave each item's `type` array intact.
+Creating or overwriting an outfit records the slots in `clothingLayer.all`. If an older outfit has no off-hand entry, equip the off-hand item and overwrite the outfit once.
 
-The DoL 0.5.14.1 wardrobe takes an item object directly. Framework 5.7.x drops the old `wardrobewear` patch.
+To show a custom trait in shop and wardrobe filters, give it a `name` in `setup.shopDetails`. Unnamed traits remain in the item's `type` array.
+
+The wardrobe takes an item object directly.
 
 On click, pass an item from the current wardrobe to `wardrobeWearItem` or a slot name to `wardrobeTakeOff`. Remove any writes to `$wear_<slot>`.
 

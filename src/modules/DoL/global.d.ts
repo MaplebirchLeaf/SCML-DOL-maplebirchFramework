@@ -221,6 +221,7 @@ declare global {
     gwylanSchedule: typeof gwylanSchedule;
     sydneySchedule: typeof sydneySchedule;
     getClothingTraitOptions: typeof getClothingTraitOptions;
+    getWornClothingSetItems: () => Record<string, string>;
     readonly wardrobeTabGroupList: { id: string; label: string }[][];
     readonly randomCarrierTypes: string[];
   }

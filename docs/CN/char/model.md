@@ -380,7 +380,7 @@ forest_outfit:
 
 同一 ID 按首次登记生效。请在启动脚本或模块的 `preInit()` 中登记。
 
-框架在 `StoryInit` 末尾把部位加入原版列表，让 `Start` 的 `clothinginit` 直接创建穿戴和衣柜数据。
+框架在首次触发 `:passagestart` 时读取服装目录。此时 `ModdedClothesAddon` 已加载模组衣物。请在进入游戏后使用新增部位，标题页 `Start` 会跳过该事件。
 
 ```yaml
 handheld_left:
@@ -403,11 +403,13 @@ head:
 
 双手互斥等规则由模组提供，立绘图层沿用 `char`。
 
-在 DoL 0.5.14.1 中，新部位会出现在衣柜标签栏和“全部”列表中。标签用部位 ID 查找译文，再将下划线转为空格。
+新部位会出现在衣柜的独立标签和“全部”列表中。标签用部位 ID 查找译文，再将下划线转为空格。
 
-商店和衣柜筛选会跳过 `setup.shopDetails` 中没有定义的类型，衣物的 `type` 数组保持原样。
+新建或覆盖套装时，衣柜会记录加入 `clothingLayer.all` 的部位。旧套装缺少副手记录时，装备好副手物品，再覆盖一次套装即可。
 
-DoL 0.5.14.1 的衣柜直接接收衣物对象。自定义按钮在点击时把当前衣柜里的物品交给 `wardrobeWearItem`，脱下时把部位名交给 `wardrobeTakeOff`。
+要让自定义特性出现在商店和衣柜筛选中，需为它填写 `setup.shopDetails` 中的 `name`。没有名称的特性会保留在衣物的 `type` 数组中。
+
+衣柜直接接收衣物对象。自定义按钮在点击时把当前衣柜里的物品交给 `wardrobeWearItem`，脱下时把部位名交给 `wardrobeTakeOff`。
 
 不要再写入 `$wear_部位名`。以下示例假定副手已启用，且玩家正在使用衣柜。
 

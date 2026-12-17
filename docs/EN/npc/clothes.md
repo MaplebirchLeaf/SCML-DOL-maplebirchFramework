@@ -80,6 +80,8 @@ Registration does not immediately redress an active encounter.
 
 The framework appends sets to `setup.npcClothesSets`; do not replace that array. `Clothes.outfitSets.add()` accepts several configurations and returns nothing.
 
+On load, the framework removes unavailable outfits from the choices for named NPCs and saved ordinary NPCs. The game picks a replacement only if the current outfit is unavailable.
+
 ### Player-model wardrobe
 
 #### Wardrobe templates

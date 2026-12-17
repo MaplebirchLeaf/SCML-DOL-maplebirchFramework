@@ -2,7 +2,6 @@ import Diagnostics from '../../../../infra/Diagnostics';
 import type NPCManager from '../../NPC';
 import { NamedNPC } from '../NamedNPC';
 import dol from '../../Host';
-import { clone } from '../../../../utils/object';
 
 interface OutfitPartConfig {
   name: string;
@@ -118,32 +117,24 @@ class OutfitSets {
 
   public recover(): void {
     if (!dol.setup.npcClothesSets?.length) return;
-    const variables = dol.variables;
+    const { NPCName, NPCList, per_npc, storedNPCs } = dol.variables;
+    const stored = Object.values(storedNPCs ?? {}).map(record => record.npc);
     const sets = new Set(this.data.map(set => set.name));
     const { Wikifier } = this.manager.core.SugarCube;
-    for (const npc of new Set([...variables.NPCName, ...variables.NPCList])) {
+    for (const npc of new Set([...NPCName, ...NPCList, ...Object.values(per_npc ?? {}), ...stored])) {
       if (!npc || typeof npc !== 'object') continue;
-      const outfits = Array.isArray(npc.outfits) ? npc.outfits.filter((name: string) => sets.has(name)) : undefined;
-      const missingOutfits = outfits && outfits.length !== npc.outfits.length;
-      const { clothes, chest, penis, vagina } = npc;
-      const missingSet = clothes?.set && !sets.has(clothes.set);
-      if (!missingOutfits && !missingSet) continue;
+      if (Array.isArray(npc.outfits)) {
+        const available = npc.outfits.filter((name: string) => sets.has(name));
+        if (available.length !== npc.outfits.length) npc.outfits = available.length ? available : undefined;
+      }
+      if (!npc.clothes?.set || sets.has(npc.clothes.set)) continue;
+      delete npc.clothes;
       const temporary = dol.temporary;
       const previous = temporary.maplebirch_outfit_npc;
       temporary.maplebirch_outfit_npc = npc;
       try {
-        if (npc instanceof NamedNPC) {
-          const snapshot = !missingSet && clothes ? { clothes: clone(clothes), chest, penis, vagina } : undefined;
-          new Wikifier(document.createDocumentFragment(), '<<initNNPCClothes _maplebirch_outfit_npc.nam "reset">>');
-          npc.outfits = [...new Set([...(npc.outfits ?? []), ...(outfits ?? [])])];
-          if (snapshot) Object.assign(npc, snapshot);
-        } else {
-          if (missingSet) {
-            npc.outfits = undefined;
-            new Wikifier(document.createDocumentFragment(), '<<generateNPCClothes _maplebirch_outfit_npc>>');
-          }
-          npc.outfits = outfits?.length ? outfits : undefined;
-        }
+        const widget = npc instanceof NamedNPC ? '<<initNNPCClothes _maplebirch_outfit_npc.nam>>' : '<<generateNPCClothes _maplebirch_outfit_npc>>';
+        new Wikifier(document.createDocumentFragment(), widget);
       } finally {
         if (previous === undefined) delete temporary.maplebirch_outfit_npc;
         else temporary.maplebirch_outfit_npc = previous;

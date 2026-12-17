@@ -30,7 +30,7 @@ class Character {
 
   public constructor(readonly core: MaplebirchCore) {
     const addon = core.services.addonPlugin;
-    addon.bindings.push('getClothingTraitOptions');
+    addon.bindings.push('getClothingTraitOptions', 'getWornClothingSetItems');
     addon.constants.push('wardrobeTabGroupList');
     this.processors = {
       before: new Hooks(core.host.modLoader, 'continue'),
@@ -113,7 +113,7 @@ class Character {
     const { core, pet } = this;
     this.canvas.init();
     core.once(':addon:early', () => this.clothes.prepare());
-    core.once(':storyinit', () => this.clothes.init());
+    core.once(':passagestart', () => this.clothes.init());
     core.on(':variable', () => this.clothes.restore());
     core.tool.macro.after('updatesidebarimg', () => void pet.sync());
     core.on(':passageend', () => void pet.sync());

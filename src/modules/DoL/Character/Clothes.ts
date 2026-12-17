@@ -121,14 +121,45 @@ class Clothes extends Slots {
     return true;
   }
 
+  private static hasTrait(key: string): boolean {
+    const { shopDetails } = dol.setup;
+    return Object.hasOwn(shopDetails, key) && !!shopDetails[key]?.name;
+  }
+
+  private indexShop(): void {
+    const { scope } = this.core.host.sugarcube;
+    const options = scope.getClothingTraitOptions;
+    if (options) scope.getClothingTraitOptions = traits => options(traits.filter(Clothes.hasTrait));
+    this.core.tool.macro.wrap(
+      'clothingtrait',
+      function (next) {
+        if (Clothes.hasTrait(this.args[0])) return next();
+      },
+      ':storyinit'
+    );
+
+    const { clothes, clothingTraits } = dol.setup;
+    const indexed = new Set(clothes.all);
+    const traits = new Set<string>(clothingTraits);
+    for (const [slot, items] of Object.entries(clothes)) {
+      if (['all', 'over_head', 'over_upper', 'over_lower'].includes(slot) || !Array.isArray(items)) continue;
+      for (const item of items) {
+        if (!indexed.has(item)) {
+          item.slot ??= slot;
+          item.shop ??= [];
+          clothes.all.push(item);
+          indexed.add(item);
+        }
+        for (const type of item.type ?? []) traits.add(type);
+      }
+    }
+    if (traits.size !== clothingTraits.length) dol.setup.clothingTraits = [...traits].sort();
+  }
+
   public init(): void {
     if (this.mounted) return;
     this.mounted = true;
-    const { scope } = this.core.host.sugarcube;
-    const options = scope.getClothingTraitOptions;
-    if (options) {
-      scope.getClothingTraitOptions = traits => options(traits.filter(key => Object.hasOwn(dol.setup.shopDetails, key) && dol.setup.shopDetails[key]));
-    }
+    this.indexShop();
     this.applySlots();
     for (const [id, set] of this.sets) {
       if (set.module && !this.core.get(set.module)) continue;
@@ -160,25 +191,36 @@ class Clothes extends Slots {
   public clear(vars: DoLVariables): void {
     if (this.added.size && vars.specialClothes) vars.specialClothes = vars.specialClothes.filter(({ name }: { name: string }) => !this.added.has(name));
     for (const id of this.slots) {
+      for (const outfit of vars.outfit ?? []) {
+        delete outfit[id];
+        delete outfit.colors?.[id];
+        delete outfit.colors?.[id + 'custom'];
+        delete outfit.positions?.[id];
+      }
       for (const entries of [vars.worn, vars.carried, vars.store, vars.wardrobe, vars.tryOn?.tryingOn, vars.tryOn?.ownedStored]) delete entries?.[id];
       for (const wardrobe of Object.values(vars.wardrobes ?? {})) if (isRecord(wardrobe) && Array.isArray(wardrobe.handheld)) delete wardrobe[id];
     }
   }
 
   public restore(): void {
+    if (!this.mounted) return;
     this.restoreSlots(dol.variables);
-    if (!this.sets.size) return;
-    if (!Array.isArray(dol.variables.specialClothes)) return;
-    const saved = new Set(dol.variables.specialClothes.map((entry: { name: string }) => entry.name));
+    const { specialClothes, shopView } = dol.variables;
+    if (shopView?.traits?.length) shopView.traits = shopView.traits.filter(Clothes.hasTrait);
+    if (!this.sets.size || !Array.isArray(specialClothes)) return;
+    const saved = new Set(specialClothes.map((entry: { name: string }) => entry.name));
     const missing = new Map<string, number>();
     for (const [id, set] of this.sets) {
       if ((set.module && !this.core.get(set.module)) || !Object.hasOwn(dol.setup.specialClothesSets, id) || (set.restoreWhen && !set.restoreWhen())) continue;
+      let level: number | undefined;
       for (const piece of set.pieces) {
         const name = typeof piece === 'string' ? piece : piece.name;
-        if (!saved.has(name)) missing.set(name, Math.max(missing.get(name) ?? 0, set.unlockOnRestore && set.requirements() ? 3 : 0));
+        if (saved.has(name)) continue;
+        level ??= set.unlockOnRestore && set.requirements() ? 3 : 0;
+        missing.set(name, Math.max(missing.get(name) ?? 0, level));
       }
     }
-    for (const [name, unlocked] of missing) dol.variables.specialClothes.push({ name, unlocked });
+    for (const [name, unlocked] of missing) specialClothes.push({ name, unlocked });
   }
 }
 

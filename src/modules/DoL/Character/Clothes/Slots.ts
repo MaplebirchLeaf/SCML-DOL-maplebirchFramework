@@ -12,6 +12,7 @@ export interface SlotConfig {
 
 abstract class Slots {
   private static readonly identity = new Set(['slot', 'index', 'name', 'variable', 'modder', 'type', 'integrity', 'integrity_max']);
+  private static readonly reserved = new Set(['all', 'space', 'name', 'isolated', 'unlocked', 'transfer', 'index', 'type', 'colors', 'positions', 'location', 'sleeves', 'facevariant']);
 
   private readonly definitions = new Map<string, SlotConfig>();
   private readonly extra = new Set<string>();
@@ -20,7 +21,7 @@ abstract class Slots {
   public constructor(protected readonly core: MaplebirchCore) {}
 
   private static isSlot(id: unknown): id is string {
-    return isKey(id) && /^[a-z][a-z_]*$/.test(id) && !['all', 'space', 'name', 'isolated', 'unlocked', 'transfer'].includes(id);
+    return isKey(id) && /^[a-z][a-z_]*$/.test(id) && !Slots.reserved.has(id);
   }
 
   public get slots(): readonly string[] {
@@ -73,7 +74,13 @@ abstract class Slots {
       }
     }
     if (!this.extra.size) return;
-    const groups = this.core.host.sugarcube.scope.wardrobeTabGroupList;
+    const { scope } = this.core.host.sugarcube;
+    const { getWornClothingSetItems, wardrobeTabGroupList: groups } = scope;
+    scope.getWornClothingSetItems = () => {
+      const items = getWornClothingSetItems();
+      for (const id of this.extra) if (layers.all.includes(id)) items[id] = dol.variables.worn[id].name;
+      return items;
+    };
     if (groups) {
       const { core } = this;
       groups.push(
@@ -85,6 +92,8 @@ abstract class Slots {
         }))
       );
     }
+    this.restoreSlots(dol.variables);
+    for (const moment of this.core.SugarCube.State.history) this.restoreSlots(moment.variables);
     this.core.on(':onLoad', save => {
       for (const moment of save.saveObj.state.history) this.restoreSlots(moment.variables);
     });

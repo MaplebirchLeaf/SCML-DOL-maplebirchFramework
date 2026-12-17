@@ -80,6 +80,8 @@ maplebirch.npc.add({
 
 结果由框架加入 `setup.npcClothesSets`，不用在模组中重新赋值整个数组。`Clothes.outfitSets.add()` 可一次接收多个套装，没有返回值。
 
+读档时，具名 NPC 和已保存的普通 NPC 会从候选列表中移除失效的套装。只有身上那套也已失效时，才由原版重新选装。
+
 ### 玩家模型衣柜
 
 #### 衣柜模板
