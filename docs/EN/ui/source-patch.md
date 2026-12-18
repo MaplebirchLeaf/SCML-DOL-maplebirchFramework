@@ -6,25 +6,15 @@ Use `maplebirch.tool.inject` for a verified source edit. If you only need to ins
 
 ## Quick example
 
-`twee/reward.twee`
-
-```twee
-:: MyMod Reward
-<<set $myModRewardSettled to true>>
-```
-
-List the Twee file in `tweeFileList` and the script in both `additionFile` and `params.script`.
-
-`framework.js`
+Add a `data-school-menu` attribute to the vanilla sidebar button container for use in a CSS selector. Put this code in [`framework.js`](../core/boot.md).
 
 ```javascript
 maplebirch.tool.inject({
   locationPassage: {
-    'MyMod Reward': [
+    StoryCaption: [
       {
-        src: '<<set $myModRewardClaimed to true>>',
-        applyafter: '<<set $myModRewardSettled to true>>',
-        // Require a unique match. Zero or multiple matches skip the rule and avoid duplicate rewards.
+        src: 'id="overlayButtons"',
+        applyafter: ' data-school-menu="true"',
         expected: 1
       }
     ]
@@ -32,15 +22,28 @@ maplebirch.tool.inject({
 });
 ```
 
-## Common configurations and scenarios
+In the bedroom, run `document.querySelector('#overlayButtons')?.dataset.schoolMenu` in the console. It should return the string `"true"`. The leading space in `applyafter` separates the two HTML attributes.
 
-> [!NOTE]
-> Prefer an existing zone. See [data extensions](../data/overview.md) for game catalogs.
+> [!IMPORTANT]
+> When the framework runs patches, passages added through your mod’s `tweeFileList` may still be unavailable. The report marks such targets as `missing`. For passages you own, edit the Twee file directly.
 
-Use `maplebirch.tool.inject()` to change vanilla content or an internal execution branch. Put ordinary passages in `locationPassage` and widget-tagged passages in `widgetPassage`.
+## Injection options
+
+Call `maplebirch.tool.inject(...)` in a startup script. All fields are optional. The framework builds zone widgets and applies patches at `:addon:zones`.
+
+| Field             | Value                                       | Effect                                                                                                             |
+| ----------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `locationPassage` | Passage title → array of rules              | Edits passages without the `widget` tag                                                                            |
+| `widgetPassage`   | Passage title → array of rules              | Edits passages with the `widget` tag                                                                               |
+| `specialWidget`   | Array of strings or zero-argument functions | Appends complete `<<widget>>…<</widget>>` definitions                                                              |
+| `defaultData`     | Zone ID → string or zero-argument function  | Replaces a zone’s default content, rendered before registered widgets. The three link zones are handled separately |
 
 > [!WARNING]
-> This example uses Mod-owned names and state. Vanilla adapters must target a verified settlement point and place passages in the right group (`locationPassage` without `widget` tag, `widgetPassage` with `widget` tag), or the patch is skipped as `invalid`. Always set `expected` for vanilla patches.
+> Functions in `specialWidget` and `defaultData` run once during generation and return Twee source. Overriding `Init` removes the framework’s `:storyinit` trigger. Use [`tool.addTo`](zone-config.md) to append content.
+
+## Passage matching rules
+
+Choose the field based on the passage’s `widget` tag. A wrong group skips the rule and records `invalid`. Check the actual source and match count before setting `expected` for a vanilla passage.
 
 | Field                        | Behavior                                                                     |
 | ---------------------------- | ---------------------------------------------------------------------------- |

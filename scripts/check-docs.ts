@@ -101,18 +101,36 @@ const documents = [
   path.join(root, 'scripts/types-package/README.md')
 ];
 
+const modules = path.join(root, 'src/modules');
+const zoneNames = new Set<string>();
+for (const source of ['ToolCollection/Zones.ts', 'DoL/ToolCollection/Zones.ts']) {
+  const list = readFileSync(path.join(modules, source), 'utf8').match(/const (?:names|zones)\s*=\s*\[([^\]]+)\]/)?.[1];
+  if (!list) throw new Error(`Cannot read zone IDs from ${source}`);
+  for (const [, id] of list.matchAll(/['"](\w+)['"]/g)) zoneNames.add(id);
+}
+const integration = readFileSync(path.join(modules, 'DoL/Integration.ts'), 'utf8');
+for (const [, id] of integration.matchAll(/zone\.data\.(\w+)\s*=/g)) zoneNames.add(id);
+
 for (const file of documents) {
   const source = readFileSync(file, 'utf8');
   checkSource(file, source);
   const tokens = marked.lexer(source);
   if (file.startsWith(path.join(root, 'docs') + path.sep) && tokens.filter(token => token.type === 'heading' && token.depth === 1).length !== 1) report(file, 'expected one top-level title');
   const targets = new Set<string>();
+  const missingZones = file.endsWith(path.join('ui', 'zones.md')) ? new Set(zoneNames) : null;
   references.set(file, targets);
   marked.walkTokens(tokens, token => {
     if (token.type === 'code') checkExample(file, token as Tokens.Code);
+    if (token.type === 'paragraph' && /^\|.*\|\s*$/m.test(token.raw)) report(file, 'table rows outside a Markdown table: ' + token.raw.split('\n')[0]);
     if (token.type === 'table') {
       const table = token as Tokens.Table;
       for (const row of table.raw.trim().split('\n')) if (columns(row) !== table.header.length) report(file, `table column mismatch: ${row}`);
+      if (missingZones) {
+        for (const [cell] of table.rows) {
+          const id = cell.text.replaceAll('`', '');
+          if (!missingZones.delete(id)) report(file, 'unknown or duplicate zone: ' + id);
+        }
+      }
     }
     if (token.type !== 'link' && token.type !== 'image') return;
     const href = (token as Tokens.Link).href;
@@ -123,6 +141,7 @@ for (const file of documents) {
     if (!existsSync(target)) report(file, `missing link: ${href}`);
     else if (fragment && target.endsWith('.md') && !anchors(target).has(decodeURIComponent(fragment))) report(file, `missing heading: ${href}`);
   });
+  if (missingZones?.size) report(file, 'missing zone rows: ' + [...missingZones].join(', '));
 }
 
 for (const language of ['CN', 'EN']) {

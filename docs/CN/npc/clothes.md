@@ -2,7 +2,7 @@
 
 [指南目录](../README.md) · [English](../../EN/npc/clothes.md)
 
-分别配置互动套装、玩家模型衣柜和画师图层。绘制方式见 [NPC 立绘与外观](appearance.md)。
+分别配置互动套装、玩家模型衣柜和画师图层。绘制方式见 [NPC 立绘与外观](appearance.md)。 玩家商店套装和副手部位见[玩家服装](../char/clothes.md)。
 
 ## 快速示例
 

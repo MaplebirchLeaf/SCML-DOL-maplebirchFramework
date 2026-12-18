@@ -1,263 +1,117 @@
-# 页面区域挂载
+# Zone 区域速查
 
-[指南目录](../README.md) · [English](../../EN/ui/zones.md)
+[指南目录](../README.md) · [English](../../EN/ui/zones.md) · [配置与完整示例](zone-config.md)
 
-通过区域挂载 UI，无需修改段落源码。修改原有源码请看[源码补丁](source-patch.md)。
+要在「社交」下方加一个整行按钮，用 `MenuBig`。要在「统计 / 成就」下方加一行并排按钮，用 `MenuSmall`。[复制两种侧栏布局的示例](zone-config.md#侧栏按钮)。
 
-## 按游戏界面选区域
+[侧栏](#侧栏) · [菜单与日志](#菜单与日志) · [正文与链接](#正文与链接) · [属性](#属性) · [社交](#社交) · [初始化与人物](#初始化与人物)
 
-| 简中界面        | English UI                             | `tool.addTo` 的第一个参数 |
-| --------------- | -------------------------------------- | ------------------------- |
-| 选项 → 模组设置 | Options → Mod Settings                 | `Options`                 |
-| 选项 → 信息     | Options → Information                  | `Information`             |
-| 作弊 → 模组作弊 | Cheats → Mod Cheats                    | `Cheats`                  |
-| 统计 → 模组统计 | Stats → Mod Statistics                 | `Statistics`              |
-| 日志            | Journal                                | `Journal`                 |
-| 属性 → 核心属性 | Characteristics → Core Characteristics | `DegreesBox`              |
-| 属性 → 技能     | Characteristics → Skills               | `SkillsBox`               |
-| 社交 → 声誉     | Social → Reputation                    | `Reputation`              |
-| 社交 → 知名度   | Social → Fame                          | `Fame`                    |
+下表列出 DoL 版的 36 个区域。第一列可直接填入 `boot.json` 的 `addto` 或 `maplebirch.tool.addTo` 的第一个参数。名称区分大小写。
+
+## 侧栏
+
+进入游戏后，侧栏的按钮按下面的顺序排列。框架提供插入位置，按钮由你的 widget 输出。
+
+```text
+┌─────────────────────────────┐
+│            属性             │
+│            社交             │
+│           MenuBig           │
+├──────────────┬──────────────┤
+│     特质     │     日志     │
+│     统计     │     成就     │
+├──────────────┴──────────────┤
+│          MenuSmall          │
+└─────────────────────────────┘
+```
+
+| 区域 ID                   | 插入位置                                                                      | 适合放什么                         |
+| ------------------------- | ----------------------------------------------------------------------------- | ---------------------------------- |
+| `MenuBig`                 | 「社交」之后，「特质 / 日志」之前。与「社交」共用 `!$alternateCharacter` 条件 | 一个独占整行的 `<<lanButton>>`     |
+| `MenuSmall`               | 「统计 / 成就」下方新的一行。框架已加 `sidebarButtonSplit` 容器               | 两个相邻的按钮，省去外层容器和换行 |
+| `CaptionDescription`      | 任务提示之后，穿着描述之前                                                    | 任务目标、当前地点提示             |
+| `CaptionAfterDescription` | 穿着和身体描述之后，`<<goo>>` 之前                                            | 随身物品或装备说明                 |
+| `StatusBar`               | 状态条组内，`<<allurecaption>>` 之前                                          | 一项数值或进度条                   |
+| `HintMobile`              | 移动端状态栏内，判断是否显示状态条之前                                        | 即使停用状态条也要单独处理的提示   |
+| `MobileStats`             | 原版移动端状态条之后，要求 `$options.sidebarStats` 不为 `"disabled"`          | 跟随状态条显示的数值               |
 
 > [!NOTE]
-> 侧栏按钮写「统计」（Stats），代码填 `Statistics`。在「属性」页签里找「核心属性」时，部分汉化版本把页签译为「特征」。
+> 原版在 `$intro is 0` 时绘制游戏侧栏。`Start` 和 `Start2` 均跳过移动端状态栏。侧栏会重绘，多次执行的 widget 中只读数据，奖励放在点击动作里。
 
-```mermaid
-flowchart TD
-    A["Header"] --> B["段落正文"]
-    B --> C["BeforeLinkZone"]
-    C --> D["链接区 · CustomLinkZone"]
-    D --> E["AfterLinkZone"] --> F["Footer"]
-```
+## 菜单与日志
 
-## 快速示例
+| 区域 ID       | 游戏入口        | 内容位置                                                                          |
+| ------------- | --------------- | --------------------------------------------------------------------------------- |
+| `Options`     | 选项 → 模组设置 | 框架设置下方。标题页也能打开，设置值应提前初始化                                  |
+| `Information` | 选项 → 信息     | 原版信息与框架信息之后                                                            |
+| `Cheats`      | 作弊 → 模组作弊 | 作弊面板中的模组页签，沿用原版作弊入口的可用条件                                  |
+| `Statistics`  | 统计 → 模组统计 | 模组统计页签。按钮名是 Stats，区域名用 `Statistics`                               |
+| `Journal`     | 日志            | 日志主页面底部的分隔线之后，物品栏和笔记页各自独立                                |
+| `CloudSave`   | 存档 → 云存档   | 云存档面板之后。仅装配云存档服务时提供，详见[云存档](../utils/services.md#云存档) |
 
-`twee/options.twee`
+`passage` 判断当前剧情段落。玩家在卧室打开「选项」时，过滤条件仍写 `"Bedroom"`。
 
-```twee
-:: MyMod Options Widgets [widget]
-<<widget "MyModOptions">>我的设置<</widget>>
-```
+## 正文与链接
 
-`framework.js`
+| 区域 ID          | 插入位置                                | 条件与顺序                                                         |
+| ---------------- | --------------------------------------- | ------------------------------------------------------------------ |
+| `Header`         | 原版 `PassageHeader` 的末尾，正文之前   | 无需页面含链接                                                     |
+| `BeforeLinkZone` | 第一个可见链接所在行之前                | 跟随当前段落的可见链接                                             |
+| `CustomLinkZone` | 所选链接所在行之前                      | `0` 为首个，`-1` 为最后一个。见[链接定位](zone-config.md#链接定位) |
+| `AfterLinkZone`  | 正文容器 `#passage-content` 末尾        | 若最后一个链接后还有说明，内容排在说明之后                         |
+| `Footer`         | 原版 `PassageFooter` 开头，正文容器之外 | 没有链接的页面也可用                                               |
 
-```javascript
-maplebirch.tool.addTo('Options', 'MyModOptions');
-```
+三个链接区域只在正文内找到可见的 `.macro-link` 时生效。要在没有选项的段落里显示文字，用 `Header` 或 `Footer`。
 
-将控件文件加入 `tweeFileList`，脚本加入 `additionFile` 与 `params.script`。
+## 属性
 
-### 给统计页加一行
+| 区域 ID                  | 原版位置                           | 输出                       |
+| ------------------------ | ---------------------------------- | -------------------------- |
+| `CharaDescription`       | 身体涂鸦描述之后，核心属性之前     | 人物描述                   |
+| `DegreesBonusDisplay`    | 核心属性配置就绪，纯洁卡片绘制之前 | 静默，调整当前页的显示配置 |
+| `DegreesBox`             | 核心属性卡片组末尾                 | 新卡片                     |
+| `SkillsBonusDisplay`     | 技能配置就绪，诡术卡片绘制之前     | 静默，调整当前页的显示配置 |
+| `SkillsBox`              | 家务技能卡片之后                   | 新技能卡片                 |
+| `SubjectBoxBonusDisplay` | 学科配置就绪，科学卡片绘制之前     | 静默，调整当前页的显示配置 |
+| `SchoolSubjectsBox`      | 历史卡片之后，学科卡片组末尾       | 新学科卡片                 |
+| `SchoolMarksText`        | 总体学业表现文字之后               | 成绩补充说明               |
+| `WeaponBox`              | 武器技能卡片组末尾                 | 新武器技能卡片             |
 
-把这段放在 `framework.js`。打开侧栏的「统计」，切到模组页签。每次打开时读取当前存档。
+## 社交
 
-```javascript
-maplebirch.tool.addTo('Statistics', () => `已读书籍: ${V.myMod?.booksRead ?? 0}`);
-```
+| 区域 ID            | 原版位置                       | 输出                     |
+| ------------------ | ------------------------------ | ------------------------ |
+| `ReputationModify` | 声誉配置就绪，警察条目之前     | 静默，调整声誉显示配置   |
+| `Reputation`       | 狼群条目之后，声誉列表内       | 新声誉条目               |
+| `FameModify`       | 知名度配置就绪，首个条目之前   | 静默，调整知名度显示配置 |
+| `Fame`             | 总知名度之后，外号说明之前     | 新知名度条目             |
+| `StatusSocial`     | 社交主内容末尾，知名度区块之外 | 独立的社交说明           |
 
-## 常用配置与场景
+> [!TIP]
+> 标为「静默」的五个区域在 `<<silently>>` 内运行。想在社交页显示文字，选 `Reputation`、`Fame` 或 `StatusSocial`。需要给某个 NPC 增加数值时，见 [NPC 记忆与社交](../npc/memory-and-social.md)。
 
-### boot.json 配置
+## 初始化与人物
 
-固定区域内容可以直接写入 `boot.json`：
+| 区域 ID     | 触发时机                                                                         | 怎么用                                                     |
+| ----------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `Init`      | `StoryInit` 末尾，框架触发 `:storyinit` 后                                       | 运行一次初始化 widget。此时不要依赖新游戏变量              |
+| `State`     | `gameStartOnly`、`variablesStart2` 或 `backComp` 执行后，框架触发 `:variable` 后 | 补存档默认值。新游戏可能执行多次，保留已有值。输出不会显示 |
+| `NPCinit`   | 原版 `<<initnpc>>` 调用前 `init` 为 `0` 的具名 NPC 完成初始化后                  | 首次初始化逻辑。需要姓名时监听 `:npcInit`                  |
+| `NPCinject` | 原版 `<<npc>>` 将具名 NPC 写入当前场景槽位后                                     | 每次入场处理。需要姓名和槽位时监听 `:npcInject`            |
 
-```json
-"framework": {
-  "addto": "Options",
-  "widget": "MyModOptions"
-}
-```
+[初始化示例](zone-config.md#初始化与回调) · [生命周期](../core/lifecycle.md) · [具名 NPC](../npc/named-npc.md)
 
-多个区域可写成数组：
+## 排查位置
 
-```json
-"framework": [
-  {
-    "addto": "Options",
-    "widget": "MyModOptions"
-  },
-  {
-    "addto": "StatusBar",
-    "widget": "MyModStatus"
-  }
-]
-```
-
-完整配置方式见 [boot.json 配置](../core/boot.md)。
-
-固定挂载用静态 JSON；计算内容或注册回调用 JavaScript。JSON 条目本身不需要额外文件。
-
-### widget 参数
-
-#### widget 名称
-
-最常用的写法是传入 widget 名称：
+在浏览器控制台查看已安装的区域，或查看当前段落筛选后将执行的内容。
 
 ```javascript
-maplebirch.tool.addTo('StatusBar', 'MyModStatus');
+const { zone } = maplebirch.tool;
+console.log(Object.keys(zone.data));
+console.log(zone.play('MenuBig', 'Bedroom'));
+console.table(zone.play('CustomLinkZone', 'Bedroom'));
 ```
 
-框架会在对应区域输出：
-
-```twee
-<<MyModStatus>>
-```
-
-#### 回调函数
-
-可以直接传入函数：
-
-```javascript
-maplebirch.tool.addTo('Information', () => {
-  return `当前位置：${V.location}`;
-});
-```
-
-函数适合简单动态文本。复杂 UI 更推荐写成 SugarCube widget。
-
-函数也可以只更新状态而不返回内容。返回 `undefined` 或 `null` 时，该区域不输出文字。
-
-#### 配置对象
-
-配置对象用于控制显示范围：
-
-```javascript
-maplebirch.tool.addTo('StatusBar', {
-  widget: 'CombatStatus',
-  passage: ['Combat', 'Struggle'],
-  exclude: ['Victory']
-});
-```
-
-字段说明：
-
-| 字段      | 说明                    |
-| :-------- | :---------------------- |
-| `widget`  | widget 名称             |
-| `passage` | 只在指定 passage 显示   |
-| `exclude` | 在指定 passage 不显示   |
-| `match`   | 用正则匹配 passage 标题 |
-
-### 链接区域
-
-`BeforeLinkZone` 和 `AfterLinkZone` 用于在一组链接前后添加内容：
-
-```javascript
-maplebirch.tool.addTo('BeforeLinkZone', 'BeforeLinksHint');
-maplebirch.tool.addTo('AfterLinkZone', 'AfterLinksHint');
-```
-
-`CustomLinkZone` 用于在指定链接位置插入内容：
-
-```javascript
-maplebirch.tool.addTo('CustomLinkZone', [0, 'BeforeFirstLink']);
-maplebirch.tool.addTo('CustomLinkZone', [2, 'BeforeThirdLink']);
-// 负数从最后一个原有链接倒数。-1 会插在它的前面。
-maplebirch.tool.addTo('CustomLinkZone', [-1, 'BeforeLastLink']);
-maplebirch.tool.addTo('CustomLinkZone', [-2, 'BeforeSecondLastLink']);
-```
-
-数组第一项是链接位置索引，从 `0` 开始。负数从末尾计数，`-1` 表示最后一个链接，`-2` 表示倒数第二个链接。
-
-第二项是 widget 名称或配置对象。
-
-> [!NOTE]
-> 索引只计算页面中可见的原有 `.macro-link`，不包括区域中新插入的链接。内容插在目标链接之前；链接行首的图标（`<<icon>>`、`<<getouticon>>` 等）与链接属于同一行，插入位置会落在图标之前，不会把图标与它的文字拆开。只有图标与链接之间仅隔源码空白（换行、缩进）时才这样处理，中间若有其它文本、`<br>` 或元素，图标不计入该行。非整数或超出范围的位置不插入内容。返回链接并不一定是页面最后一个链接，使用前需要核对页面顺序。
-
-## 配置与 API 速查
-
-| 字段      | 类型              | 必填 | 默认值 | 说明/示例             |
-| --------- | ----------------- | ---- | ------ | --------------------- |
-| `widget`  | string            | 是   | —      | 已有 SugarCube 控件名 |
-| `passage` | string / string[] | 否   | 全部   | 仅允许指定段落名      |
-| `exclude` | string[]          | 否   | 无     | 排除指定段落名        |
-| `match`   | RegExp            | 否   | —      | JS 段落名匹配         |
-
-### 常用区域
-
-`zone` 必须使用下表中的名称。`passage`、`exclude`、`match` 都匹配 passage 标题。
-
-`CustomLinkZone` 的位置是链接索引。
-
-| 区域          | 位置             |
-| :------------ | :--------------- |
-| `Options`     | 选项页           |
-| `Cheats`      | 作弊页           |
-| `Information` | 选项 → 信息      |
-| `Statistics`  | 统计页的模组页签 |
-
-| `Header` | passage 页眉 |
-| `Footer` | passage 页脚 |
-| `StatusBar` | 侧边栏状态区域 |
-| `MenuBig` | 大菜单按钮区域 |
-| `MenuSmall` | 小菜单按钮区域 |
-| `BeforeLinkZone` | 链接区之前 |
-| `AfterLinkZone` | 链接区之后 |
-| `CustomLinkZone` | 指定链接位置 |
-| `Journal` | 日志页 |
-| `CharaDescription` | 属性页的人物描述之后 |
-| `StatusSocial` | 社交页自定义状态 |
-| `NPCinit` | NPC 初遇初始化 |
-| `NPCinject` | NPC 生成初始化 |
-
-侧栏与属性页
-
-| 区域                      | 位置           |
-| :------------------------ | :------------- |
-| `CaptionDescription`      | 侧边栏描述区域 |
-| `CaptionAfterDescription` | 侧边栏描述之后 |
-| `HintMobile`              | 移动端提示区域 |
-| `MobileStats`             | 移动端状态区域 |
-| `DegreesBonusDisplay`     | 属性加成显示前 |
-| `DegreesBox`              | 核心属性之后   |
-| `SkillsBonusDisplay`      | 技能加成显示前 |
-| `SkillsBox`               | 技能框         |
-| `SubjectBoxBonusDisplay`  | 学科加成显示前 |
-| `SchoolSubjectsBox`       | 学科框         |
-| `SchoolMarksText`         | 成绩文本       |
-| `WeaponBox`               | 武器技能之后   |
-
-社交页
-
-| 区域               | 位置             |
-| :----------------- | :--------------- |
-| `ReputationModify` | 声誉显示修改区   |
-| `Reputation`       | 声誉显示之后     |
-| `FameModify`       | 知名度显示修改区 |
-| `Fame`             | 知名度显示之后   |
-
-#### 完整示例
-
-```twee
-<<widget "MyModStatus">>
-  <<if $myMod.enabled>>
-    <span class="gold">模组状态：启用</span>
-  <</if>>
-<</widget>>
-
-<<widget "MyModOptions">>
-  <h3>我的模组</h3>
-  <label><<checkbox "$myMod.enabled" false true autocheck>> 启用</label>
-<</widget>>
-```
-
-```javascript
-// Start 页就可以打开设置，Start2 和读档时也会执行此回调。
-maplebirch.on(':variable', () => {
-  V.myMod ??= {};
-  // 只补缺失值，保留开局页或存档里已取消的勾选。
-  V.myMod.enabled ??= true;
-});
-
-maplebirch.tool.addTo('Options', 'MyModOptions');
-
-maplebirch.tool.addTo('StatusBar', {
-  widget: 'MyModStatus',
-  exclude: ['Start']
-});
-```
-
-## 常见问题与排错
-
-- 不需要输出界面？用[生命周期](../core/lifecycle.md)里的 Init 或 State。
-- 链接计数不符？只计可见的原始链接。
-- Start 就能打开设置；在渲染前初始化默认值。
+- 没找到区域时，检查拼写和大小写，例如 `MenuBig`。旧接口 `simpleFrameworks.addto` 接受 `ModMenuBig` 和 `ModMenuSmall`，框架配置直接写 `MenuBig` 和 `MenuSmall`。
+- 有内容却没显示时，核对上表的入口条件、静默区域和[段落筛选](zone-config.md#段落筛选)。`play` 只生成待执行的内容，不会刷新页面。
+- 原版位置被其他模组修改时，查看[补丁报告](../core/resources-and-diagnostics.md#补丁报告)。没有合适区域时再考虑[源码补丁](source-patch.md)。

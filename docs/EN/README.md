@@ -4,7 +4,7 @@
 
 For **DoL 0.5.14.x** and **Maplebirch 5.7.x**. JavaScript examples use the root object `maplebirch`.
 
-[Start with three files](guide/quickstart.md) · [Copy a manifest](core/boot.md) · [Match menu labels](ui/zones.md) · [Check 5.7 API changes](guide/upgrade-5.7.md)
+[Quick start](guide/quickstart.md) · [Find a field](core/boot.md#find-a-guide-by-configuration-field) · [Zone directory](ui/zones.md) · [Zone examples](ui/zone-config.md) · [5.7 API changes](guide/upgrade-5.7.md)
 
 ## Choose an entry point
 
@@ -25,6 +25,19 @@ flowchart TD
 | Dress a character                        | [Portrait mode](npc/appearance.md) → [Wardrobe rules](npc/clothes.md)                                  |
 | Load ingredients or antiques from a file | [File format](data/overview.md) → [Ingredients](data/items.md) / [Antiques](data/places.md)            |
 
+## Guide folders
+
+| Folder      | Topics                                                                                      |
+| ----------- | ------------------------------------------------------------------------------------------- |
+| `guide/`    | [First mod, worked example and version changes](#getting-started)                           |
+| `core/`     | [Manifest, lifecycle, saves and diagnostics](#framework)                                    |
+| `ui/`       | [Zones, macros, translation and source patches](#pages-and-text)                            |
+| `gameplay/` | [Dynamic events](#dynamic-events) · [Combat](#combat) · [Audio](#audio)                     |
+| `npc/`      | [NPC data, behavior and appearance](#npcs)                                                  |
+| `char/`     | [Player canvas, clothing and transformations](#character-art)                               |
+| `data/`     | [Extending DoL data tables](#game-data)                                                     |
+| `utils/`    | [Utilities and numerical tools](#developer-tools) · [Optional services](#optional-services) |
+
 ## Getting started
 
 | Guide                                                                            | Use it to                                        |
@@ -44,12 +57,13 @@ flowchart TD
 
 ## Pages and text
 
-| Guide                                             | Use it to                                  |
-| ------------------------------------------------- | ------------------------------------------ |
-| [Page zones](ui/zones.md)                         | Mount text, widgets and links by position  |
-| [Source patches](ui/source-patch.md)              | Match and patch existing passage source    |
-| [SugarCube macros and text output](ui/macros.md)  | Built-in and custom macros, text rendering |
-| [Translations and language switching](ui/i18n.md) | Import and use translations in JS and Twee |
+| Guide                                             | Use it to                                                             |
+| ------------------------------------------------- | --------------------------------------------------------------------- |
+| [Zone directory](ui/zones.md)                     | 36 zone IDs, screen positions, conditions and silent zones            |
+| [Zone configuration](ui/zone-config.md)           | `MenuBig`, `MenuSmall`, passage filters, link positions and callbacks |
+| [Source patches](ui/source-patch.md)              | Match and patch existing passage source                               |
+| [SugarCube macros and text output](ui/macros.md)  | Built-in and custom macros, text rendering                            |
+| [Translations and language switching](ui/i18n.md) | Import and use translations in JS and Twee                            |
 
 ## Dynamic events
 
@@ -58,6 +72,18 @@ flowchart TD
 | [Passage events](gameplay/events-passage.md)               | Trigger, replace or append passage content       |
 | [Time events](gameplay/events-time.md)                     | Elapsed time, thresholds and recurring triggers  |
 | [Weather events and rendering](gameplay/events-weather.md) | Weather conditions, custom weather and rendering |
+
+## Combat
+
+| Guide                                               | Use it to                            |
+| --------------------------------------------------- | ------------------------------------ |
+| [Combat actions and companions](gameplay/combat.md) | Combat choices, companions and turns |
+
+## Audio
+
+| Guide                               | Use it to                                 |
+| ----------------------------------- | ----------------------------------------- |
+| [Audio playback](gameplay/audio.md) | Music, ambience, sound effects and voices |
 
 ## NPCs
 
@@ -72,22 +98,11 @@ flowchart TD
 
 ## Character art
 
-| Guide                                                | Use it to                                          |
-| ---------------------------------------------------- | -------------------------------------------------- |
-| [Player canvas and appearance assets](char/model.md) | Layers, palettes, faces and equipment slots        |
-| [Player transformations](char/transformation.md)     | Configure transformations and their visual effects |
-
-## Combat
-
-| Guide                                               | Use it to                            |
-| --------------------------------------------------- | ------------------------------------ |
-| [Combat actions and companions](gameplay/combat.md) | Combat choices, companions and turns |
-
-## Audio
-
-| Guide                               | Use it to                                 |
-| ----------------------------------- | ----------------------------------------- |
-| [Audio playback](gameplay/audio.md) | Music, ambience, sound effects and voices |
+| Guide                                                  | Use it to                                             |
+| ------------------------------------------------------ | ----------------------------------------------------- |
+| [Player canvas and appearance assets](char/model.md)   | Layers, palettes, face styles and demeanours          |
+| [Player clothing and equipment slots](char/clothes.md) | Clothing files, shop sets, wardrobes and the off-hand |
+| [Player transformations](char/transformation.md)       | Configure transformations and their visual effects    |
 
 ## Game data
 

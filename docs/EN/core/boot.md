@@ -67,21 +67,33 @@ general:
 > [!TIP]
 > Start `tips.yaml` with `general`. The `framework` and `tips` keys belong in `boot.json`. Adding `framework.js` to `scriptFileList` as well runs it twice.
 
+## Find a guide by configuration field
+
+Paths below start at `addonPlugin[].params`. Use a single object or an array of objects for `framework`. An object can combine several fields.
+
+| Task                                      | Field path                                          | Examples                                                                                                  |
+| ----------------------------------------- | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Sidebar, menus, passage content and links | `framework.addto` + `framework.widget`              | [Find zone IDs](../ui/zones.md) · [Configure MenuBig and MenuSmall](../ui/zone-config.md#sidebar-buttons) |
+| Player clothing, sets and slots           | `framework.clothes`                                 | [files, patch, sets and slots](../char/clothes.md)                                                        |
+| Locations, antiques, items and rewards    | `framework.places`, `framework.antiques` and others | [All data fields](../data/overview.md)                                                                    |
+| NPC resources                             | `npc`                                               | [Named NPCs](../npc/named-npc.md) · [NPC wardrobe](../npc/clothes.md)                                     |
+| Translations and audio                    | `language` and `audio`                              | [Translations](../ui/i18n.md) · [Audio folders](../gameplay/audio.md)                                     |
+
 ## Configuration and API reference
 
-| Field                                                            | Type              | Required | Default | Notes                                                                                                                                                                                                      |
-| ---------------------------------------------------------------- | ----------------- | -------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`, `version`                                                | string            | Yes      | —       | ModLoader identity and version                                                                                                                                                                             |
-| `styleFileList`, `scriptFileList`, `tweeFileList`, `imgFileList` | string[]          | Yes      | —       | Standard ModLoader assets; use empty arrays when unused                                                                                                                                                    |
-| `additionFile`                                                   | string[]          | No       | —       | Extra plugin-readable files                                                                                                                                                                                |
-| `dependenceInfo`                                                 | object[]          | No       | —       | Declare the framework dependency                                                                                                                                                                           |
-| `addonPlugin`                                                    | object[]          | No       | —       | Addon descriptor: `modName`, `addonName`, `modVersion`, `params`                                                                                                                                           |
-| `params.module`                                                  | string[]          | No       | —       | Early [module registration](lifecycle.md)                                                                                                                                                                  |
-| `params.script`                                                  | string[]          | No       | —       | Regular JS in listed order                                                                                                                                                                                 |
-| `params.language`                                                | string[] / object | No       | —       | [Translation ingestion](../ui/i18n.md)                                                                                                                                                                     |
-| `params.audio`                                                   | string[]          | No       | —       | [Audio folders](../gameplay/audio.md)                                                                                                                                                                      |
-| `params.framework`                                               | object / object[] | No       | —       | [Page zones](../ui/zones.md), [data](../data/overview.md), [tips](../data/tips.md), [places](../data/places.md), [items](../data/items.md), [rewards](../data/rewards.md), [markings](../data/markings.md) |
-| `params.npc`                                                     | object / object[] | No       | —       | [NPC resources](../npc/named-npc.md)                                                                                                                                                                       |
+| Field                                                            | Type              | Required | Default | Notes                                                                 |
+| ---------------------------------------------------------------- | ----------------- | -------- | ------- | --------------------------------------------------------------------- |
+| `name`, `version`                                                | string            | Yes      | —       | ModLoader identity and version                                        |
+| `styleFileList`, `scriptFileList`, `tweeFileList`, `imgFileList` | string[]          | Yes      | —       | Standard ModLoader assets; use empty arrays when unused               |
+| `additionFile`                                                   | string[]          | No       | —       | Extra plugin-readable files                                           |
+| `dependenceInfo`                                                 | object[]          | No       | —       | Declare the framework dependency                                      |
+| `addonPlugin`                                                    | object[]          | No       | —       | Addon descriptor: `modName`, `addonName`, `modVersion`, `params`      |
+| `params.module`                                                  | string[]          | No       | —       | Early [module registration](lifecycle.md)                             |
+| `params.script`                                                  | string[]          | No       | —       | Regular JS in listed order                                            |
+| `params.language`                                                | string[] / object | No       | —       | [Translation ingestion](../ui/i18n.md)                                |
+| `params.audio`                                                   | string[]          | No       | —       | [Audio folders](../gameplay/audio.md)                                 |
+| `params.framework`                                               | object / object[] | No       | —       | [Zones, clothing and game data](#find-a-guide-by-configuration-field) |
+| `params.npc`                                                     | object / object[] | No       | —       | [NPC resources](../npc/named-npc.md)                                  |
 
 ## Troubleshooting
 

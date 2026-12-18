@@ -2,7 +2,7 @@
 
 [Guide index](../README.md) · [中文](../../CN/npc/clothes.md)
 
-Configure interaction outfits and the player-model wardrobe separately from artist layers. See [NPC portraits and appearance](appearance.md) for rendering modes.
+Configure interaction outfits and the player-model wardrobe separately from artist layers. See [NPC portraits and appearance](appearance.md) for rendering modes. For shop sets and the off-hand slot, see [Player clothing](../char/clothes.md).
 
 ## Quick example
 

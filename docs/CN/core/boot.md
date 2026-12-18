@@ -67,21 +67,33 @@ general:
 > [!TIP]
 > `tips.yaml` 直接从 `general` 开始。只有 `boot.json` 写 `framework` 和 `tips`。同一个 `framework.js` 再放进 `scriptFileList` 会重复运行。
 
+## 按配置字段查指南
+
+下面的路径从 `addonPlugin[].params` 开始。`framework` 可以写单个对象，也可以写成数组，每个对象可组合使用下列字段。
+
+| 要配置的内容             | 字段路径                                    | 示例                                                                                     |
+| ------------------------ | ------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| 侧栏、菜单、正文和链接   | `framework.addto` + `framework.widget`      | [查区域 ID](../ui/zones.md) · [配置 MenuBig 和 MenuSmall](../ui/zone-config.md#侧栏按钮) |
+| 玩家衣物、套装和部位     | `framework.clothes`                         | [files、patch、sets、slots](../char/clothes.md)                                          |
+| 地点、古董、物品、奖励等 | `framework.places`、`framework.antiques` 等 | [全部数据字段](../data/overview.md#按游戏内容查字段)                                     |
+| NPC 资源                 | `npc`                                       | [具名 NPC](../npc/named-npc.md) · [NPC 衣柜](../npc/clothes.md)                          |
+| 翻译和音频               | `language`、`audio`                         | [译文](../ui/i18n.md) · [音频目录](../gameplay/audio.md)                                 |
+
 ## 配置与 API 速查
 
-| 字段                                                             | 类型              | 必填 | 默认值 | 说明/示例                                                                                                                                                                                              |
-| ---------------------------------------------------------------- | ----------------- | ---- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `name`, `version`                                                | string            | 是   | —      | ModLoader 标识与版本                                                                                                                                                                                   |
-| `styleFileList`, `scriptFileList`, `tweeFileList`, `imgFileList` | string[]          | 是   | —      | 原生资源列表；无内容时写空数组                                                                                                                                                                         |
-| `additionFile`                                                   | string[]          | 否   | —      | 额外文件，由插件按配置读取                                                                                                                                                                             |
-| `dependenceInfo`                                                 | object[]          | 否   | —      | 声明框架依赖                                                                                                                                                                                           |
-| `addonPlugin`                                                    | object[]          | 否   | —      | 插件描述：`modName`、`addonName`、`modVersion`、`params`                                                                                                                                               |
-| `params.module`                                                  | string[]          | 否   | —      | 提前[注册模块](lifecycle.md)                                                                                                                                                                           |
-| `params.script`                                                  | string[]          | 否   | —      | 按列表顺序运行普通 JS                                                                                                                                                                                  |
-| `params.language`                                                | string[] / object | 否   | —      | [翻译导入](../ui/i18n.md)                                                                                                                                                                              |
-| `params.audio`                                                   | string[]          | 否   | —      | [音频目录](../gameplay/audio.md)                                                                                                                                                                       |
-| `params.framework`                                               | object / object[] | 否   | —      | [界面区域](../ui/zones.md)、[数据](../data/overview.md)、[侧栏提示](../data/tips.md)、[地点](../data/places.md)、[物品](../data/items.md)、[奖励](../data/rewards.md)、[身体涂鸦](../data/markings.md) |
-| `params.npc`                                                     | object / object[] | 否   | —      | [NPC 资源](../npc/named-npc.md)                                                                                                                                                                        |
+| 字段                                                             | 类型              | 必填 | 默认值 | 说明/示例                                                |
+| ---------------------------------------------------------------- | ----------------- | ---- | ------ | -------------------------------------------------------- |
+| `name`, `version`                                                | string            | 是   | —      | ModLoader 标识与版本                                     |
+| `styleFileList`, `scriptFileList`, `tweeFileList`, `imgFileList` | string[]          | 是   | —      | 原生资源列表；无内容时写空数组                           |
+| `additionFile`                                                   | string[]          | 否   | —      | 额外文件，由插件按配置读取                               |
+| `dependenceInfo`                                                 | object[]          | 否   | —      | 声明框架依赖                                             |
+| `addonPlugin`                                                    | object[]          | 否   | —      | 插件描述：`modName`、`addonName`、`modVersion`、`params` |
+| `params.module`                                                  | string[]          | 否   | —      | 提前[注册模块](lifecycle.md)                             |
+| `params.script`                                                  | string[]          | 否   | —      | 按列表顺序运行普通 JS                                    |
+| `params.language`                                                | string[] / object | 否   | —      | [翻译导入](../ui/i18n.md)                                |
+| `params.audio`                                                   | string[]          | 否   | —      | [音频目录](../gameplay/audio.md)                         |
+| `params.framework`                                               | object / object[] | 否   | —      | [区域、服装和游戏数据](#按配置字段查指南)                |
+| `params.npc`                                                     | object / object[] | 否   | —      | [NPC 资源](../npc/named-npc.md)                          |
 
 ## 常见问题与排错
 

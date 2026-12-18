@@ -6,25 +6,15 @@
 
 ## 快速示例
 
-`twee/reward.twee`
-
-```twee
-:: MyMod Reward
-<<set $myModRewardSettled to true>>
-```
-
-将 Twee 文件加入 `tweeFileList`，将脚本加入 `additionFile` 与 `params.script`。
-
-`framework.js`
+给原版侧栏的按钮容器加一个 `data-school-menu` 属性，方便样式表选中这组按钮。将以下代码放在 [`framework.js`](../core/boot.md) 中。
 
 ```javascript
 maplebirch.tool.inject({
   locationPassage: {
-    'MyMod Reward': [
+    StoryCaption: [
       {
-        src: '<<set $myModRewardClaimed to true>>',
-        applyafter: '<<set $myModRewardSettled to true>>',
-        // 目标应当唯一。匹配零次或多次时跳过这条规则，避免重复结算。
+        src: 'id="overlayButtons"',
+        applyafter: ' data-school-menu="true"',
         expected: 1
       }
     ]
@@ -32,15 +22,28 @@ maplebirch.tool.inject({
 });
 ```
 
-## 常用配置与场景
+进入卧室后，在控制台运行 `document.querySelector('#overlayButtons')?.dataset.schoolMenu`，应得到字符串 `"true"`。`applyafter` 开头的空格用于分隔两个 HTML 属性。
 
-> [!NOTE]
-> 优先使用现有区域。原版数据表的登记方式见[数据扩展](../data/overview.md)。
+> [!IMPORTANT]
+> 框架执行补丁时，模组通过 `tweeFileList` 新增的段落可能还没合入游戏。这时目标会记为 `missing`。自有段落直接修改对应的 Twee 文件。
 
-需要修改原版内容或内部执行分支时，使用 `maplebirch.tool.inject()`。普通 passage 放在 `locationPassage`，带 widget 标签的 passage 放在 `widgetPassage`。
+## 注入配置
+
+在启动脚本中调用 `maplebirch.tool.inject(...)`。下列字段均可选，框架在 `:addon:zones` 生成区域控件并应用补丁。
+
+| 字段              | 传入内容                   | 效果                                                               |
+| ----------------- | -------------------------- | ------------------------------------------------------------------ |
+| `locationPassage` | 段落名 → 规则数组          | 修改没有 `widget` 标签的段落                                       |
+| `widgetPassage`   | 段落名 → 规则数组          | 修改带 `widget` 标签的段落                                         |
+| `specialWidget`   | 字符串或无参函数组成的数组 | 追加完整的 `<<widget>>…<</widget>>` 定义                           |
+| `defaultData`     | 区域 ID → 字符串或无参函数 | 覆盖该区域的默认内容，在已挂载的控件之前输出。三个链接区域单独处理 |
 
 > [!WARNING]
-> 上例中的目标与变量属于示例 Mod；适配原版时必须替换成已经核对的真实结算位置，并确保 `locationPassage`（无 `widget` 标签）与 `widgetPassage`（含 `widget` 标签）分类正确，否则补丁会被跳过并记为 `invalid`。建议为原版补丁始终设置 `expected`。
+> `specialWidget` 和 `defaultData` 中的函数在生成时执行一次，返回 Twee 源码。覆盖 `Init` 会丢失框架的 `:storyinit` 触发逻辑。只想追加内容时，用 [`tool.addTo`](zone-config.md)。
+
+## 段落匹配规则
+
+按目标段落的 `widget` 标签选择配置字段。选错时框架会跳过规则并记录 `invalid`。修改原版段落前，先核对实际源码和匹配次数，再填写 `expected`。
 
 | 字段                         | 行为                                                |
 | ---------------------------- | --------------------------------------------------- |

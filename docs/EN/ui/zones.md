@@ -1,263 +1,117 @@
-# Page zones
+# Zone directory
 
-[Guide index](../README.md) · [中文](../../CN/ui/zones.md)
+[Guide index](../README.md) · [中文](../../CN/ui/zones.md) · [Configuration and examples](zone-config.md)
 
-Use a zone for UI placement instead of editing the passage. For edits to original source, see [source patches](source-patch.md).
+Use `MenuBig` for a full-width button below Social. Use `MenuSmall` for a row of buttons below Stats and Feats. [Copy the sidebar example](zone-config.md#sidebar-buttons).
 
-## Find a zone by its menu label
+[Sidebar](#sidebar) · [Menus and journal](#menus-and-journal) · [Passages and links](#passages-and-links) · [Characteristics](#characteristics) · [Social](#social) · [Initialization and NPCs](#initialization-and-npcs)
 
-| 简中界面        | English UI                             | First argument to `tool.addTo` |
-| --------------- | -------------------------------------- | ------------------------------ |
-| 选项 → 模组设置 | Options → Mod Settings                 | `Options`                      |
-| 选项 → 信息     | Options → Information                  | `Information`                  |
-| 作弊 → 模组作弊 | Cheats → Mod Cheats                    | `Cheats`                       |
-| 统计 → 模组统计 | Stats → Mod Statistics                 | `Statistics`                   |
-| 日志            | Journal                                | `Journal`                      |
-| 属性 → 核心属性 | Characteristics → Core Characteristics | `DegreesBox`                   |
-| 属性 → 技能     | Characteristics → Skills               | `SkillsBox`                    |
-| 社交 → 声誉     | Social → Reputation                    | `Reputation`                   |
-| 社交 → 知名度   | Social → Fame                          | `Fame`                         |
+The DoL build has 36 zones. Copy the first column into `addto` in `boot.json` or pass it as the first argument to `maplebirch.tool.addTo`. IDs are case-sensitive.
+
+## Sidebar
+
+Once gameplay begins, the sidebar buttons appear in this order. Your widget supplies the buttons at the marked positions.
+
+```text
+┌─────────────────────────────┐
+│       Characteristics       │
+│            Social           │
+│           MenuBig           │
+├──────────────┬──────────────┤
+│    Traits    │   Journal    │
+│    Stats     │    Feats     │
+├──────────────┴──────────────┤
+│          MenuSmall          │
+└─────────────────────────────┘
+```
+
+| Zone ID                   | Where it appears                                                                                 | Typical content                                            |
+| ------------------------- | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
+| `MenuBig`                 | After Social, before Traits and Journal. Shares the `!$alternateCharacter` condition with Social | One full-width `<<lanButton>>`                             |
+| `MenuSmall`               | A new row below Stats and Feats, already wrapped in `sidebarButtonSplit`                         | Two adjacent buttons without extra wrappers or line breaks |
+| `CaptionDescription`      | After the quest marker, before the clothing description                                          | A quest objective or location hint                         |
+| `CaptionAfterDescription` | After the clothing and body descriptions, before `<<goo>>`                                       | An equipment note                                          |
+| `StatusBar`               | Inside the meters, before `<<allurecaption>>`                                                    | A value or progress bar                                    |
+| `HintMobile`              | Inside the mobile panel, before the game checks whether to show its meters                       | A hint independent of the meter setting                    |
+| `MobileStats`             | After the mobile meters when `$options.sidebarStats` differs from `"disabled"`                   | A value that follows the meter setting                     |
 
 > [!NOTE]
-> The sidebar says **Stats**. Use `Statistics` in code. In some Chinese builds the **Characteristics** sidebar button reads 属性 and the tab reads 特征.
+> DoL draws the in-game sidebar when `$intro is 0`. Both `Start` and `Start2` skip the mobile panel. Sidebar widgets can run repeatedly as the game redraws. Read values while rendering and grant rewards on click.
 
-```mermaid
-flowchart TD
-    A["Header"] --> B["Passage text"]
-    B --> C["BeforeLinkZone"]
-    C --> D["Links · CustomLinkZone"]
-    D --> E["AfterLinkZone"] --> F["Footer"]
-```
+## Menus and journal
 
-## Quick example
+| Zone ID       | Open                   | Content position                                                                                            |
+| ------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `Options`     | Options → Mod Settings | Below the framework settings. Initialize values early because players can open this tab on the title screen |
+| `Information` | Options → Information  | After game and framework information                                                                        |
+| `Cheats`      | Cheats → Mod Cheats    | Inside the mod tab when the game makes Cheats available                                                     |
+| `Statistics`  | Stats → Mod Statistics | Inside the mod tab. Use `Statistics` for the button labelled Stats                                          |
+| `Journal`     | Journal                | Below the divider at the end of the main journal. Inventory and Notes use separate views                    |
+| `CloudSave`   | Saves → Cloud Save     | After the cloud save panel. Requires the [Cloud Save service](../utils/services.md#cloud-saves)             |
 
-`twee/options.twee`
+`passage` matches the story passage. If the player opens Options from the bedroom, use `"Bedroom"` as the filter.
 
-```twee
-:: MyMod Options Widgets [widget]
-<<widget "MyModOptions">>My options<</widget>>
-```
+## Passages and links
 
-`framework.js`
+| Zone ID          | Where it appears                                     | When to use it                                                                            |
+| ---------------- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `Header`         | End of `PassageHeader`, above the body               | Works even without links                                                                  |
+| `BeforeLinkZone` | Before the first visible link line                   | Introduce the choices                                                                     |
+| `CustomLinkZone` | Before a specific link line                          | `0` selects the first, `-1` the last. See [link positions](zone-config.md#link-positions) |
+| `AfterLinkZone`  | End of `#passage-content`                            | Appears after any text following the last link                                            |
+| `Footer`         | Start of `PassageFooter`, outside the body container | Works even without links                                                                  |
 
-```javascript
-maplebirch.tool.addTo('Options', 'MyModOptions');
-```
+All three link zones require a visible `.macro-link` in the passage body. For a message on a page without choices, use `Header` or `Footer`.
 
-List the widget in `tweeFileList` and the script under `additionFile` and `params.script`.
+## Characteristics
 
-### Add a line to Stats
+| Zone ID                  | Position in the original page                               | Output                          |
+| ------------------------ | ----------------------------------------------------------- | ------------------------------- |
+| `CharaDescription`       | After body writing, before Core Characteristics             | Character description           |
+| `DegreesBonusDisplay`    | After core values are prepared, before Purity renders       | Silent, adjust display settings |
+| `DegreesBox`             | End of Core Characteristics                                 | Another card                    |
+| `SkillsBonusDisplay`     | After skill values are prepared, before Skulduggery renders | Silent, adjust display settings |
+| `SkillsBox`              | After Housekeeping                                          | Another skill card              |
+| `SubjectBoxBonusDisplay` | After subject values are prepared, before Science renders   | Silent, adjust display settings |
+| `SchoolSubjectsBox`      | After History at the end of the subject list                | Another subject card            |
+| `SchoolMarksText`        | After the overall school performance text                   | A note on grades                |
+| `WeaponBox`              | End of the Weapon Skills list                               | Another weapon skill card       |
 
-Put this in `framework.js`. Open **Stats** and select the mod tab. The callback reads the current save each time the tab opens.
+## Social
 
-```javascript
-maplebirch.tool.addTo('Statistics', () => `Books read: ${V.myMod?.booksRead ?? 0}`);
-```
+| Zone ID            | Position in the original page                                  | Output                                     |
+| ------------------ | -------------------------------------------------------------- | ------------------------------------------ |
+| `ReputationModify` | After reputation values are prepared, before Police renders    | Silent, adjust reputation display settings |
+| `Reputation`       | After Wolves, inside the reputation list                       | Another reputation entry                   |
+| `FameModify`       | After fame values are prepared, before the first entry renders | Silent, adjust fame display settings       |
+| `Fame`             | After Overall, before the nickname summary                     | Another fame entry                         |
+| `StatusSocial`     | End of the Social page, outside the Fame section               | An independent note                        |
 
-## Common configurations and scenarios
+> [!TIP]
+> The five silent zones run inside `<<silently>>`. To display text on Social, choose `Reputation`, `Fame` or `StatusSocial`. For a stat tied to a particular NPC, see [NPC memory and social stats](../npc/memory-and-social.md).
 
-### boot.json configuration
+## Initialization and NPCs
 
-Fixed zone entries can be declared directly in `boot.json`:
+| Zone ID     | When it runs                                                                                   | How to use it                                                                             |
+| ----------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `Init`      | End of `StoryInit`, after the framework fires `:storyinit`                                     | Run a setup widget once. New-game variables may be unavailable                            |
+| `State`     | After `gameStartOnly`, `variablesStart2` or `backComp` and the corresponding `:variable` event | Fill missing save defaults. It can run more than once during startup. Output is discarded |
+| `NPCinit`   | After `<<initnpc>>` initializes a named NPC whose `init` was `0` on entry                      | Handle first-time setup. Listen to `:npcInit` for the name                                |
+| `NPCinject` | After `<<npc>>` puts a named NPC in the active scene slot                                      | Handle each appearance. Listen to `:npcInject` for name and slot                          |
 
-```json
-"framework": {
-  "addto": "Options",
-  "widget": "MyModOptions"
-}
-```
-
-Multiple zones can be written as an array:
-
-```json
-"framework": [
-  {
-    "addto": "Options",
-    "widget": "MyModOptions"
-  },
-  {
-    "addto": "StatusBar",
-    "widget": "MyModStatus"
-  }
-]
-```
-
-See [boot.json Configuration](../core/boot.md) for the full configuration schema.
-
-Use static JSON for fixed widget placements; use JavaScript to compute content or register callbacks. No extra asset is needed for the JSON entry itself.
-
-### Widget arguments
-
-#### Widget name
-
-The most common form is a widget name string:
-
-```javascript
-maplebirch.tool.addTo('StatusBar', 'MyModStatus');
-```
-
-The framework renders it in the target zone as:
-
-```twee
-<<MyModStatus>>
-```
-
-#### Callback
-
-You can pass a function directly:
-
-```javascript
-maplebirch.tool.addTo('Information', () => {
-  return `Location: ${V.location}`;
-});
-```
-
-Functions suit simple dynamic text; prefer SugarCube widgets for complex UI.
-
-Functions may update state without returning content. Returning `undefined` or `null` produces no text in the zone.
-
-#### Configuration object
-
-Use a configuration object to control where the widget renders:
-
-```javascript
-maplebirch.tool.addTo('StatusBar', {
-  widget: 'CombatStatus',
-  passage: ['Combat', 'Struggle'],
-  exclude: ['Victory']
-});
-```
-
-Fields:
-
-| Field     | Description                      |
-| :-------- | :------------------------------- |
-| `widget`  | Widget name                      |
-| `passage` | Render only in matching passages |
-| `exclude` | Skip matching passages           |
-| `match`   | RegExp tested on passage title   |
-
-### Link zones
-
-`BeforeLinkZone` and `AfterLinkZone` insert content before or after a group of links:
-
-```javascript
-maplebirch.tool.addTo('BeforeLinkZone', 'BeforeLinksHint');
-maplebirch.tool.addTo('AfterLinkZone', 'AfterLinksHint');
-```
-
-`CustomLinkZone` inserts content at a specific link position:
-
-```javascript
-maplebirch.tool.addTo('CustomLinkZone', [0, 'BeforeFirstLink']);
-maplebirch.tool.addTo('CustomLinkZone', [2, 'BeforeThirdLink']);
-// Negative positions count from the end. Position -1 inserts before the last original link.
-maplebirch.tool.addTo('CustomLinkZone', [-1, 'BeforeLastLink']);
-maplebirch.tool.addTo('CustomLinkZone', [-2, 'BeforeSecondLastLink']);
-```
-
-Positions are zero-based. Negative positions count from the end: `-1` targets the last link and `-2` the second-last link.
-
-The second tuple item accepts a widget name or configuration object.
-
-> [!NOTE]
-> Only visible original `.macro-link` elements count, excluding links inserted into zones. Content is inserted before the target link; leading row icons such as `<<icon>>` or `<<getouticon>>` belong to the same link row, so the insertion point stays ahead of the icon instead of splitting it from its label (only when nothing but source whitespace separates the icon from the link; any text, `<br>` or element in between keeps the icon out of that row). Non-integer and out-of-range positions are skipped. Check the passage order before assuming its final link is an exit.
-
-## Configuration and API reference
-
-| Field     | Type              | Required | Default | Notes                          |
-| --------- | ----------------- | -------- | ------- | ------------------------------ |
-| `widget`  | string            | Yes      | —       | Existing SugarCube widget name |
-| `passage` | string / string[] | No       | All     | Allow listed passage titles    |
-| `exclude` | string[]          | No       | None    | Skip listed passage titles     |
-| `match`   | RegExp            | No       | —       | JS title matcher               |
-
-### Zone reference
-
-`zone` must use a name from the tables below. `passage`, `exclude`, and `match` all test against the passage title.
-
-`CustomLinkZone` uses a link index.
-
-| Zone          | Position              |
-| :------------ | :-------------------- |
-| `Options`     | Options page          |
-| `Cheats`      | Cheats page           |
-| `Information` | Options → Information |
-| `Statistics`  | Mod tab in Stats      |
-
-| `Header` | Passage header |
-| `Footer` | Passage footer |
-| `StatusBar` | Sidebar status |
-| `MenuBig` | Big menu area |
-| `MenuSmall` | Small menu area |
-| `BeforeLinkZone` | Before link area |
-| `AfterLinkZone` | After link area |
-| `CustomLinkZone` | Specific link position |
-| `Journal` | Journal extension |
-| `CharaDescription` | Character description |
-| `StatusSocial` | Social custom status |
-| `NPCinit` | NPC first-encounter init |
-| `NPCinject` | NPC spawn init |
-
-Sidebar and Characteristics
-
-| Zone                      | Position                     |
-| :------------------------ | :--------------------------- |
-| `CaptionDescription`      | Sidebar description          |
-| `CaptionAfterDescription` | After sidebar description    |
-| `HintMobile`              | Mobile hint area             |
-| `MobileStats`             | Mobile stats area            |
-| `DegreesBonusDisplay`     | Before degree bonus display  |
-| `DegreesBox`              | After Core Characteristics   |
-| `SkillsBonusDisplay`      | Before skill bonus display   |
-| `SkillsBox`               | Skills box                   |
-| `SubjectBoxBonusDisplay`  | Before subject bonus display |
-| `SchoolSubjectsBox`       | School subjects box          |
-| `SchoolMarksText`         | School marks text            |
-| `WeaponBox`               | Weapon box                   |
-
-Social page zones:
-
-| Zone               | Position                 |
-| :----------------- | :----------------------- |
-| `ReputationModify` | Reputation modify area   |
-| `Reputation`       | After reputation display |
-| `FameModify`       | Fame modify area         |
-| `Fame`             | After fame display       |
-
-#### Complete example
-
-```twee
-<<widget "MyModStatus">>
-  <<if $myMod.enabled>>
-    <span class="gold">Mod Status: Enabled</span>
-  <</if>>
-<</widget>>
-
-<<widget "MyModOptions">>
-  <h3>My Mod</h3>
-  <label><<checkbox "$myMod.enabled" false true autocheck>> Enable</label>
-<</widget>>
-```
-
-```javascript
-// Options can open on Start. This callback also runs on Start2 and after loading.
-maplebirch.on(':variable', () => {
-  V.myMod ??= {};
-  // Preserve false if the player unchecked the box on Start or in a previous session.
-  V.myMod.enabled ??= true;
-});
-
-maplebirch.tool.addTo('Options', 'MyModOptions');
-
-maplebirch.tool.addTo('StatusBar', {
-  widget: 'MyModStatus',
-  exclude: ['Start']
-});
-```
+[Initialization examples](zone-config.md#initialization-and-callbacks) · [Lifecycle](../core/lifecycle.md) · [Named NPCs](../npc/named-npc.md)
 
 ## Troubleshooting
 
-- UI output not needed? Use the Init or State hooks in [lifecycle](../core/lifecycle.md).
-- Wrong link position? Only visible original links count.
-- Options can open on Start; initialize the defaults before rendering.
+Inspect installed zones and preview the filtered markup in the browser console.
+
+```javascript
+const { zone } = maplebirch.tool;
+console.log(Object.keys(zone.data));
+console.log(zone.play('MenuBig', 'Bedroom'));
+console.table(zone.play('CustomLinkZone', 'Bedroom'));
+```
+
+- Missing zone? Check case and spelling, for example `MenuBig`. The older `simpleFrameworks.addto` accepts `ModMenuBig` and `ModMenuSmall`. Use `MenuBig` and `MenuSmall` in framework configuration.
+- Markup exists but nothing appears? Check the conditions above, silent zones and [passage filters](zone-config.md#passage-filters). `play` previews the markup without refreshing the page.
+- If another mod changes the target, inspect the [patch report](../core/resources-and-diagnostics.md#patch-reports). For changes outside these positions, see [source patches](source-patch.md).

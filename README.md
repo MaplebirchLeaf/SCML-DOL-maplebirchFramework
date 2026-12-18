@@ -251,6 +251,7 @@ npm install -D @scml-dol-maplebirch/types
   - [古董][Antiques]
 - [角色管理][Character]
   - [侧边栏图层][CharacterLayer]
+  - [玩家服装](docs/CN/char/clothes.md)
   - [转化管理][Transformation]
 - [NPC 管理][NamedNPC]
   - [NPC 基础资料][NPCBase]
