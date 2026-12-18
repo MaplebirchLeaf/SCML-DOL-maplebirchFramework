@@ -72,11 +72,11 @@ Keep the argument order. If you already call the `State`, `Time` or `Weather` ma
 | `patch.addFoodstuff` / `foodstuffData` / `applyFoodstuff`                             | `patch.foodstuff.add` / `data` / `apply`                                                                                     |
 | `patch.addAntiques` / `antiquesData` / `injectAntiques`                               | `patch.antiques.add` / `data` / `inject`                                                                                     |
 | `patch.addTips` / `tipsData` / `applyTips` / `injectTips`                             | `patch.tips.add` / `data` / `apply` / `inject`                                                                               |
-| `patch.set` / `slot` / `slots`, `patch.clothes`                                       | [`char.clothes.set` / `slot` / `slots`](../char/model.md). Keep file settings in `params.framework.clothes`                  |
+| `patch.set` / `slot` / `slots`, `patch.clothes`                                       | [`char.clothes.set` / `slot` / `slots`](../char/clothes.md). Keep file settings in `params.framework.clothes`                |
 
 - For [custom Patch extensions](../data/overview.md), remove `legacy` and use `patch.extension.method`. Extensions may share method names such as `add`. Each extension needs a unique name that doesn’t collide with a Patch member.
 - Fill [save defaults](../core/storage.md) in `:variable`. A new game runs it on the opening screen and again after confirmation. Use `??=` to preserve choices.
-- For [custom clothing slots](../char/model.md), use the DoL 0.5.14.1 widgets `wardrobeWearItem` and `wardrobeTakeOff` and remove the old wardrobe selection variables.
+- For [custom clothing slots](../char/clothes.md), use the DoL 0.5.14.1 widgets `wardrobeWearItem` and `wardrobeTakeOff` and remove the old wardrobe selection variables.
 
 ## Macros and characters
 

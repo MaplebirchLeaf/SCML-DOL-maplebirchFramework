@@ -63,7 +63,7 @@ maplebirch.on(':variable', () => {
 });
 ```
 
-只在角色创建完成或读档后读取 NPC 记忆时，用回调参数跳过首屏。DoL 0.5.14.1 的 `initNNPCMemories` 在 `variablesStart2` 和 `backComp` 内执行。
+只在角色创建完成或读档后读取 NPC 记忆时，用回调参数跳过首屏。DoL 0.5.14.x 的 `initNNPCMemories` 在 `variablesStart2` 和 `backComp` 内执行。
 
 ```javascript
 maplebirch.on(':variable', source => {
@@ -217,6 +217,47 @@ console.log(data.version); // '1.2.0'
 
 > [!TIP]
 > 默认值填充适合结构增补。字段重命名或类型变化应注册具体版本步骤，也可以在回调中检查数据类型后直接修改 `data`。
+
+## 本地数据库
+
+剧情进度放入 `V`。跨存档共用的本机资料可以写入框架 IndexedDB。清除框架本地数据会一并删除这些资料。
+
+将 `library-db.js` 列入 `additionFile`，在 `params` 中用 `module` 尽早订阅。把订阅放在文件顶层。等到 `preInit` 或普通的 `script` 再订阅会错过首次打开。
+
+```json
+{ "module": ["library-db.js"] }
+```
+
+**`library-db.js`**
+
+```javascript
+const store = 'myMod:library';
+maplebirch.once(':indexedDB', () => {
+  maplebirch.idb(store, { keyPath: 'id' }, [
+    { name: 'byShelf', keyPath: 'shelf', options: { unique: false } }
+  ]);
+});
+
+maplebirch.once(':idbReady', async () => {
+  await maplebirch.with(store, 'readwrite', tx =>
+    tx.objectStore(store).put({ id: 'guide', shelf: 'reference', title: 'Local guide' })
+  );
+  const books = await maplebirch.with(store, 'readonly', tx =>
+    tx.objectStore(store).index('byShelf').getAll('reference')
+  );
+  console.log(books.map(book => book.title));
+});
+```
+
+上例每次启动会更新同一条示范记录，控制台输出 `["Local guide"]`。
+
+| 参数                            | 填写方式                                                                                                  |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `idb(name, options?, indexes?)` | 库内的表名要唯一，建议加模组前缀。重复声明返回 `false`。省略后两项时使用 `{ keyPath: 'id' }` 和空索引数组 |
+| `indexes[]`                     | 每项填索引 `name`、字段 `keyPath`（字符串或联合键数组）和可选 `options`。已有同名索引不会被重建           |
+| `with(stores, mode, callback)`  | 表名或表名数组，`readonly` 读取，`readwrite` 修改。事务成功后返回回调结果，回调抛错时尝试中止事务         |
+
+先在事务外准备网络或文件数据，再进入写事务。
 
 ## 配置与 API 速查
 

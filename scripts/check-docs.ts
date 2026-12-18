@@ -81,7 +81,7 @@ function checkExample(file: string, token: Tokens.Code): void {
     } else if (language === 'yaml' || language === 'yml') load(code);
     else if (language === 'javascript' || language === 'js') {
       try {
-        parse(code, { ecmaVersion: 'latest', sourceType: 'module', allowAwaitOutsideFunction: true });
+        parse(token.lang === 'javascript function-body' ? `(function () {\n${code}\n})` : code, { ecmaVersion: 'latest', sourceType: 'module' });
       } catch {
         parse(`({\n${code}\n})`, { ecmaVersion: 'latest', sourceType: 'module', allowAwaitOutsideFunction: true });
       }
@@ -101,15 +101,51 @@ const documents = [
   path.join(root, 'scripts/types-package/README.md')
 ];
 
-const modules = path.join(root, 'src/modules');
-const zoneNames = new Set<string>();
-for (const source of ['ToolCollection/Zones.ts', 'DoL/ToolCollection/Zones.ts']) {
-  const list = readFileSync(path.join(modules, source), 'utf8').match(/const (?:names|zones)\s*=\s*\[([^\]]+)\]/)?.[1];
-  if (!list) throw new Error(`Cannot read zone IDs from ${source}`);
-  for (const [, id] of list.matchAll(/['"](\w+)['"]/g)) zoneNames.add(id);
+function keys(file: string, pattern: RegExp, section?: RegExp): string[] {
+  const source = readFileSync(path.join(root, 'src', file), 'utf8');
+  const text = section ? section.exec(source)?.[1] : source;
+  const values = Array.from(text?.matchAll(pattern) ?? [], match => match[1]);
+  if (!values.length) throw new Error(`Cannot read reference keys from ${file}`);
+  return values;
 }
-const integration = readFileSync(path.join(modules, 'DoL/Integration.ts'), 'utf8');
-for (const [, id] of integration.matchAll(/zone\.data\.(\w+)\s*=/g)) zoneNames.add(id);
+
+function fields(file: string, ...names: string[]): string[] {
+  return names.flatMap(name => keys(`modules/DoL/${file}.ts`, /^  (\w+)\??:/gm, new RegExp(`interface ${name}\\b[^\\n{]*\\{([\\s\\S]+?)\\n\\}`)));
+}
+
+const events = /^\s*'(:[\w:]+)':\s*\[/gm;
+const zoneList = /const (?:names|zones)\s*=\s*\[([^\]]+)\]/;
+const id = /['"](\w+)['"]/g;
+const tables = new Map([
+  [
+    'ui/zones.md',
+    [...keys('modules/ToolCollection/Zones.ts', id, zoneList), ...keys('modules/DoL/ToolCollection/Zones.ts', id, zoneList), ...keys('modules/DoL/Integration.ts', /zone\.data\.(\w+)\s*=/g)]
+  ],
+  ['core/lifecycle.md', [...keys('infra/Emitter.ts', events), ...keys('modules/DoL/global.d.ts', events)]],
+  ['data/overview.md', fields('ToolCollection/Config', 'FrameworkConfig')],
+  ['char/clothes.md', [...fields('Character/Clothes', 'OutfitConfig'), ...fields('Character/Clothes/Slots', 'SlotConfig')]],
+  ['char/model.md', [...keys('modules/DoL/global.d.ts', /^\s*(\w+)fn\??:/gm, /interface LayerConfig\s*\{([^}]+)\}/), ...fields('Character/Pet', 'PetOptions')]],
+  ['char/transformation.md', fields('Character/Transformation', 'Part', 'TransformationHooks', 'EntryOptions', 'TransformationOption')],
+  ['npc/overview.md', fields('NPC', 'NPCBootConfig')],
+  ['npc/named-npc.md', [...fields('NPC', 'NPCConfig'), ...fields('NPC/Social', 'SocialConfig'), ...fields('NPC/Roster', 'NPCPregnancyConfig', 'NPCPregnancyCycleConfig')]],
+  ['npc/appearance.md', [...fields('NPC/Sidebar', 'NPCSidebarBootConfig'), ...fields('NPC/Transformation', 'NPCTransformationConfig')]],
+  ['npc/memory-and-social.md', fields('NPC/Social', 'NPCStatConfig')],
+  ['npc/schedule.md', fields('NPC/Schedule', 'ScheduleConfig', 'ScheduleEntry', 'DailyScheduleConfig', 'SpecialScheduleConfig')],
+  [
+    'gameplay/combat.md',
+    [
+      ...keys('modules/DoL/Combat/Actions.ts', id, /const actionTypes\s*=\s*\[([^\]]+)\]/),
+      ...keys('modules/DoL/Combat/Actions.ts', id, /const combatTypes\s*=\s*\[([^\]]+)\]/),
+      ...fields('Combat/Actions', 'ActionConfig', 'ModificationConfig')
+    ]
+  ],
+  ['gameplay/events-time.md', [...keys('modules/DoL/Dynamic/Time.ts', id, /const eventTypes\s*=\s*\[([^\]]+)\]/), ...fields('Dynamic/Time', 'DateRule', 'TimeTravelOptions', 'TimeEventOptions')]],
+  [
+    'gameplay/events-weather.md',
+    [...keys('modules/DoL/Dynamic/Weather.ts', /^\s*(\w+):/gm, /const weatherFields.*=\s*\{([^}]+)\}/), ...fields('Dynamic/Weather', 'WeatherEventOptions', 'WeatherTypeConfig')]
+  ],
+  ['gameplay/audio.md', keys('modules/Audio.ts', /this\.emit\('(\w+)'/g)]
+]);
 
 for (const file of documents) {
   const source = readFileSync(file, 'utf8');
@@ -117,7 +153,8 @@ for (const file of documents) {
   const tokens = marked.lexer(source);
   if (file.startsWith(path.join(root, 'docs') + path.sep) && tokens.filter(token => token.type === 'heading' && token.depth === 1).length !== 1) report(file, 'expected one top-level title');
   const targets = new Set<string>();
-  const missingZones = file.endsWith(path.join('ui', 'zones.md')) ? new Set(zoneNames) : null;
+  const topic = path.relative(path.join(root, 'docs'), file).split(path.sep).slice(1).join('/');
+  const missing = new Set(tables.get(topic));
   references.set(file, targets);
   marked.walkTokens(tokens, token => {
     if (token.type === 'code') checkExample(file, token as Tokens.Code);
@@ -125,10 +162,13 @@ for (const file of documents) {
     if (token.type === 'table') {
       const table = token as Tokens.Table;
       for (const row of table.raw.trim().split('\n')) if (columns(row) !== table.header.length) report(file, `table column mismatch: ${row}`);
-      if (missingZones) {
-        for (const [cell] of table.rows) {
-          const id = cell.text.replaceAll('`', '');
-          if (!missingZones.delete(id)) report(file, 'unknown or duplicate zone: ' + id);
+      for (const row of table.rows) {
+        const cell = row[topic === 'data/overview.md' ? 1 : 0];
+        if (topic === 'ui/zones.md') {
+          const zone = cell.text.replaceAll('`', '');
+          if (!missing.delete(zone)) report(file, 'unknown or duplicate zone: ' + zone);
+        } else if (missing.size && cell) {
+          for (const entry of cell.tokens) if (entry.type === 'codespan') missing.delete(entry.text.replace(/\(.*\)$/, ''));
         }
       }
     }
@@ -141,13 +181,14 @@ for (const file of documents) {
     if (!existsSync(target)) report(file, `missing link: ${href}`);
     else if (fragment && target.endsWith('.md') && !anchors(target).has(decodeURIComponent(fragment))) report(file, `missing heading: ${href}`);
   });
-  if (missingZones?.size) report(file, 'missing zone rows: ' + [...missingZones].join(', '));
+  if (missing.size) report(file, 'missing reference rows: ' + [...missing].join(', '));
 }
 
 for (const language of ['CN', 'EN']) {
   const directory = path.join(root, 'docs', language);
   const index = path.join(directory, 'README.md');
   const other = language === 'CN' ? 'EN' : 'CN';
+  for (const topic of tables.keys()) if (!existsSync(path.join(directory, topic))) report(index, 'missing reference page: ' + topic);
   for (const file of files(directory)) {
     const topic = path.relative(directory, file);
     if (file !== index && !references.get(index)?.has(file)) report(index, 'topic missing from index: ' + topic);

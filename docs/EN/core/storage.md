@@ -65,7 +65,7 @@ maplebirch.on(':variable', () => {
 });
 ```
 
-Use the source argument to wait for NPC memories in DoL 0.5.14.1. Vanilla calls `initNNPCMemories` inside `variablesStart2` and `backComp`.
+Use the source argument to wait for NPC memories in DoL 0.5.14.x. Vanilla calls `initNNPCMemories` inside `variablesStart2` and `backComp`.
 
 ```javascript
 maplebirch.on(':variable', source => {
@@ -215,6 +215,47 @@ console.log(data.version); // '1.2.0'
 
 > [!TIP]
 > Default filling suits additive changes. Register specific transitions for renamed fields or changed types; callbacks can also narrow and edit `data` directly.
+
+## Local database
+
+Store story progress in `V`. Use the framework’s IndexedDB for device-local data shared across saves. Clearing local framework data also removes these records.
+
+Add `library-db.js` to `additionFile`. Use `module` in `params` and subscribe at file scope. The first database opening has already happened by `preInit` or an ordinary `script`.
+
+```json
+{ "module": ["library-db.js"] }
+```
+
+**`library-db.js`**
+
+```javascript
+const store = 'myMod:library';
+maplebirch.once(':indexedDB', () => {
+  maplebirch.idb(store, { keyPath: 'id' }, [
+    { name: 'byShelf', keyPath: 'shelf', options: { unique: false } }
+  ]);
+});
+
+maplebirch.once(':idbReady', async () => {
+  await maplebirch.with(store, 'readwrite', tx =>
+    tx.objectStore(store).put({ id: 'guide', shelf: 'reference', title: 'Local guide' })
+  );
+  const books = await maplebirch.with(store, 'readonly', tx =>
+    tx.objectStore(store).index('byShelf').getAll('reference')
+  );
+  console.log(books.map(book => book.title));
+});
+```
+
+The example updates the same sample record on each launch. The console should show `["Local guide"]`.
+
+| Parameter                       | Usage                                                                                                                                                                                 |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `idb(name, options?, indexes?)` | Prefix the unique store name with your mod ID. Duplicates return `false`. Defaults are `{ keyPath: 'id' }` and an empty index array                                                   |
+| `indexes[]`                     | Supply an index `name`, a `keyPath` string or compound key array and optional `options`. Existing indexes with the same name remain unchanged                                         |
+| `with(stores, mode, callback)`  | Supply one store name or an array. Read with `readonly` and write with `readwrite`. The promise returns the callback result after commit. A thrown error requests a transaction abort |
+
+Prepare network responses and file contents before opening a write transaction.
 
 ## Configuration and API reference
 

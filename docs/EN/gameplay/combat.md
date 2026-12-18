@@ -12,14 +12,17 @@ Use `boot.json` only to load the script. These events or actions are registered 
 
 ```javascript
 maplebirch.combat.actions.reg({
-  id: 'myMod:quickStrike',
+  id: 'myMod:steady',
   actionType: 'leftaction',
-  cond: () => V.stamina >= 20,
-  display: () => 'Quick strike',
-  value: () => 'myModQuickStrike',
-  effect: '<<stamina -20>>'
+  cond: () => V.control >= 20 && V.pain >= 2,
+  display: () => 'Steady breathing',
+  value: () => 'myModSteady',
+  effect: '<<if $control gte 20 and $pain gte 2>><<combatcontrol -2>><<pain -2 1>><</if>>'
 });
 ```
+
+> [!NOTE]
+> The action appears with at least 20 control and 2 pain. In combat, `<<combatcontrol -2>>` normally costs 20 control. In `<<pain -2 1>>` the second argument replaces the default multiplier of 4 with 1. Body temperature still affects relief. Check again at resolution to avoid charging the player if conditions change.
 
 ## Common configurations and scenarios
 
@@ -53,16 +56,18 @@ maplebirch.combat.actions.reg(configA, configB, configC);
 
 #### Action example
 
+This version moves the quick example’s effect into a widget. Use one version. Each call to `reg` adds entries, even for the same ID.
+
 ```javascript
 maplebirch.combat.actions.reg({
-  id: 'myMod:quickStrike',
+  id: 'myMod:steady',
   actionType: 'leftaction',
-  cond: () => V.stamina >= 20,
-  display: () => 'Quick strike',
-  value: () => 'myModQuickStrike',
-  color: 'brat',
+  cond: () => V.control >= 20 && V.pain >= 2,
+  display: () => 'Steady breathing',
+  value: () => 'myModSteady',
+  color: 'green',
   difficulty: () => '<span class="green">(Easy)</span>',
-  effect: '<<myModQuickStrikeEffect>>'
+  effect: '<<myModSteadyEffect>>'
 });
 ```
 
@@ -70,18 +75,20 @@ Then define a normal Twine widget for the text and effects:
 
 ```twee
 :: My Mod Combat Effects [widget]
-<<widget "myModQuickStrikeEffect">>
-  You strike with your left hand.
-  <<stamina -20>>
+<<widget "myModSteadyEffect">>
+  <<if $control gte 20 and $pain gte 2>>
+    You slow your breathing. The pain eases a little.
+    <<combatcontrol -2>><<pain -2 1>>
+  <</if>>
 <</widget>>
 ```
 
-When the player selects this action, `$leftaction` becomes `myModQuickStrike`. During `effectsman`, the framework generates and runs a block similar to:
+When the player selects this action, `$leftaction` becomes `myModSteady`. During `effectsman`, the framework generates and runs a block similar to:
 
 ```twee
-<<if $leftaction is "myModQuickStrike">>
-  <<set $leftaction to 0>><<set $leftactiondefault to "myModQuickStrike">>
-  <<myModQuickStrikeEffect>>
+<<if $leftaction is "myModSteady">>
+  <<set $leftaction to 0>><<set $leftactiondefault to "myModSteady">>
+  <<myModSteadyEffect>>
 <</if>>
 ```
 
@@ -89,21 +96,28 @@ When the player selects this action, `$leftaction` becomes `myModQuickStrike`. D
 
 ### Action options
 
-| Field          | Type                     | Required | Default   | Notes / example                                                    |
-| -------------- | ------------------------ | -------- | --------- | ------------------------------------------------------------------ |
-| `id`           | `string`                 | Yes      | —         | Unique action id; a mod prefix is recommended                      |
-| `actionType`   | `ActionType(s)`          | Yes      | —         | Target action list                                                 |
-| `cond(ctx)`    | `callback`               | Yes      | —         | Button visibility                                                  |
-| `display(ctx)` | `callback`               | Yes      | —         | Text shown on the button/list option                               |
-| `value(ctx)`   | `callback`               | Yes      | —         | Value written into `$leftaction`, `$rightaction`, etc.             |
-| `effect`       | `string/callback`        | No       | —         | Twine text or function executed in `effectsman`                    |
-| `color`        | `string/callback`        | No       | `white`   | Button/list color, default `white`                                 |
-| `base`         | `string/number`          | No       | —         | Native action whose hints to reuse for the same part and encounter |
-| `difficulty`   | `string/callback`        | No       | —         | Extra text appended after the native hints                         |
-| `combatType`   | `CombatType(s)/callback` | No       | `Default` | Combat type or array of types, default `Default`                   |
-| `order`        | `number/callback`        | No       | `-4`      | Insertion position in the complete list, default `-4`              |
+| Field          | Type                     | Required | Default   | Notes / example                                                     |
+| -------------- | ------------------------ | -------- | --------- | ------------------------------------------------------------------- |
+| `id`           | `string`                 | Yes      | —         | Unique action id; a mod prefix is recommended                       |
+| `actionType`   | `ActionType(s)`          | Yes      | —         | Target action list                                                  |
+| `cond(ctx)`    | `callback`               | Yes      | —         | Button visibility                                                   |
+| `display(ctx)` | `callback`               | Yes      | —         | Text shown on the button/list option                                |
+| `value(ctx)`   | `callback`               | Yes      | —         | Value written into `$leftaction`, `$rightaction`, etc.              |
+| `effect`       | `string/callback`        | No       | —         | Twee or a function returning Twee for the encounter’s effect widget |
+| `color`        | `string/callback`        | No       | `white`   | Button/list color, default `white`                                  |
+| `base`         | `string/number`          | No       | —         | Native action whose hints to reuse for the same part and encounter  |
+| `difficulty`   | `string/callback`        | No       | —         | Extra text appended after the native hints                          |
+| `combatType`   | `CombatType(s)/callback` | No       | `Default` | Combat type or array of types, default `Default`                    |
+| `order`        | `number/callback`        | No       | `-4`      | Insertion position in the complete list, default `-4`               |
 
-Most fields except `id` and `actionType` may be functions. Functions receive a `ctx` object.
+Pass functions for `cond`, `display` and `value` in `reg`. The available `ctx` fields depend on the call. Keep `value` stable across repeated evaluations.
+
+| Callback stage         | Available `ctx` fields                                                                                       |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Building the list      | `actionType`, `combatType` and `originalCount` (size before modifications)                                   |
+| After a `modify` match | Also `id`, `action` (original value) and `label` (current label)                                             |
+| Colours and hints      | `action` and `combatType`. Colours also get `encounterType`. Hints may get `actionType`                      |
+| Building `effect`      | `id`, `actionType` and `combatType`. The selection check comes later. Put state changes in the returned Twee |
 
 > [!TIP]
 > `order` inserts the mod action into the vanilla action list. Non-negative values are zero-based positions from the start, while negative values count back from the end. The default `-4` places the action before the last four vanilla entries. Use `ctx.originalCount` to place an action after the vanilla entries.
@@ -138,20 +152,45 @@ The same action can be registered to multiple lists:
 maplebirch.combat.actions.reg({
   id: 'myMod:guard',
   actionType: ['leftaction', 'rightaction'],
-  cond: () => V.stamina >= 10,
+  cond: () => V.control >= 10 && V.pain >= 1,
   display: () => 'Guard',
   value: () => 'myModGuard',
-  effect: '<<myModGuardEffect>>'
+  effect: '<<if $control gte 10 and $pain gte 1>><<combatcontrol -1>><<pain -1 1>><</if>>'
 });
 ```
 
+#### Encounter types
+
+| `combatType` | Available lists                                   |
+| ------------ | ------------------------------------------------- |
+| `Default`    | Regular combat, used when omitted                 |
+| `Self`       | Self actions, subject to the game’s current lists |
+| `Struggle`   | Both hands, feet and mouth                        |
+| `Swarm`      | Both hands and feet                               |
+| `Vore`       | Both hands                                        |
+| `Machine`    | Both hands and feet                               |
+| `Tentacle`   | All eight lists other than `thighaction`          |
+
+Pass a temporary options table to check the destination list. This example removes the test entry at the end.
+
+```javascript
+const actions = maplebirch.combat.actions;
+actions.reg({
+  id: 'myMod:wait',
+  actionType: 'leftaction',
+  combatType: ['Default', 'Struggle'],
+  cond: () => true,
+  display: () => maplebirch.tool.label('Wait', '等待'),
+  value: () => 'myModWait',
+  order: ctx => ctx.originalCount
+});
+console.log(actions.patchOptions({}, 'leftaction', 'Struggle'));
+actions.remove('myMod:wait');
+```
+
+`actions.remove(id)` removes all `reg` entries with this ID across body parts. The framework keeps `modify` rules separately. To suspend a label override, return the original `ctx.label`. A `cond` result of `false` hides the entire option.
+
 #### Modifying existing buttons
-
-Encounter types expose different lists: struggle has left hand, right hand, feet and mouth; swarm and machine have left hand, right hand and feet; vore has left and right hand; tentacle has left hand, right hand, feet, mouth, penis, vagina, anus and chest. Register only for lists the vanilla encounter generates.
-
-Use `combatType: ['Default', 'Struggle']` when one action belongs in several encounters.
-
-#### Action effects
 
 Target an existing action by its original value. This changes its label, visibility or list position without replacing vanilla resolution:
 
@@ -165,21 +204,22 @@ maplebirch.combat.actions.modify({
 });
 ```
 
-`cond(ctx)` hides the option when it returns `false`. `order` is a zero-based position among the original options, and `ctx.label` is the original label.
+`cond(ctx)` hides the option when it returns `false`. In `modify`, `order` is an absolute zero-based position. Negative values move the entry to the start. Read the original label from `ctx.label`.
 
 To modify an option inside the Ask dropdown, use `actionType: 'ask'` and its `$askAction` value. The original request resolution remains unchanged.
 
-`effect` is the Twine content that runs after the action is selected. The recommended form is a widget call:
+#### Action effects
+
+Pass the Twine content to run on selection as `effect` in `actions.reg({ …, effect })`. Choose one of these two forms. The first calls a widget directly.
 
 ```javascript
-effect: '<<myModGuardEffect>>';
+const effect = '<<myModSteadyEffect>>';
 ```
 
-It can also be a function:
+The second selects the content by action slot.
 
 ```javascript
-effect: ctx =>
-  ctx.actionType === 'leftaction' ? '<<myModLeftGuardEffect>>' : '<<myModRightGuardEffect>>';
+const effect = ctx => (ctx.actionType === 'leftaction' ? '<<myModSteadyEffect>>' : '');
 ```
 
 The framework wraps the `effect` in an action check, resets the corresponding action variable to `0`, and updates the default action:
@@ -266,7 +306,7 @@ The Ivory Wraith uses `speechWraith`. Robin's built-in `expose` reaction takes t
 #### Action checks
 
 > [!IMPORTANT]
-> Use `cond` for display checks without changing state; always recheck execution conditions in the `effect` widget (for example, stamina or story flags may have changed before resolution).
+> Use `cond` for display checks without changing state; always recheck execution conditions in the `effect` widget (for example, control or story flags may have changed before resolution).
 
 - `value` should not collide with vanilla actions or other mods. A mod prefix is recommended.
 - `effect` may output text, call macros, update variables, spend stamina, or change NPC state.
@@ -430,6 +470,19 @@ Located at `maplebirch.combat.companions`. Prefer the two macros above for Twee 
 | `members`                           | Snapshots of valid companions still active in the encounter          |
 | `damage(amount)`                    | Returns damage with companion bonuses; does not deduct enemy health  |
 | `pain(amount, modifier = 4)`        | Returns pain with companion reduction; does not change pain directly |
+
+#### Inspecting the team
+
+```javascript
+const team = maplebirch.combat.companions;
+if (team.started) {
+  console.table(
+    team.members.map(({ source, key, health, healthmax }) => ({ source, key, health, healthmax }))
+  );
+}
+```
+
+`started` indicates that companion state exists for this fight. The team may already be empty. `members` returns active members with a resolvable NPC. `source` is `named` or `per`, with `key` pointing into `C.npc` or `V.per_npc` respectively. Pass the original NPC object to `get(npc)`. `clear()` deletes the whole team’s combat record. Use `leave(npc)` for one departure.
 
 ## Troubleshooting
 

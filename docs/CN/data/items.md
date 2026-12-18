@@ -94,6 +94,56 @@ maplebirch.tool.patch.foodstuff.add('my_mod_berry', {
 > [!NOTE]
 > `icon` 默认为 `${key}.png`，`prop_folder` 默认为 `ingredient`。自定义物品所需的图标与 prop 图片资源需由模组自行提供。
 
+#### 种植、销售和替代食材
+
+将 `framework.foodstuff` 指向 `data/orchard.yaml`。下面两条共用同一份文件。草莓可以代替所有食谱里的果园浆果，蜂蜜只能代替这道甜点里的糖。
+
+```yaml
+orchard_berry:
+  name: orchard berry
+  plural: orchard berries
+  cn: { name: 果园浆果 }
+  category: fruit
+  ingredient_alternatives: { normal: [strawberry], lewd: [] }
+  tending:
+    planting_bed: earth
+    growth_days: 7
+    yield_multiplier: 1
+    seasons: [summer, autumn]
+    affected_by_tending_skill: true
+    has_seeds: true
+    tags: []
+    featCost: 5
+  shop: { sell_price: 60, available_in: [supermarket], bought_in_bulk: 3, stall_size: small }
+orchard_dessert:
+  name: orchard dessert
+  category: dish
+  cn: { name: 果园甜点, recipe_name: 制作果园甜点 }
+  recipe:
+    recipe_name: make orchard dessert
+    ingredients: [orchard_berry, sugar]
+    ingredient_alternatives:
+      normal: { sugar: [honey] }
+    difficulty: 1
+    cook_minutes: 15
+    servings: 2
+    tags: []
+  food: { handheld_gift: true, tags: [sweet] }
+```
+
+| 字段                                                                     | 值与省略行为                                                                                                                                        |
+| ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cn`                                                                     | `name`、`singular`、`plural`、`recipe_name` 为中文显示名。单数回退到 `name`，复数依次回退到单数和名称。配方译名需要原配方有 `recipe_name`           |
+| `tending.planting_bed` / `seasons`                                       | `earth` 或 `water`。季节数组使用 `spring`、`summer`、`autumn`、`winter`                                                                             |
+| `tending.growth_days` / `yield_multiplier` / `affected_by_tending_skill` | 成熟天数、产量倍率、是否受种植技能影响                                                                                                              |
+| `tending.has_seeds` / `seed_name` / `featCost` / `tags`                  | 是否产种、种子名、成就点数消耗、原版标签数组                                                                                                        |
+| `shop.bought_in_bulk` / `stall_size`                                     | 每组数量、摊位规格 `small` 或 `large`                                                                                                               |
+| `recipe`                                                                 | `recipe_name`、`difficulty`、`cook_minutes`、`servings` 依次是配方名、难度、分钟数、份数。`ingredients` 用食材 ID，`tags` 用标签，两者缺省均为 `[]` |
+| `food.handheld_gift` / `is_fishing_bait`                                 | 前者标记可手持赠送的食物，后者是物品顶层的鱼饵标记。登记鱼饵见[渔获与鱼饵](#渔获与鱼饵)                                                             |
+
+> [!IMPORTANT]
+> `ingredient_alternatives` 在食材顶层时，`normal` 和 `lewd` 都填数组，未用的一组写 `[]`。原版会直接遍历它们。`recipe.ingredient_alternatives` 则按「原料 ID → 替代 ID 数组」填写，可以只提供 `normal`。替代品也要已登记。
+
 #### 菜品示例
 
 ```javascript

@@ -24,6 +24,41 @@ flowchart LR
 console.log(maplebirch.npc.profile('Sydney'));
 ```
 
+## Manifest fields
+
+`addonPlugin[].params.npc` takes a single object. All five fields are optional and case-sensitive. The table follows processing order. Put multiple characters in the same `NamedNPC` array.
+
+| Field            | Value                                              | Usage                                                                                                                                      |
+| ---------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Types`          | Type ID → configuration                            | Define a species before referencing it in `type`. Use JavaScript for `match`                                                               |
+| `NamedNPC`       | Array of `[data, options?, translations?]`         | [Data](named-npc.md) requires `nam`. Use `{}` as the second entry to supply translations alone                                             |
+| `Stats`          | Stat name → number or configuration                | A number sets a hidden initial value. See [social stats](memory-and-social.md) to display it                                               |
+| `Transformation` | Character name → transformation ID → configuration | [Define the transformation](appearance.md), then advance its progress. Supply callbacks in JavaScript                                      |
+| `Sidebar`        | Asset object                                       | Use an array of NPC names for `image`, [layered portrait](appearance.md) paths for `config` and [wardrobe](clothes.md) paths for `clothes` |
+
+This complete `params` value defines a species and a hidden counter. `Stats` applies to every named NPC. Put species-specific defaults in `Types.dryad.data`.
+
+```json
+{
+  "npc": {
+    "Types": { "dryad": { "name": "Dryad", "data": { "affinity": 0 } } },
+    "NamedNPC": [
+      [
+        { "nam": "LibraryClerk", "gender": "f", "type": "dryad", "adult": 1, "teen": 0 },
+        { "important": true },
+        { "LibraryClerk": { "EN": "Library clerk", "CN": "图书管理员" } }
+      ]
+    ],
+    "Stats": { "booksLent": 0 },
+    "Transformation": {
+      "LibraryClerk": { "cat": { "levels": [5, 10], "parts": { "cat_ears": { "level": 1 } } } }
+    }
+  }
+}
+```
+
+Once in the game, check `C.npc.LibraryClerk.type` and `C.npc.LibraryClerk.booksLent`. Expect `"dryad"` and `0` respectively. Use `maplebirch.npc.add` when a schedule or romance condition requires a function.
+
 ## Common configurations and scenarios
 
 ### Character lookup
@@ -43,7 +78,7 @@ Each tooltip shows the person present when the description appeared, even if the
 
 - Gender uses the individual’s `pronoun`. Only `m` and `f` map to Male and Female. Other pronouns hide this row. The global `$pronoun` can refer to a group.
 - A birth date gives age in completed years. Otherwise the tooltip uses a positive `age`, then the vanilla `adult` or `teen` group. Unidentified characters keep their scene description.
-- Each call to `npc.profile(target)` creates a snapshot with `name`, `pronoun`, `age`, `type`, `known` and two booleans, `child` and `lover`. An empty slot returns `undefined`. Query again after a change or load.
+- Each call to `npc.profile(target)` creates a snapshot with `name`, `pronoun`, `age`, `type`, `birth` and four booleans, `birthday`, `known`, `child` and `lover`. An empty slot returns `undefined`. Query again after a change or load.
 - Registration scripts run again on page reload. Character fields come from the save. The passage recreates the tooltip. Keep `Profile` instances and callbacks out of `V`.
 
 > [!NOTE]
@@ -61,6 +96,8 @@ const robin = npc.profile('Robin');
 const guard = V.per_npc.farm_tower_guard;
 if (guard) console.log(npc.profile(guard));
 ```
+
+An ordinary NPC needs both `name` and a true `name_known` for the scene tooltip to show a name. Set `V.NPCList[0].name_known = true` after the introduction, replacing `0` with the actual scene slot.
 
 ### Saving and loading ordinary NPCs
 
@@ -170,12 +207,11 @@ This does not create a named NPC or add scenes. See [NPC pregnancy](named-npc.md
 
 Choose `params.npc.Types` or `maplebirch.npc.addType` for the same type. Saving or reintroducing an ordinary NPC is not a static declaration.
 
-| Field        | Type                            | Required       | Default   | Notes / Example                                            |
-| ------------ | ------------------------------- | -------------- | --------- | ---------------------------------------------------------- |
-| `target`     | `string / number / NPCBase`     | No             | `V.index` | Named ID, per: key, scene slot, or NPC object.             |
-| `Types`      | `Record<string, NPCTypeConfig>` | No             | `—`       | Static registration; call npc.addType(type, config) in JS. |
-| `match`      | `(npc, slot) => boolean`        | No             | `—`       | Match a scene NPC; register callbacks in JS.               |
-| `child.base` | `human / wolf / hawk`           | Yes (see note) | `—`       | Required when declaring child.                             |
+| Field        | Type                        | Required       | Default   | Notes / Example                                |
+| ------------ | --------------------------- | -------------- | --------- | ---------------------------------------------- |
+| `target`     | `string / number / NPCBase` | No             | `V.index` | Named ID, per: key, scene slot, or NPC object. |
+| `match`      | `(npc, slot) => boolean`    | No             | `—`       | Match a scene NPC; register callbacks in JS.   |
+| `child.base` | `human / wolf / hawk`       | Yes (see note) | `—`       | Required when declaring child.                 |
 
 ## Troubleshooting
 

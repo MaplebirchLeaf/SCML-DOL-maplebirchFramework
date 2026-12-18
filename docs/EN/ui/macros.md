@@ -285,6 +285,23 @@ Output content registered by the text tool.
 
 See [Text and HTML tools](#building-and-rendering-text) for details.
 
+### Stat change indicators
+
+Run this after the passage appears. Both methods return a `DocumentFragment` to insert into the page. Apply the actual stat change separately in your story.
+
+```javascript
+const macro = maplebirch.tool.macro;
+const hint = macro.statChange('Trust', 2, 'green', () => V.myMod?.showHints !== false);
+document.getElementById('passage-content').append(hint, macro.grace(1, 'monk'));
+```
+
+| Method                                          | Display rules                                                                                                                                                                     |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `statChange(label, amount, colour, condition?)` | Supply the display text and a colour class. Each whole point adds a plus or minus sign. The optional condition defaults to true                                                   |
+| `grace(amount, expectedRank?)`                  | Shows `Grace` in green for gains and red for losses. Requires a recognised temple rank. Pass `monk`, `priest` or `bishop` to hide the indicator once the player reaches that rank |
+
+Hidden stats, a failed condition, invalid amounts and values that truncate to zero all produce an empty fragment.
+
 ### maplebirchReplace
 
 Vanilla `<<overlayReplace>>` opens or closes the panel. The supplied macro replaces `#customOverlayContent`.

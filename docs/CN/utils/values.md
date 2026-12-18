@@ -103,6 +103,7 @@ const list = Array.append(base, extra); // ['home', 'schoolNote:library']
 | `maplebirch.utils.clone(source, deep, proto)`       | 克隆值                                         |
 | `maplebirch.utils.equal(a, b)`                      | 深度比较                                       |
 | `maplebirch.utils.defaults(target, defaults)`       | 只补缺失字段，保留已有数组和显式的 `null`      |
+| `maplebirch.utils.fill(target, defaults)`           | [只补缺失值](#fill)                            |
 | `maplebirch.utils.merge(target, ...sources)`        | 递归合并，数组按下标合并                       |
 | `maplebirch.utils.append(target, ...sources)`       | 递归合并，数组追加                             |
 | `maplebirch.utils.cover(target, ...sources)`        | 递归合并，数组替换                             |
@@ -162,6 +163,22 @@ const same = maplebirch.utils.equal(dataA, dataB); // true
 ```
 
 `equal()` 使用深度比较，适合比较对象、数组、嵌套结构。它比 `===` 更适合判断配置内容是否一致。
+
+### fill
+
+`maplebirch.utils.fill(target, defaults)` 原地补齐值为 `undefined` 的字段。嵌套普通对象继续向下补，已有数组、`null`、`false` 和 `0` 会保留。适合给存档补新选项。
+
+```javascript
+const prefs = { hints: false, count: 0, menu: { tabs: ['map'] } };
+const result = maplebirch.utils.fill(prefs, {
+  hints: true,
+  count: 5,
+  menu: { tabs: ['home'], compact: true }
+});
+console.log(result === prefs, prefs.menu);
+```
+
+结果是 `true` 和 `{ tabs: ['map'], compact: true }`。默认值对象中的新数组会被复制。
 
 ### merge / append / cover
 

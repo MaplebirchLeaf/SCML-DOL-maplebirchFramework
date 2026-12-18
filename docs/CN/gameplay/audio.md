@@ -89,16 +89,31 @@ maplebirch.audio.seekTo(30); // 跳到第 30 秒
 
 #### 播放列表
 
-```javascript
-const playlist = await maplebirch.audio.getPlaylist('myMod');
-const cached = maplebirch.audio.playlist('myMod');
+导入目录决定曲目名。`audio/music/battle_theme.ogg` 从 `audio` 导入时叫 `music/battle_theme`，从 `audio/music` 导入时叫 `battle_theme`。保留子目录，去掉最后一个扩展名。层名与频道名只用于环境音和音效。
 
-playlist.clear();
-playlist.remove('battle_theme');
-playlist.setMode('shuffle');
+在点击事件里读取曲目，按索引播放。`playAt` 返回是否开始播放。`playFromMod` 成功返回模组名，失败返回 `false`。
+
+```javascript
+const audio = maplebirch.audio;
+const playlist = await audio.getPlaylist('myMod');
+const index = playlist.tracks.findIndex(track => track.audioName === 'music/battle_theme');
+if (index >= 0) {
+  audio.setModVolume('myMod', 0.6);
+  playlist.setMode('loop_one');
+  await audio.playAt('myMod', index);
+}
 ```
 
-播放模式：
+| 设置                                                          | 效果                                                                                                                  |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `getPlaylist(modName)` / `playlist(modName)`                  | 前者异步读取曲目，后者返回内存列表。`tracks` 每项有 `audioName`、`modName`、`title`、`artist`、`format` 和 `duration` |
+| `select(index)`                                               | 从 0 开始，只选中曲目。`currentIndex` 未选中时为 `-1`。用 `playlist.playMode` 查询列表的播放模式                      |
+| `add(track)` / `remove(name)` / `removeAt(index)` / `clear()` | 修改内存列表。删除已导入的文件记录用 `audio.delete(modName, audioName)`                                               |
+| `setModVolume(modName, value)`                                | 当前模组的音乐音量，范围 0～1，默认 1                                                                                 |
+| `AutoNext`                                                    | 默认为 `true`。设为 `false` 后曲终停止，不自动进入下一首                                                              |
+| `PlayMode`                                                    | 作用于当前活动列表，默认 `loop_all`。播放前可用 `playlist.setMode(mode)`                                              |
+
+播放模式列表如下。
 
 | 值           | 说明     |
 | :----------- | :------- |
@@ -213,9 +228,38 @@ maplebirch.audio.formatTime(progress.currentTime);
 ```
 
 ```javascript
-maplebirch.audio.bindProgress('music-progress', 'music-time');
-maplebirch.audio.unbindProgress('music-progress', 'music-time');
+maplebirch.audio.bindProgress('music-progress', 'music-time', 250);
+maplebirch.once(':passageinit', () =>
+  maplebirch.audio.unbindProgress('music-progress', 'music-time')
+);
 ```
+
+在进度条插入页面后执行绑定，第三个参数是刷新间隔，默认 250 毫秒。上例在下一段落开始时解除绑定。
+
+### 音乐事件
+
+`:audio` 回调收到 `{ type, data }`。读一次状态可用 `audio.snapshot`，其中有 `state`、`track`、`playlist`、`index`、`length`、`mode`、`volume`、`muted` 和 `progress`。
+
+| `type`                                              | `data` 按顺序排列                  |
+| --------------------------------------------------- | ---------------------------------- |
+| `loading`、`play`、`pause`、`resume`、`end`、`stop` | 曲目                               |
+| `error`                                             | 错误、曲目                         |
+| `timeupdate`、`seek`                                | 当前秒数、总秒数、百分比（0～100） |
+| `modechange`、`volumechange`、`mutechange`          | 对应的新值                         |
+| `modvolumechange`                                   | 模组名、音量                       |
+
+```javascript
+maplebirch.on(
+  ':audio',
+  ({ type, data }) => {
+    if (type === 'play' && data[0].modName === 'myMod') console.log(data[0].title);
+  },
+  'myMod:music'
+);
+```
+
+> [!NOTE]
+> `clearCache()` 会停止当前音乐并释放所有模组的音频缓存，保留已导入记录。普通切歌直接播放下一首即可。
 
 ## 常见问题与排错
 

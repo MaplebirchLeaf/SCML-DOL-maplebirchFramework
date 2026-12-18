@@ -230,6 +230,43 @@ Register data during script loading; initialization later adds it to the native 
 
 A return value of `true` or `undefined` reflects the registration kind, not whether the weather has occurred. Late registration does not automatically rerun initialization.
 
+#### Weather on a specific date
+
+In `framework.js`, schedule clear skies from 9 am on 12 September each year. `duration` is the minimum duration in **hours**. Optional `temperature` sets the average for the whole day. Check the result when the game generates weather for that date.
+
+```javascript
+maplebirch.dynamic.Weather.addWeatherData({
+  date: () => new DateTime(Time.year, 9, 12, 9),
+  duration: 2,
+  weatherType: 'clear'
+});
+```
+
+#### Add a weather type
+
+At `:storyinit`, copy the icon, transition value and rendering settings from the vanilla `lightClouds` preset. This variant has positive weights only in spring and autumn. Replace each nested object as a whole to leave the original preset intact.
+
+```javascript
+maplebirch.once(':storyinit', () => {
+  const base = setup.WeatherGeneration.weatherTypes.find(type => type.name === 'lightClouds');
+  maplebirch.dynamic.Weather.addWeatherData({
+    ...base,
+    name: 'orchardClouds',
+    probability: { spring: 0.1, summer: 0, autumn: 0.1, winter: 0 },
+    cloudCount: { small: () => 2, medium: () => 1, large: () => 0 },
+    overcast: 0.2,
+    visibility: 1
+  });
+});
+```
+
+| New weather field                                           | How the game uses it                                                                                                                                                                |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name` / `iconType`                                         | Unique name and collapsed sidebar icon. The icon accepts a string or a function returning one                                                                                       |
+| `value` / `probability`                                     | The first controls transitions between adjacent types. Set weights for `spring`, `summer`, `autumn` and `winter`. Each competes with other types in the same season                 |
+| `cloudCount` / `overcast`                                   | Functions `small` and `large` return cloud counts. Vanilla presets also supply `medium`. `overcast` takes an opacity or a function returning one                                    |
+| `tanningModifier` / `precipitationIntensity` / `visibility` | A tanning multiplier of `1` leaves tanning unchanged. Set precipitation intensity to `0` for dry weather. Framework types require `visibility`, which vanilla 0.5.14.4 presets omit |
+
 #### Checking weather events
 
 Start with the log event: inactive → active → still active → inactive should enter and exit once each. Then check startup while already active, loading, restarting, removal, `once`, and midnight wrapping.

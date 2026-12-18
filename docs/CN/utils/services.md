@@ -127,6 +127,32 @@ Worker 校验请求头 `Authorization: Bearer <token>` 通过后写入 R2：
 - 游戏内仅接受 HTTPS Worker 地址。请求超过 15 秒会自动超时。
 - 示例 Worker 接受的单次 JSON 请求最大为 32 MiB，并会拒绝格式错误或槽位不匹配的存档。
 
+#### 脚本查询云端槽位
+
+开发自己的存档面板时，可由玩家提供地址和令牌。下例只读取槽位清单，不下载存档正文。`configure` 会更改本次运行使用的连接，调用前使用玩家选定的服务器。
+
+```javascript
+async function listCloudSlots(endpoint, token) {
+  const cloud = maplebirch.services.cloudSave;
+  cloud.configure({ endpoint, token, remember: false });
+  const slots = await cloud.listRemote();
+  return slots.map(({ slot, updatedAt, details }) => ({ slot, updatedAt, details }));
+}
+```
+
+| 配置或操作                                                  | 行为                                                                                          |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `endpoint` / `token`                                        | 必填。HTTPS 服务根地址，不能带用户名、密码、查询参数或片段。令牌单独传入，省略 `Bearer ` 前缀 |
+| `remember`                                                  | 默认 `false`。控制面板保存设置时是否保留令牌。调用 `configure` 本身不会写入本地存储           |
+| `connect()` / `listRemote()`                                | 都会读取远端列表。需要返回数据时使用后者，允许旧槽位没有 `details`                            |
+| `exportSlot(slot)` / `exportSlotCode(slot)`                 | 从本机读取一个槽位，分别返回存档记录或存档码。`exportCode()` 导出当前进度                     |
+| `upload(slot)` / `download(slot, targetSlot?)`              | 整槽上传或下载。下载默认写入同号本地槽，第二个参数可指定其他槽位                              |
+| `importSlot(record, targetSlot?)` / `deleteRemote(slot)`    | 将记录写入本地，默认使用 `record.slot`。后者删除服务器上的槽位                                |
+| `uploadCode(code?)` / `downloadCode()` / `importCode(code)` | 上传独立存档码（省略时取当前进度）、只取回文本、把存档码载入当前游戏                          |
+
+> [!WARNING]
+> 直接调用写入接口会跳过面板确认。只查进度使用 `listRemote()`。不要把令牌写进发布包，也不要为补摘要批量上传存档。
+
 ### 模组加密
 
 #### 玩家授权
@@ -164,6 +190,30 @@ flowchart TD
 
 > [!CAUTION]
 > `MyMod.keys.json` 包含私钥和密码，请单独备份，切勿放进原始 ZIP 或发布包。「无需凭证」会把密码随包分发，任何持有者都能打开。
+
+#### 自定义加载脚本
+
+打包工具已经生成加载脚本时，无需再次调用。自行维护加载器时，可以把已有的解密函数传给框架，返回值为 `Promise<boolean>`。
+
+```javascript
+function loadProtectedMod(modName, key, decrypt) {
+  return maplebirch.services.addonPlugin.loadCrypt({
+    modName,
+    cache: { subject: modName, key },
+    prompt: { name: modName },
+    decrypt
+  });
+}
+```
+
+| 字段                         | 填写方式                                                                                                                                     |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `modName`                    | 省略时读取正在执行的模组名，延后调用时显式传入                                                                                               |
+| `cache`                      | 可选。`subject` 与 `key` 都有值才会查找凭证缓存，须与打包端约定一致                                                                          |
+| `prompt`                     | 可选。`name`、`title`、`label`、`placeholder`、`hint` 分别控制模组名、标题、说明、输入提示和帮助                                             |
+| `decrypt(password, context)` | 必填异步函数。上下文含 `modName`，使用凭证时还有 `credential` 和 `payload`。凭证模式返回 `{ data, auth }`，分别为可加载的 ZIP 和包内授权配置 |
+| `auth`                       | 包内配置包含 `key` 和 `publicKey`。可选 `subject`、`name`、`prompt`，以及 `date.period`、`date.timezone`、`date.graceDays`                   |
+| `password` / `lazyOptions`   | 可选。前者是随包提供的密码，后者传给 ModLoader 的延迟加载接口                                                                                |
 
 #### 有效期与失效处理
 

@@ -89,19 +89,32 @@ maplebirch.audio.seekTo(30); // Seconds
 
 #### Playlists
 
-```javascript
-const playlist = await maplebirch.audio.getPlaylist('myMod');
-const cached = maplebirch.audio.playlist('myMod');
+The import folder determines the track name. Importing `audio/music/battle_theme.ogg` from `audio` gives `music/battle_theme`. Importing it from `audio/music` gives `battle_theme`. Keep subfolders and drop the final extension. Layers and channels apply to ambience and effects respectively.
 
-playlist.clear();
-playlist.remove('battle_theme');
-playlist.setMode('shuffle');
+In a click handler, look up a track and play it by index. `playAt` returns a boolean. `playFromMod` returns the mod name on success or `false` on failure.
+
+```javascript
+const audio = maplebirch.audio;
+const playlist = await audio.getPlaylist('myMod');
+const index = playlist.tracks.findIndex(track => track.audioName === 'music/battle_theme');
+if (index >= 0) {
+  audio.setModVolume('myMod', 0.6);
+  playlist.setMode('loop_one');
+  await audio.playAt('myMod', index);
+}
 ```
 
-Play modes:
+| Setting                                                       | Effect                                                                                                                                                                      |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `getPlaylist(modName)` / `playlist(modName)`                  | The first loads tracks asynchronously. The second returns the in-memory list. Each entry in `tracks` has `audioName`, `modName`, `title`, `artist`, `format` and `duration` |
+| `select(index)`                                               | Select a zero-based entry without starting playback. `currentIndex` starts at `-1`. Read the list’s mode from `playlist.playMode`                                           |
+| `add(track)` / `remove(name)` / `removeAt(index)` / `clear()` | Edit the in-memory list. Use `audio.delete(modName, audioName)` to delete an imported record                                                                                |
+| `setModVolume(modName, value)`                                | Music volume for this mod, 0–1, default 1                                                                                                                                   |
+| `AutoNext`                                                    | Defaults to `true`. Set to `false` to stop at the end of the current track                                                                                                  |
+| `PlayMode`                                                    | Applies to the active playlist and defaults to `loop_all`. Use `playlist.setMode(mode)` before playback                                                                     |
 
-| Value        | Meaning                |
-| :----------- | :--------------------- |
+| Value        | Behavior               |
+| ------------ | ---------------------- |
 | `sequential` | Play in order          |
 | `loop_all`   | Loop the playlist      |
 | `loop_one`   | Loop the current track |
@@ -215,9 +228,38 @@ Common properties:
 ```
 
 ```javascript
-maplebirch.audio.bindProgress('music-progress', 'music-time');
-maplebirch.audio.unbindProgress('music-progress', 'music-time');
+maplebirch.audio.bindProgress('music-progress', 'music-time', 250);
+maplebirch.once(':passageinit', () =>
+  maplebirch.audio.unbindProgress('music-progress', 'music-time')
+);
 ```
+
+Bind after inserting the controls. The third argument is the refresh interval in milliseconds, default 250. The example unbinds when the next passage begins.
+
+### Music events
+
+`:audio` delivers `{ type, data }`. For a single reading, `audio.snapshot` contains `state`, `track`, `playlist`, `index`, `length`, `mode`, `volume`, `muted` and `progress`.
+
+| `type`                                              | Ordered `data` values                           |
+| --------------------------------------------------- | ----------------------------------------------- |
+| `loading`, `play`, `pause`, `resume`, `end`, `stop` | Track                                           |
+| `error`                                             | Error, track                                    |
+| `timeupdate`, `seek`                                | Current seconds, total seconds, percent (0–100) |
+| `modechange`, `volumechange`, `mutechange`          | New value for that setting                      |
+| `modvolumechange`                                   | Mod name, volume                                |
+
+```javascript
+maplebirch.on(
+  ':audio',
+  ({ type, data }) => {
+    if (type === 'play' && data[0].modName === 'myMod') console.log(data[0].title);
+  },
+  'myMod:music'
+);
+```
+
+> [!NOTE]
+> `clearCache()` stops current music and releases cached audio for all mods. Imported records remain available. For ordinary track changes, simply play the next track.
 
 ## Troubleshooting
 

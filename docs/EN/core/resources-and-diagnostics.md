@@ -132,6 +132,20 @@ console.log(maplebirch.export);
 > [!TIP]
 > Inside a module lifecycle method, call `this.log(message, level)` for a module-scoped record. Use `maplebirch.log(message, level)` in ordinary scripts.
 
+### Check scripts and macros in the game
+
+Run this after entering a passage. Use an explicit `return` in JavaScript to retrieve a value. Twine returns the rendered HTML in `parsedContent`.
+
+```javascript
+const panel = maplebirch.tool.console;
+const clock = panel.execute('javascript', 'return Time.hour;');
+const passage = panel.execute('twine', '<<print passage()>>');
+console.log(clock.success ? clock.result : clock.error);
+console.log(passage.success ? passage.parsedContent : passage.error);
+```
+
+Only run code you have reviewed. Assignments can change your current game and navigation macros can change passages.
+
 ### Clear local framework data
 
 Use this procedure to take a copy of the current game back to an installation without the framework.

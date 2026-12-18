@@ -164,7 +164,13 @@ clock.add('onAfter', 'cafe:open', {
 });
 ```
 
-`weekDay` 从周日的 1 排到周六的 7。可以同时指定 `year`、`month`、`day`，所有条件都要满足。
+`date` 里的条件都要满足。省略的日期字段不限制。
+
+| 字段                     | 写法                                                                                   |
+| ------------------------ | -------------------------------------------------------------------------------------- |
+| `year` / `month` / `day` | 分别匹配年、月、日。`{ month: 9, day: 12 }` 表示每年 9 月 12 日                        |
+| `weekDay`                | 数字或数组。周日为 `1`，周六为 `7`。`[1, 7]` 匹配周末                                  |
+| `from` / `every`         | 起点时间戳按零点对齐，默认 `0`。间隔为正整数天数，默认 `1`。指定起点后只从当天开始匹配 |
 
 用 `clock.matches(weekend)` 查询今天，也能把同一条规则交给[人物日程](../npc/schedule.md)。
 
@@ -172,6 +178,7 @@ clock.add('onAfter', 'cafe:open', {
 
 ```javascript
 maplebirch.once(':storyinit', () => {
+  const clock = maplebirch.dynamic.Time;
   const delivery = { from: new DateTime(2022, 9, 4).timeStamp, every: 14 };
   clock.add('onAfter', 'cafe:delivery', {
     action(data) {
@@ -183,8 +190,6 @@ maplebirch.once(':storyinit', () => {
   });
 });
 ```
-
-`from` 按所在日的零点对齐，省略时从时间戳 0 算起。`every` 为正整数天数。
 
 `dates` 只枚举向前跨过的零点，包含终点。只需要次数时，`clock.periods(data, 3600)` 直接计算跨过几个整点，倒退时返回负数。
 
@@ -281,7 +286,20 @@ maplebirch.dynamic.Time.add('onTimeTravel', 'myMod:recordTravel', {
 | `weekday`                      | `[推进前星期, 推进后星期]`                       |
 | `detailedDiff`                 | 原版日期比较结果                                 |
 | `direction`                    | `forward` 或 `backward`                          |
+| `isLeap`                       | 推进后所在年份是否为闰年                         |
 | `triggeredByAccumulator`       | 累积触发时的 `unit`、`target`、`count`           |
+
+可以用 `events` 检查同一类型下的 ID。这个例子在推进结束于闰年二月时，输出日期和本次经过的天数。跨过午夜时，经过的时间可能不足一天。要逐日结算，请用前文的 `dates`。
+
+```javascript
+const clock = maplebirch.dynamic.Time;
+console.log(clock.events.onDay.has('myMod:newDay'));
+clock.add('onDay', 'myMod:calendar', {
+  cond: data => data.isLeap && data.currentDate.month === 2,
+  action: data =>
+    console.log(data.currentDate.day, data.diffSeconds / clock.TimeConstants.secondsPerDay)
+});
+```
 
 #### 时间边界检查
 

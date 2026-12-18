@@ -93,7 +93,7 @@ flowchart TD
 ```javascript
 maplebirch.dynamic.State.add('append', 'cafe:tip', {
   extra: { passage: ['Cafe'] },
-  cond: [() => maplebirch.dynamic.Time.matches({ weekDay: [1, 7] }), () => V.myMod.open],
+  cond: [() => maplebirch.dynamic.Time.matches({ weekDay: [1, 7] }), () => V.myMod?.open],
   cooldown: 3600,
   output: 'cafeTip'
 });
@@ -102,6 +102,23 @@ maplebirch.dynamic.State.add('append', 'cafe:tip', {
 剧情、时间和天气事件都支持 `cooldown`，计时随存档恢复。天气事件只限制再次进入。
 
 用 `once` 在本次运行中移除事件，永久完成的任务在模组存档里单独记录。
+
+#### 检查剩余冷却时间
+
+在游戏中运行下面的脚本，查看上例还要等多少秒。`State.events.gate` 和 `State.events.append` 可以按 ID 查登记状态。直接调用 `State.trigger` 会执行这一组符合条件的事件，消耗冷却和一次性机会。
+
+```javascript
+const { dynamic } = maplebirch;
+const id = 'cafe:tip';
+if (dynamic.State.events.append.has(id)) {
+  const { last } = dynamic.timer('append:' + id);
+  const now = dynamic.now;
+  const remaining = last == null || now < last ? 0 : Math.max(0, last + 3600 - now);
+  console.log(remaining);
+}
+```
+
+DoL 的 `dynamic.now` 是游戏时间戳，单位为秒。`timer('组名:事件ID')` 首次查询会在当前进度中建一条记录。`last` 是启用冷却后上次成功触发的时间。尚未触发或时间退回到 `last` 之前时，无须等待。剩余时间为零时仍须满足段落和剧情条件。
 
 ### 页首事件
 

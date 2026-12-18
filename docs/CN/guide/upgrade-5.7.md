@@ -72,11 +72,11 @@
 | `patch.addFoodstuff` / `foodstuffData` / `applyFoodstuff`                             | `patch.foodstuff.add` / `data` / `apply`                                                                            |
 | `patch.addAntiques` / `antiquesData` / `injectAntiques`                               | `patch.antiques.add` / `data` / `inject`                                                                            |
 | `patch.addTips` / `tipsData` / `applyTips` / `injectTips`                             | `patch.tips.add` / `data` / `apply` / `inject`                                                                      |
-| `patch.set` / `slot` / `slots`、`patch.clothes`                                       | [`char.clothes.set` / `slot` / `slots`](../char/model.md)，文件配置仍用 `params.framework.clothes`                  |
+| `patch.set` / `slot` / `slots`、`patch.clothes`                                       | [`char.clothes.set` / `slot` / `slots`](../char/clothes.md)，文件配置仍用 `params.framework.clothes`                |
 
 - [自定义 Patch](../data/overview.md) 删除 `legacy` 配置，用 `patch.扩展名.方法名` 调用。不同扩展可以各自定义 `add`，扩展名不能与 Patch 的已有成员重名。
 - [存档默认值](../core/storage.md) 放到 `:variable`。新档在开局页和确认开局后各执行一次，用 `??=` 保留玩家的选择。
-- [自定义服装部位](../char/model.md) 使用 DoL 0.5.14.1 的 `wardrobeWearItem` 和 `wardrobeTakeOff`，移除旧版衣柜的选择变量。
+- [自定义服装部位](../char/clothes.md) 使用 DoL 0.5.14.1 的 `wardrobeWearItem` 和 `wardrobeTakeOff`，移除旧版衣柜的选择变量。
 
 ## 宏与人物
 

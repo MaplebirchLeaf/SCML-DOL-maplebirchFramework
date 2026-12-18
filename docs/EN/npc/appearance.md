@@ -166,6 +166,18 @@ There is no fixed limit on the length of each candidate list. Twenty entries eac
 > [!TIP]
 > Put three hairstyles in `head` and four expressions in `face` for twelve combinations from seven images. Hair and a hat in the same slot compete for that slot. To wear both, draw them together or add a [separate canvas layer](../char/model.md).
 
+#### Layer configuration fields
+
+| Field                        | Value                                                                                                                                                                                                      |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`                       | Required. Use one named NPC’s `nam` per object                                                                                                                                                             |
+| `key`                        | Outfit identifier for this character. Defaults to `modName_fileName` without the extension. Multiple objects in one file get a zero-based suffix. A later entry with the same key replaces the earlier one |
+| `body`                       | Base image path in the ZIP. Omit to skip a separate base image                                                                                                                                             |
+| Eight parts including `head` | Supply each candidate array at the object root. Each part independently selects its first matching image                                                                                                   |
+| `img`                        | Required on each candidate. Path relative to the ZIP root                                                                                                                                                  |
+| `cond`                       | Omit for an unconditional match. Use a boolean, JS expression string or array of conditions that must all pass                                                                                             |
+| `zIndex`                     | Number or `'auto'` (default). Sets stacking order independently of candidate priority                                                                                                                      |
+
 #### Switching face layers
 
 In `boot.json`, put the following inside the framework's `addonPlugin` entry under `params`. This example assumes you have already added `LibraryClerk`.

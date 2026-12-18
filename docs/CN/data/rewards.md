@@ -67,6 +67,9 @@ maplebirch.tool.patch.traits.add({
 | `has`     | boolean/function | 是否拥有该特质，默认 `false`               |
 | `text`    | string/function  | 特质描述文本，默认 `""`                    |
 
+> [!IMPORTANT]
+> 用 [`framework.traits`](overview.md) 加载 JSON 或 YAML 时，`title`、`name` 必填，`colour` 和 `text` 只能填字符串。`has` 接受布尔值或条件表达式字符串，省略时为 `false`。要替换已有特质或动态生成文字，请在脚本中调用 `traits.add`。配置文件里的 `replace` 不会生效。
+
 #### 分类与覆盖
 
 `replace` 在渲染前匹配名称并保留原特质位置：字符串为精确匹配，正则可同时兼容中英文原版名称。未指定或未匹配到时，仍按 `name` 覆盖同名条目或追加到分类末尾。

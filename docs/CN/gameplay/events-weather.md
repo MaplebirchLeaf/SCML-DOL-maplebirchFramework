@@ -226,6 +226,43 @@ maplebirch.dynamic.Weather.addEffect(effectName, patch, 'merge');
 
 返回的 `true` 或 `undefined` 反映登记类型，不表示天气已发生。当前运行中初始化完成后再登记，不会自动重新初始化。
 
+#### 指定日期的天气
+
+在 `framework.js` 中登记每年 9 月 12 日上午 9 点开始的晴天。`duration` 是天气至少持续的**小时数**。可选的 `temperature` 是当天平均温度，会影响整天。等原版生成对应日期的天气后再检查。
+
+```javascript
+maplebirch.dynamic.Weather.addWeatherData({
+  date: () => new DateTime(Time.year, 9, 12, 9),
+  duration: 2,
+  weatherType: 'clear'
+});
+```
+
+#### 添加天气类型
+
+等 `:storyinit` 读到原版的 `lightClouds`，再复制它的图标、过渡值和渲染设置。下面只在春秋两季赋予新类型权重。整组替换嵌套字段，避免改到原版预设。
+
+```javascript
+maplebirch.once(':storyinit', () => {
+  const base = setup.WeatherGeneration.weatherTypes.find(type => type.name === 'lightClouds');
+  maplebirch.dynamic.Weather.addWeatherData({
+    ...base,
+    name: 'orchardClouds',
+    probability: { spring: 0.1, summer: 0, autumn: 0.1, winter: 0 },
+    cloudCount: { small: () => 2, medium: () => 1, large: () => 0 },
+    overcast: 0.2,
+    visibility: 1
+  });
+});
+```
+
+| 新天气字段                                                  | 对应的原版行为                                                                                               |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `name` / `iconType`                                         | 唯一名称、折叠侧栏的图标类型。图标可传字符串或返回字符串的函数                                               |
+| `value` / `probability`                                     | 前者控制相邻天气过渡。后者分别填写 `spring`、`summer`、`autumn`、`winter`，同季节内与其他天气比较权重        |
+| `cloudCount` / `overcast`                                   | `small`、`large` 返回云数量。原版预设还提供 `medium`。`overcast` 为阴云不透明度或返回该数值的函数            |
+| `tanningModifier` / `precipitationIntensity` / `visibility` | 日晒倍率 `1` 表示不衰减，降水强度 `0` 表示无降水。框架类型要求提供 `visibility`，0.5.14.4 的原版预设未设置它 |
+
 #### 天气事件检查
 
 检查条件从不成立到成立、持续成立、再到退出的过程。进入和退出回调应各执行一次。

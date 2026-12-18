@@ -19,6 +19,13 @@
 | [钓点权重](items.md#钓点权重)     | `locations`            | `fishing.configure`               |
 | [药柜](items.md#药柜)             | 仅脚本                 | `pills.add`                       |
 
+以下字段也写在 `framework` 下，按各自的格式填写。
+
+| 用途                                   | `framework` 字段   | 脚本入口                                 |
+| -------------------------------------- | ------------------ | ---------------------------------------- |
+| [插入区域](../ui/zone-config.md)       | `addto` + `widget` | `tool.zone.addTo`                        |
+| [服装、套装和部位](../char/clothes.md) | `clothes`          | `char.clothes.set` / `char.clothes.slot` |
+
 ## 一个配置引入两份数据
 
 把下面的对象合并进 `addonPlugin[].params`，并把两个文件放进 ZIP 的 `data/` 目录。
@@ -76,6 +83,12 @@ console.log(V.foodstuff.my_mod_berry.amount); // 0
 | `traits`                         | 数组，每项写 `title` 和 `name`                         |
 | `tips`                           | 字符串数组或「分类 → 字符串数组」                      |
 | 同一字段拆分到多个文件           | `"foodstuff": ["data/fruit.yaml", "data/dishes.json"]` |
+
+### 路径和内联数据
+
+- 上表中的数据字段可以直接给值，也可以填单个文件路径或路径数组。外部文件按配置顺序读取，支持 `.json`、`.yaml`、`.yml`。文件根节点就是该字段的值。每个文件加入 `additionFile`。
+- 带键数组要给每项写 `key`。同一数组里不要混写文件路径和对象。`traits` 读取对象数组，`tips` 的字符串数组仅在每项都是受支持的文件名时才按路径读取。
+- `places` 声明地点和住房。`locations` 设置钓点权重。`location.configure` 添加地点图片，需要脚本。
 
 ## 自定义数据接口
 

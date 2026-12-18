@@ -86,7 +86,11 @@ maplebirch.char.use(
   {
     my_mod_overlay: {
       srcfn: () => 'img/myMod/overlay.png',
-      showfn: () => true
+      showfn: () => true,
+      zfn: () => maplebirch.char.ZIndices.hair,
+      alphafn: () => (V.myMod?.dim ? 0.4 : 1),
+      dx: 4,
+      dy: -2
     }
   },
   'main'
@@ -107,19 +111,21 @@ maplebirch.char.use(layers, name => name.startsWith('main'));
 
 ##### Layer fields
 
-| Field                | Purpose         |
-| :------------------- | :-------------- |
-| `srcfn(options)`     | Image path      |
-| `masksrcfn(options)` | Mask image path |
-| `showfn(options)`    | Visibility      |
-| `zfn(options)`       | Z index         |
-| `filtersfn(options)` | Filters         |
-| `animation`          | Animation key   |
+Supply `show`, `src` and a numeric `z` for a visible layer. Use a field for a fixed value or append `fn` for a computed one. For example, use `alpha: 0.5` or `alphafn: options => options.myMod?.dim ? 0.4 : 1`. The model supplies `options` for this render.
 
-`options` is the render parameter object passed by the vanilla model, containing character state, appearance options, and framework extension fields.
+| Field                                        | Default or usage                                                                                                                                                                |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `show` / `src` / `z`                         | Hidden by default. An empty image path also hides the layer. Higher values appear in front. See `maplebirch.char.ZIndices` for existing depths                                  |
+| `alpha` / `maskAlpha`                        | Layer and mask opacity. `alpha` defaults to `1`. Use `0.5` for half opacity                                                                                                     |
+| `masksrc` / `maskBlendMode`                  | Mask image and blending mode. The default `destination-in` keeps the masked area                                                                                                |
+| `dx` / `dy` / `width` / `height`             | Pixel offsets and dimensions. Positive offsets move right and down. Use `dx` and `dy` for fixed shifts. Animation offsets `frameDx` and `frameDy` reset to zero on each compile |
+| `brightness` / `contrast` / `desaturate`     | Brightness, contrast and desaturation default to `0`, `1` and `false` respectively                                                                                              |
+| `blend` / `blendMode` / `compositeOperation` | Tint, blend mode and canvas compositing operation. The first two default to empty strings                                                                                       |
+| `filters`                                    | Array of filter objects or existing keys in `options.filters`                                                                                                                   |
+| `animation` / `scale` / `worn`               | Registered animation, scaling and worn item data. Scaling falls back to the model setting. A static overlay can omit all three                                                  |
 
 > [!IMPORTANT]
-> `showfn` and `srcfn` run on every render; keep them read-only and never mutate `V` variables inside them. When `showfn` returns falsy, the framework automatically short-circuits `srcfn` to `''`.
+> Render callbacks such as `showfn` can run repeatedly. Keep them read-only. The game normally skips later evaluations for hidden layers. Avoid changing save data inside `srcfn`.
 
 ### Render hooks
 
@@ -186,8 +192,7 @@ maplebirch.char.use({
   my_mod_halo: {
     srcfn: () => 'img/myMod/halo.png',
     showfn: options => options.myMod?.hasHalo,
-    zfn: () => maplebirch.char.ZIndices.hair,
-    animation: 'idle'
+    zfn: () => maplebirch.char.ZIndices.hair + 1
   }
 });
 ```
@@ -203,6 +208,36 @@ maplebirch.char.use({
 Use `maplebirch.char.colours('hair')` for player and NPC hair options. Pick `eyes` for eye colours or `lipstick`, `eyeshadow`, `mascara` and `blusher` for makeup.
 
 Display each option with `name` and `css` and save its `key`. Pass the current hair or eye value as the second argument to keep a custom colour selectable.
+
+After starting a game, inspect natural eye colours, available hair colours and face paths in the console. `naturalColours` takes `hair` or `eyes` and returns keys flagged as natural by the game.
+
+```javascript
+const { char } = maplebirch;
+console.log(char.naturalColours('eyes'));
+console.table(char.colours('hair', C.npc.Robin.hairColour));
+console.log(char.canvas.face.parts('default', 'default'));
+```
+
+### Floating player portrait
+
+Try this on a passage displaying both story text and the player portrait. `render` accepts an element or CSS selector. This temporary inline preview shares the player’s floating portrait instance and unmounts on navigation.
+
+```javascript
+const box = document.createElement('div');
+document.getElementById('passage-content').append(box);
+const pet = maplebirch.char.pet;
+pet.render(box, { floating: false, scale: 0.75, mask: 25, rotation: 0 });
+maplebirch.once(':passageinit', () => pet.unmount());
+```
+
+| Option                | Initial value    | Purpose                                                                                        |
+| --------------------- | ---------------- | ---------------------------------------------------------------------------------------------- |
+| `floating` / `locked` | `true` / `false` | Float the portrait and lock dragging respectively. Use `floating: false` for an inline preview |
+| `scale`               | `1`              | Scale the 256-pixel canvas from 0.5 to 1                                                       |
+| `mask` / `rotation`   | `25` / `0`       | Mask position from −128 to 128 and angle from −90° to 90°                                      |
+| `animated`            | `false`          | Enable animation. Normal gameplay follows the sidebar animation setting                        |
+
+Subsequent `render` and `configure` calls change only the supplied options. `render` returns `false` when the container or model is unavailable. `pet.sync()` reapplies the player’s settings and unmounts a disabled portrait.
 
 ### Face styles and demeanours
 

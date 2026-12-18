@@ -32,6 +32,8 @@ The framework registers special sets with the vanilla shop catalog.
 - `patch` uses ModdedClothesAddon's file format and applies files in the listed order. A patch finds a garment by slot and English name. Supplied fields replace the previous values and `null` deletes a field.
 - When using either field, declare ModdedClothesAddon in `dependenceInfo` and include the files in the mod package. Use the usual ImageLoader configuration for artwork.
 
+The file stem is the slot ID. Start with a lowercase letter and use only lowercase letters and underscores. With `"files": "clothes"`, the loader reads `clothes/head.json` and `clothes/over_upper.json5` in path order. It skips `clothes/Head.json`, `clothes/head2.json` and `clothes/sets/head.json`. At least one file must match. Keep set and slot definitions in a separate folder such as `data/`.
+
 ## Shop sets
 
 `sets` accepts a JSON or YAML path or an inline object keyed by set ID. Use this field alone for sets of existing garments.
@@ -50,17 +52,39 @@ forest_outfit:
   requirements: "isLoveInterest('Gwylan')"
 ```
 
-Startup scripts can also call `maplebirch.char.clothes.set(id, config)`. Use the English name from each garment definition.
+| Field             | Required  | Usage                                                                                                                                                                 |
+| ----------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pieces`          | Yes       | Non-empty array. A string uses the English garment name and leaves `shop` to its clothing file. The `{ slot, name }` form also stocks that garment in the set’s shops |
+| `text` / `hint`   | Name only | Set name and optional unlock hint. Use a string or `[English, Chinese]`. Omit `hint` for no hint                                                                      |
+| `icon`            | Yes       | Icon path relative to `img/misc/icon/`                                                                                                                                |
+| `shop`            | Yes       | Non-empty list of shop IDs                                                                                                                                            |
+| `requirements`    | Yes       | Vanilla shop unlock condition. For unconditional access use `"true"` with the quotes                                                                                  |
+| `restoreWhen`     | No        | Gate for filling missing records. Omit it to always check. A false result skips the set                                                                               |
+| `unlockOnRestore` | No        | Defaults to `false` and fills missing records at level 0. Use `true` to start them at level 3 when `requirements` passes                                              |
+| `module`          | No        | If supplied, apply the set only when this framework module is enabled                                                                                                 |
 
-To stock a vanilla garment in the set’s shops, use `{ slot: neck, name: ivory necklace }`. For a new garment, set `shop` in its clothing file.
+Call `maplebirch.char.clothes.set(id, config)` in a startup script. Both conditions accept no-argument functions in JavaScript. Use **JS expression strings** in configuration files. Registration returns `false` for duplicate IDs, invalid entries or calls after clothing initialisation.
 
-The optional `module` field limits a set to an enabled module.
+> [!NOTE]
+> Vanilla uses the set’s `shop` list for Gwylan’s love calculation and outfit conversations. Adding `forest` changes the total set count used for the love percentage. For a single garment that only needs to be stocked, edit the garment’s own `shop` list.
 
-The vanilla shop checks `requirements` for unlocks. Loading a save fills missing pieces at level 0 and preserves existing levels.
+### Stock a vanilla garment
 
-With `unlockOnRestore: true`, a missing piece starts at level 3 when the requirements are met. Use `restoreWhen` to restrict when missing pieces are filled.
+This entry uses the vanilla necklace and icon. Set `V.myMod.relicShop` in your story. When true, the forest shop can unlock the necklace and loading a save will fill a missing record.
 
-Conditions accept functions in scripts and boolean expressions in configuration files.
+```yaml
+my_mod_ivory:
+  pieces:
+    - { slot: neck, name: ivory necklace }
+  text: [ivory necklace, 象牙项链]
+  icon: clothes/ivory-necklace.png
+  shop: [forest]
+  requirements: 'V.myMod?.relicShop === true'
+  restoreWhen: 'V.myMod?.relicShop === true'
+  unlockOnRestore: true
+```
+
+Restoration fills gaps in `V.specialClothes` and preserves existing unlock levels. If several sets restore the same missing garment, the highest eligible level wins. Restoration does not give the player a copy of the garment.
 
 ## Equipment slots
 

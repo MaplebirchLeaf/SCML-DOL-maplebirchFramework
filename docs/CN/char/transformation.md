@@ -194,7 +194,7 @@ maplebirch.tool.onInit(() => {
     update: [20, 40, 60, 80, 95, 100], // 等级升级阈值
 
     // 可选：图标
-    icon: 'img/ui/dragon_icon.png',
+    icon: 'dragon-icon.png',
 
     // 可选：转化消息
     message: {
@@ -237,22 +237,6 @@ maplebirch.tool.onInit(() => {
       () => V.worn.neck.name !== 'dragon_amulet'
     ],
 
-    // 可选：预处理函数
-    pre: options => {
-      if (V.maplebirch?.transformation?.dragon?.level >= 3) {
-        options.scale_factor = 1.1;
-        options.color_tint = '#d4a017'; // 金色龙鳞
-      }
-    },
-
-    // 可选：后处理函数
-    post: options => {
-      if (V.maplebirch?.transformation?.dragon?.level >= 6) {
-        // 在此刷新模组自有的渲染状态，不要修改 V 中的转化进度。
-      }
-    },
-
-    // 可选：转化图层定义
     layers: {
       dragon_horns: {
         srcfn: () => {
@@ -261,7 +245,7 @@ maplebirch.tool.onInit(() => {
           return `img/transformations/dragon/horns_${level}.png`;
         },
         showfn: () => isPartEnabled(V.transformationParts?.dragon?.horns ?? 'disabled'),
-        zfn: () => maplebirch.char.ZIndices.effects
+        zfn: () => maplebirch.char.ZIndices.horns
       },
       dragon_wings: {
         srcfn: () => {
@@ -270,7 +254,7 @@ maplebirch.tool.onInit(() => {
           return `img/transformations/dragon/wings_${level}.png`;
         },
         showfn: () => isPartEnabled(V.transformationParts?.dragon?.wings ?? 'disabled'),
-        zfn: () => maplebirch.char.ZIndices.effects + 1
+        zfn: () => maplebirch.char.ZIndices.backhair
       }
     },
 
@@ -317,11 +301,11 @@ const traits = [
 
 #### 转化等级
 
-| 参数     | 类型     | 说明                      |
-| :------- | :------- | :------------------------ |
-| `build`  | number   | 最大 build 值（默认 100） |
-| `level`  | number   | 最大等级（通常为 6）      |
-| `update` | number[] | 等级升级的 build 阈值数组 |
+| 参数     | 类型     | 说明                                                                      |
+| :------- | :------- | :------------------------------------------------------------------------ |
+| `build`  | number   | 最大 build 值（默认 100）                                                 |
+| `level`  | number   | 最大等级，默认 `6`                                                        |
+| `update` | number[] | 每级一个点数门槛，按升序排列。长度与 `level` 一致，最后一项不超过 `build` |
 
 ```javascript
 const growth = {
@@ -343,12 +327,12 @@ const growth = {
 
 #### 衰退与压制
 
-| 参数                 | 类型       | 说明                                  |
-| :------------------- | :--------- | :------------------------------------ |
-| `decay`              | boolean    | 是否允许自然衰退（`physical` 默认真） |
-| `decayConditions`    | Function[] | 衰退条件函数数组                      |
-| `suppress`           | boolean    | 是否压制其他转化（`physical` 默认真） |
-| `suppressConditions` | Function[] | 压制条件函数数组                      |
+| 参数                 | 类型       | 说明                                                    |
+| :------------------- | :--------- | :------------------------------------------------------ |
+| `decay`              | boolean    | 是否允许自然衰退（`physical` 默认真）                   |
+| `decayConditions`    | Function[] | 每日检查时全部成立才扣 1 点。默认检查本转化至少有 1 点  |
+| `suppress`           | boolean    | `physical` 默认参与相互压制，设为 `false` 退出          |
+| `suppressConditions` | Function[] | 全部成立时，本转化会被来源转化压制。每个函数接收来源 ID |
 
 ```javascript
 decay: true,
@@ -387,19 +371,21 @@ message: {
 
 顶层 `pre` 和 `post` 作用于 `main` 模型，用于修改 PC 常规人模渲染参数或在渲染后补充效果。`combat.pre`、`combat.post` 则作用于原版战斗 PC 模型 `combatMainPc`。
 
+以下片段写在 `add` 的第三个参数中。预处理把显示条件传给自定义图层。调试时可在后处理检查实际命中的模型。
+
 ```javascript
 pre: options => {
-  // 在角色渲染前执行
-  const level = V.maplebirch?.transformation?.dragon?.level || 0;
-  if (level >= 4) {
-    options.color_tint = '#ff6b00';
+  options.myModHorns = isPartEnabled(V.transformationParts?.dragon?.horns ?? 'disabled');
+},
+layers: {
+  myModHorns: {
+    src: 'img/transformations/dragon/horns.png',
+    showfn: options => options.myModHorns,
+    zfn: () => maplebirch.char.ZIndices.horns
   }
 },
-post: options => {
-  // 在角色渲染后执行
-  if (options.canvas) {
-    setup.myMod?.drawAura?.(options.canvas);
-  }
+post: (options, model) => {
+  if (V.debug) console.log(model?.name, options.myModHorns);
 }
 ```
 
@@ -409,26 +395,34 @@ post: options => {
 
 ### 转化数据存储
 
-```javascript
-V.maplebirch.transformation = {
-  dragon: {
-    level: 0, // 当前等级
-    build: 0 // 当前 build 值
-  }
-};
+完成[快速示例](#快速示例)的登记并进入游戏后，在控制台查看自己的转化。`V.transformationParts.traits` 保存所有转化共用的特质。直接给整个转化表赋值会覆盖原版和其他模组的记录。
 
-V.transformationParts = {
-  dragon: {
-    horns: 'disabled', // 或 'default' 或自定义值
-    tail: 'disabled',
-    wings: 'disabled'
-  },
-  traits: {
-    fire_breath: 'disabled',
-    dragon_sight: 'disabled'
-  }
-};
+```javascript
+const tf = maplebirch.char.transformation;
+const id = 'myMod:fairy';
+const state = V.maplebirch.transformation[id];
+const wings = V.transformationParts[id].wings;
+console.log(state.build, state.level, wings, isPartEnabled(wings));
+console.log(tf.part('wings'));
 ```
+
+`part('wings')` 检查任一转化有没有解锁翅膀，跳过特质表。镜子里隐藏的部件仍算已解锁。绘制时用 `isPartEnabled(wings)` 检查指定转化的部件是否可见。
+
+#### 指定等级
+
+在新测试档中执行。第一步设为 1 级，读出对应门槛。最后一步清零该转化。
+
+```javascript
+const forms = maplebirch.char.transformation;
+forms.setTransform('myMod:fairy', 1);
+console.log(V.maplebirch.transformation['myMod:fairy'].build); // 100
+forms.setTransform('myMod:fairy', 0);
+```
+
+| 方法                        | 对进度的影响                                                                                                                       |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `setTransform(name, level)` | 传入整数等级，超出上限按最高级处理，省略等级也设为最高级。非正值清零。同步部位和特质，点数对齐等级门槛，未配置门槛时按等级比例取整 |
+| `updateTransform(name)`     | 对当前点数做一次升降级检查，最多变化一级。没有 `update` 数组时跳过。常规剧情用 `<<transform>>` 添加点数，交给游戏定期检查          |
 
 ### 配置示例
 
@@ -453,13 +447,15 @@ maplebirch.char.transformation.add('fairy', 'physical', {
     fairy_wings: {
       srcfn: () => 'img/transformations/fairy/wings.png',
       showfn: () => isPartEnabled(V.transformationParts?.fairy?.wings ?? 'disabled'),
-      zfn: () => maplebirch.char.ZIndices.effects + 2
+      zfn: () => maplebirch.char.ZIndices.backhair
     }
   }
 });
 ```
 
 #### 元素转化
+
+准备 `img/transformations/fire_elemental/crown.png`。转化达到 6 级且部位在镜子中开启时，主画布才会显示火冠。
 
 ```javascript
 maplebirch.char.transformation.add('fire_elemental', 'elemental', {
@@ -476,16 +472,11 @@ maplebirch.char.transformation.add('fire_elemental', 'elemental', {
   build: 100,
   level: 6,
   update: [20, 40, 60, 80, 95, 100],
-  suppress: false, // 元素转化不压制其他转化
-
-  pre: options => {
-    const level = V.maplebirch?.transformation?.fire_elemental?.level || 0;
-    if (level >= 2) {
-      options.color_tint = '#ff3300';
-      options.brightness = 1.1;
-    }
-    if (level >= 4) {
-      options.heat_distortion = true;
+  layers: {
+    fire_crown: {
+      srcfn: () => 'img/transformations/fire_elemental/crown.png',
+      showfn: () => isPartEnabled(V.transformationParts.fire_elemental.fire_crown),
+      zfn: () => maplebirch.char.ZIndices.horns
     }
   }
 });
@@ -523,13 +514,22 @@ maplebirch.char.transformation.add('fire_elemental', 'elemental', {
 
 玩家转化没有与 `char.transformation.add` 对应的静态字段。不要将玩家配置放入供 NPC 使用的 `params.npc.Transformation`。
 
-| 字段         | 类型     | 必填 | 默认值    | 说明/示例                              |
-| ------------ | -------- | ---- | --------- | -------------------------------------- |
-| `name`       | `string` | 是   | `—`       | 转化 ID，例 myMod:fairy。              |
-| `type`       | `string` | 是   | `—`       | physical 或自定义分组。                |
-| `parts`      | `array`  | 是   | `—`       | 定义玩家部位，勿传 NPC 的 parts 对象。 |
-| `tfRequired` | `number` | 是   | `—`       | 启用当前部位的最低等级。               |
-| `default`    | `string` | 否   | `default` | 部位的默认样式。                       |
+| 字段           | 类型         | 必填 | 默认值        | 说明/示例                                                                                                  |
+| -------------- | ------------ | ---- | ------------- | ---------------------------------------------------------------------------------------------------------- |
+| `name`         | `string`     | 是   | `—`           | 转化 ID，例 myMod:fairy。                                                                                  |
+| `type`         | `string`     | 是   | `—`           | physical 或自定义分组。                                                                                    |
+| `parts`        | `array`      | 是   | `—`           | 定义玩家部位，勿传 NPC 的 parts 对象。                                                                     |
+| `tfRequired`   | `number`     | 是   | `—`           | 启用当前部位的最低等级。                                                                                   |
+| `default`      | `string`     | 否   | `default`     | 部位的默认样式。                                                                                           |
+| `label`        | 字符串或函数 | 否   | —             | 部位在镜子中的名称                                                                                         |
+| `traits`       | 数组         | 否   | 空            | 共用特质开关，格式同 `parts`                                                                               |
+| `icon`         | 字符串       | 否   | 原版 `tficon` | 普通文件名交给 `iconUi`，如 `dragon-icon.png` 对应 `img/ui/dragon-icon.png`。以 `<` 开头时直接使用宏或标记 |
+| `message`      | 对象         | 否   | 空            | 每种语言各有 `up`、`down` 消息数组                                                                         |
+| `translations` | 对象或 Map   | 否   | 空            | 名称翻译，键对应转化、部件或特质                                                                           |
+| `pre` / `post` | 函数         | 否   | —             | 接收本次渲染选项和模型                                                                                     |
+| `layers`       | 图层表或函数 | 否   | —             | 主立绘与桌宠共用，需提供对应图片                                                                           |
+| `combat`       | 对象         | 否   | —             | 战斗模型单独使用的 `pre`、`post` 和 `layers`                                                               |
+| `chimeras`     | 数组         | 否   | 空            | 每条配置填写 `name`、`part`、`sources` 和 `label`                                                          |
 
 ## 常见问题与排错
 

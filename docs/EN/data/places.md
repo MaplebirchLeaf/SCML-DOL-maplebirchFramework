@@ -190,6 +190,24 @@ maplebirch.tool.patch.location.configure(
 );
 ```
 
+#### Animated layers
+
+Assume `forest_clearing` already has a folder and a base image. Arrange frames horizontally in `lantern.png`, each as wide as the location canvas. Package the image under the location’s `folder`.
+
+```javascript
+maplebirch.tool.patch.location.configure(
+  'forest_clearing',
+  {
+    image: 'lantern.png',
+    condition: () => Time.hour >= 18,
+    animation: { frameDelay: 200, cycleDelay: 1000 }
+  },
+  { layer: 'emissive', element: 'lantern' }
+);
+```
+
+`image` is the filename. The element appears when `condition` returns `true`. For a fixed frame, supply `frame` as a number or a function returning one. For animation, set `animation.frameDelay` in multiples of 50 ms as used by the game. `animation.cycleDelay` gives the pause between cycles in milliseconds and also accepts a function returning a number. Supply `layer` and `element` together. Omit `overwrite` for a single element because `overwrite: true` replaces the whole location configuration.
+
 #### Merging configurations
 
 Without `layer` and `element`, the configuration is merged into the location. Repeated configurations for the same location are merged by default:

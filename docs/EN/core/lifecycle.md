@@ -475,7 +475,13 @@ Fill only missing fields because the widget runs on both `Start` and `Start2` an
 | ----------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------ |
 | `:indexedDB`      | —                  | Declare stores before the database opens                                                                           |
 | `:idbReady`       | —                  | Read or write the database                                                                                         |
+| `:addon:early`    | `addon`            | Early loading finished. Subscribe in `preInit` through `params.module`                                             |
+| `:addon:prepare`  | `addon`            | Ordinary scripts have run. Queued configuration will be processed next                                             |
 | `:import`         | —                  | Configuration processed, zone edits still accepted                                                                 |
+| `:addon:zones`    | `addon`            | Build zones and patch passages. Submit rules by the preceding `:import` event                                      |
+| `:addon:patch`    | `addon`            | Begin applying game scripts and styles                                                                             |
+| `:addon:patched`  | `addon`            | The loader has finished applying patches                                                                           |
+| `:addon:preload`  | `addon`            | The loader has finished preloading                                                                                 |
 | `:modLoaderEnd`   | —                  | ModLoader finished and the control panel is initialized                                                            |
 | `:sugarcube`      | —                  | Scripts loaded and SugarCube is available                                                                          |
 | `:storyinit`      | —                  | Vanilla widgets and static data are ready at the end of StoryInit                                                  |
@@ -487,7 +493,7 @@ Fill only missing fields because the widget runs on both `Start` and `Start2` an
 | `:passageend`     | `passage, content` | Passage processing complete                                                                                        |
 | `:onSave`         | `save`             | Before writing a save                                                                                              |
 | `:onLoad`         | `save`             | Migrate an incoming save                                                                                           |
-| `:variable`       | `source`           | Fill defaults after vanilla initialization or migration                                                            |
+| `:variable`       | `source`           | Fill missing values after `gameStartOnly`, `variablesStart2` or `backComp`. The macro name is `source`             |
 | `:options`        | `action`           | Successful settings reset or restore, with `reset` or `restore`                                                    |
 | `:language`       | `language`         | New language code, emitted only when the selected language changes                                                 |
 | `:npcInit`        | `name`             | First initialization of a named NPC completed                                                                      |
@@ -503,6 +509,16 @@ See [the startup and save/load flow](#lifecycle-at-a-glance) for addon phases. T
 Use your own names for custom events.
 
 `:sugarcube`, `:storyinit`, `:onSave`, `:onLoad`, `:variable`, `:npcInit`, `:npcInject`, `:modifyWeather` and `:options` run synchronously during the vanilla call. If a callback returns a promise, the framework reports an error and continues to the next listener.
+
+### Inspecting registration
+
+Use this in `framework.js` with the [combined manifest example](boot.md#loading-scripts-alongside-data). Check registrations here. Game variables are unavailable at this stage.
+
+```javascript
+maplebirch.once(':import', () => {
+  console.log(maplebirch.tool.zone.play('Journal', 'Bedroom'));
+});
+```
 
 ## Troubleshooting
 

@@ -194,7 +194,7 @@ maplebirch.tool.onInit(() => {
     update: [20, 40, 60, 80, 95, 100], // Build thresholds for each level
 
     // Optional: icon
-    icon: 'img/ui/dragon_icon.png',
+    icon: 'dragon-icon.png',
 
     // Optional: level-up and level-down messages
     message: {
@@ -237,22 +237,6 @@ maplebirch.tool.onInit(() => {
       () => V.worn.neck.name !== 'dragon_amulet'
     ],
 
-    // Optional: pre-render hook
-    pre: options => {
-      if (V.maplebirch?.transformation?.dragon?.level >= 3) {
-        options.scale_factor = 1.1;
-        options.color_tint = '#d4a017';
-      }
-    },
-
-    // Optional: post-render hook
-    post: options => {
-      if (V.maplebirch?.transformation?.dragon?.level >= 6) {
-        // Refresh mod-owned render state here; do not mutate V transformation progress.
-      }
-    },
-
-    // Optional: transformation layers
     layers: {
       dragon_horns: {
         srcfn: () => {
@@ -261,7 +245,7 @@ maplebirch.tool.onInit(() => {
           return `img/transformations/dragon/horns_${level}.png`;
         },
         showfn: () => isPartEnabled(V.transformationParts?.dragon?.horns ?? 'disabled'),
-        zfn: () => maplebirch.char.ZIndices.effects
+        zfn: () => maplebirch.char.ZIndices.horns
       },
       dragon_wings: {
         srcfn: () => {
@@ -270,7 +254,7 @@ maplebirch.tool.onInit(() => {
           return `img/transformations/dragon/wings_${level}.png`;
         },
         showfn: () => isPartEnabled(V.transformationParts?.dragon?.wings ?? 'disabled'),
-        zfn: () => maplebirch.char.ZIndices.effects + 1
+        zfn: () => maplebirch.char.ZIndices.backhair
       }
     },
 
@@ -317,11 +301,11 @@ const traits = [
 
 #### Levels
 
-| Field    | Type     | Description                               |
-| :------- | :------- | :---------------------------------------- |
-| `build`  | number   | Maximum build value (defaults to `100`)   |
-| `level`  | number   | Maximum level (typically `6`)             |
-| `update` | number[] | Build thresholds for advancing each level |
+| Field    | Type     | Description                                                                                                      |
+| :------- | :------- | :--------------------------------------------------------------------------------------------------------------- |
+| `build`  | number   | Maximum build value (defaults to `100`)                                                                          |
+| `level`  | number   | Maximum level, default `6`                                                                                       |
+| `update` | number[] | One increasing threshold per level. Match the array length to `level` and keep the last threshold within `build` |
 
 ```javascript
 const growth = {
@@ -343,12 +327,12 @@ Spread `...growth` into the third argument to `add`. Each check moves at most on
 
 #### Decay and suppression
 
-| Field                | Type       | Description                                                |
-| :------------------- | :--------- | :--------------------------------------------------------- |
-| `decay`              | boolean    | Whether natural decay is allowed (`true` for `'physical'`) |
-| `decayConditions`    | Function[] | Array of decay condition predicates                        |
-| `suppress`           | boolean    | Whether to suppress other forms (`true` for `'physical'`)  |
-| `suppressConditions` | Function[] | Array of suppression condition predicates                  |
+| Field                | Type       | Description                                                                                     |
+| :------------------- | :--------- | :---------------------------------------------------------------------------------------------- |
+| `decay`              | boolean    | Whether natural decay is allowed (`true` for `'physical'`)                                      |
+| `decayConditions`    | Function[] | Lose one point on the daily check if all conditions pass. Defaults to having at least one point |
+| `suppress`           | boolean    | Physical forms participate in mutual suppression by default. Use `false` to opt out             |
+| `suppressConditions` | Function[] | This form loses points when every condition passes. Each callback receives the source ID        |
 
 ```javascript
 decay: true,
@@ -389,17 +373,21 @@ Top-level `pre` and `post` apply to `main`. Use them to adjust regular PC render
 
 `combat.pre` and `combat.post` apply to the native combat PC model, `combatMainPc`.
 
+Place these fields in the third argument of `add`. The preprocessor supplies the custom layer’s visibility. Use the postprocessor to check which model ran while debugging.
+
 ```javascript
 pre: options => {
-  const level = V.maplebirch?.transformation?.dragon?.level || 0;
-  if (level >= 4) {
-    options.color_tint = '#ff6b00';
+  options.myModHorns = isPartEnabled(V.transformationParts?.dragon?.horns ?? 'disabled');
+},
+layers: {
+  myModHorns: {
+    src: 'img/transformations/dragon/horns.png',
+    showfn: options => options.myModHorns,
+    zfn: () => maplebirch.char.ZIndices.horns
   }
 },
-post: options => {
-  if (options.canvas) {
-    setup.myMod?.drawAura?.(options.canvas);
-  }
+post: (options, model) => {
+  if (V.debug) console.log(model?.name, options.myModHorns);
 }
 ```
 
@@ -409,26 +397,34 @@ Top-level `layers` register to `main`; `combat.layers` register to `combatMainPc
 
 ### Transformation data
 
-```javascript
-V.maplebirch.transformation = {
-  dragon: {
-    level: 0, // Current level
-    build: 0 // Current build value
-  }
-};
+After registering the [quick example](#quick-example) and starting a game, inspect your form in the console. `V.transformationParts.traits` holds shared traits. Replacing the entire table would overwrite entries belonging to the game and other mods.
 
-V.transformationParts = {
-  dragon: {
-    horns: 'disabled', // or 'default' or custom value
-    tail: 'disabled',
-    wings: 'disabled'
-  },
-  traits: {
-    fire_breath: 'disabled',
-    dragon_sight: 'disabled'
-  }
-};
+```javascript
+const tf = maplebirch.char.transformation;
+const id = 'myMod:fairy';
+const state = V.maplebirch.transformation[id];
+const wings = V.transformationParts[id].wings;
+console.log(state.build, state.level, wings, isPartEnabled(wings));
+console.log(tf.part('wings'));
 ```
+
+`part('wings')` checks whether any form has unlocked wings, skipping the traits table. A part hidden in the mirror still counts as unlocked. Use `isPartEnabled(wings)` for visibility on this specific form.
+
+#### Set a level
+
+Use a fresh test save. Set level 1, read the matching point threshold, then reset this form to zero.
+
+```javascript
+const forms = maplebirch.char.transformation;
+forms.setTransform('myMod:fairy', 1);
+console.log(V.maplebirch.transformation['myMod:fairy'].build); // 100
+forms.setTransform('myMod:fairy', 0);
+```
+
+| Method                      | Effect on progress                                                                                                                                                                                                                          |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `setTransform(name, level)` | Pass an integer. Omitting the level or exceeding the cap sets the maximum. Zero or less resets the form. Parts and traits update with the level. Points follow its threshold, or a rounded proportion of the cap when thresholds are absent |
+| `updateTransform(name)`     | Check the current points once, moving at most one level. Skipped without an `update` array. For normal story progression, use `<<transform>>` to add points and let the game run its periodic checks                                        |
 
 ### Examples
 
@@ -453,13 +449,15 @@ maplebirch.char.transformation.add('fairy', 'physical', {
     fairy_wings: {
       srcfn: () => 'img/transformations/fairy/wings.png',
       showfn: () => isPartEnabled(V.transformationParts?.fairy?.wings ?? 'disabled'),
-      zfn: () => maplebirch.char.ZIndices.effects + 2
+      zfn: () => maplebirch.char.ZIndices.backhair
     }
   }
 });
 ```
 
 #### Elemental transformation
+
+Include `img/transformations/fire_elemental/crown.png`. The crown appears on the main canvas at level 6 when the part is enabled in the mirror.
 
 ```javascript
 maplebirch.char.transformation.add('fire_elemental', 'elemental', {
@@ -476,16 +474,11 @@ maplebirch.char.transformation.add('fire_elemental', 'elemental', {
   build: 100,
   level: 6,
   update: [20, 40, 60, 80, 95, 100],
-  suppress: false, // Elemental form does not suppress other transformations
-
-  pre: options => {
-    const level = V.maplebirch?.transformation?.fire_elemental?.level || 0;
-    if (level >= 2) {
-      options.color_tint = '#ff3300';
-      options.brightness = 1.1;
-    }
-    if (level >= 4) {
-      options.heat_distortion = true;
+  layers: {
+    fire_crown: {
+      srcfn: () => 'img/transformations/fire_elemental/crown.png',
+      showfn: () => isPartEnabled(V.transformationParts.fire_elemental.fire_crown),
+      zfn: () => maplebirch.char.ZIndices.horns
     }
   }
 });
@@ -523,13 +516,22 @@ The first argument is a framework translation key. The second is a CSS colour cl
 
 There is no static equivalent of `char.transformation.add` for player transformations. Do not place player config under the NPC-only `params.npc.Transformation`.
 
-| Field        | Type     | Required | Default   | Notes / Example                             |
-| ------------ | -------- | -------- | --------- | ------------------------------------------- |
-| `name`       | `string` | Yes      | `—`       | Transformation ID; e.g. myMod:fairy.        |
-| `type`       | `string` | Yes      | `—`       | physical or a custom group.                 |
-| `parts`      | `array`  | Yes      | `—`       | Player part entries, not the NPC parts map. |
-| `tfRequired` | `number` | Yes      | `—`       | Minimum level to enable this part.          |
-| `default`    | `string` | No       | `default` | Default part style.                         |
+| Field          | Type               | Required | Default         | Notes / Example                                                                                                                                     |
+| -------------- | ------------------ | -------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`         | `string`           | Yes      | `—`             | Transformation ID; e.g. myMod:fairy.                                                                                                                |
+| `type`         | `string`           | Yes      | `—`             | physical or a custom group.                                                                                                                         |
+| `parts`        | `array`            | Yes      | `—`             | Player part entries, not the NPC parts map.                                                                                                         |
+| `tfRequired`   | `number`           | Yes      | `—`             | Minimum level to enable this part.                                                                                                                  |
+| `default`      | `string`           | No       | `default`       | Default part style.                                                                                                                                 |
+| `label`        | string or function | No       | —               | Part name in the mirror                                                                                                                             |
+| `traits`       | array              | No       | Empty           | Shared trait switches, with the same entry format as `parts`                                                                                        |
+| `icon`         | string             | No       | Native `tficon` | A filename goes to `iconUi`. For example, `dragon-icon.png` resolves to `img/ui/dragon-icon.png`. A leading `<` supplies a macro or markup directly |
+| `message`      | object             | No       | Empty           | One pair of `up` and `down` message arrays per language                                                                                             |
+| `translations` | object or Map      | No       | Empty           | Translation keys for forms, parts and traits                                                                                                        |
+| `pre` / `post` | function           | No       | —               | Receive the render options and model                                                                                                                |
+| `layers`       | map or function    | No       | —               | Layers shared with the floating portrait. Supply their images                                                                                       |
+| `combat`       | object             | No       | —               | Separate `pre`, `post` and `layers` for the combat model                                                                                            |
+| `chimeras`     | array              | No       | Empty           | Supply `name`, `part`, `sources` and `label` for each entry                                                                                         |
 
 ## Troubleshooting
 

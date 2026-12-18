@@ -170,7 +170,13 @@ clock.add('onAfter', 'cafe:open', {
 });
 ```
 
-`weekDay` runs from 1 for Sunday to 7 for Saturday. Combine it with `year`, `month` and `day` to require all fields.
+All conditions in `date` must match. Omit a calendar field to leave it unrestricted.
+
+| Field                    | Usage                                                                                                                                                                     |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `year` / `month` / `day` | Match a year, month or day. `{ month: 9, day: 12 }` matches 12 September every year                                                                                       |
+| `weekDay`                | A number or array. Sunday is `1` and Saturday is `7`. Use `[1, 7]` for weekends                                                                                           |
+| `from` / `every`         | The starting timestamp is aligned to midnight and defaults to `0`. The interval is a positive number of whole days, default `1`. An explicit start excludes earlier dates |
 
 Check today with `clock.matches(weekend)` or share the rule with an [NPC schedule](../npc/schedule.md).
 
@@ -178,6 +184,7 @@ Use `dates` to process each delivery even after sleeping through several. This s
 
 ```javascript
 maplebirch.once(':storyinit', () => {
+  const clock = maplebirch.dynamic.Time;
   const delivery = { from: new DateTime(2022, 9, 4).timeStamp, every: 14 };
   clock.add('onAfter', 'cafe:delivery', {
     action(data) {
@@ -189,8 +196,6 @@ maplebirch.once(':storyinit', () => {
   });
 });
 ```
-
-`from` aligns to midnight on the supplied date and defaults to timestamp 0. Use a positive whole number of days for `every`.
 
 `dates` yields midnights crossed moving forward, including the endpoint. For counts alone, `clock.periods(data, 3600)` returns the number of hourly boundaries crossed, negative when moving backward.
 
@@ -291,7 +296,20 @@ Callbacks after normal advancement can read these fields. Types mark some fields
 | `weekday`                      | `[weekdayBefore, weekdayAfter]`                                                                              |
 | `detailedDiff`                 | Native date comparison result                                                                                |
 | `direction`                    | `forward` or `backward`                                                                                      |
+| `isLeap`                       | Whether the year at the destination is a leap year                                                           |
 | `triggeredByAccumulator`       | Accumulated trigger's `unit`, `target`, and `count`                                                          |
+
+Use `events` to check an ID within its event type. When a time advance ends in February of a leap year, this example logs the day of the month and the elapsed days. Crossing midnight can take less than a full day. Use `dates` above to process each date separately.
+
+```javascript
+const clock = maplebirch.dynamic.Time;
+console.log(clock.events.onDay.has('myMod:newDay'));
+clock.add('onDay', 'myMod:calendar', {
+  cond: data => data.isLeap && data.currentDate.month === 2,
+  action: data =>
+    console.log(data.currentDate.day, data.diffSeconds / clock.TimeConstants.secondsPerDay)
+});
+```
 
 #### Boundary checks
 

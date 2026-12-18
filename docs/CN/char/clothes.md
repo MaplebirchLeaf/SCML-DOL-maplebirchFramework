@@ -30,6 +30,8 @@
 - `patch` 沿用 ModdedClothesAddon 的文件格式与顺序。按部位和原名找到衣物后，提供的字段覆盖原值，`null` 删除字段。
 - 使用上述任一项时，在 `dependenceInfo` 声明 ModdedClothesAddon，并将文件打入模组包。图片沿用 ImageLoader 的配置。
 
+文件名就是部位 ID，以小写英文字母开头，只能含小写字母和下划线。`"files": "clothes"` 会按路径排序读取 `clothes/head.json`、`clothes/over_upper.json5`，跳过 `clothes/Head.json`、`clothes/head2.json` 和 `clothes/sets/head.json`。目录里至少要有一个匹配文件。套装与部位配置单独放在 `data/`。
+
 ## 商店套装
 
 `sets` 可引用 JSON 或 YAML，也可直接填写以套装 ID 为键的对象。只登记已有衣物的套装时可以单独使用此项。
@@ -48,17 +50,39 @@ forest_outfit:
   requirements: "isLoveInterest('Gwylan')"
 ```
 
-启动脚本也可调用 `maplebirch.char.clothes.set(id, config)`。部件使用衣物定义里的英文名。
+| 字段              | 必填     | 填写方式                                                                                                  |
+| ----------------- | -------- | --------------------------------------------------------------------------------------------------------- |
+| `pieces`          | 是       | 非空数组。字符串用衣物英文名，衣物文件中自行声明 `shop`。写成 `{ slot, name }` 时还会把该衣物加入指定商店 |
+| `text` / `hint`   | 名称必填 | 套装名称和解锁提示。单个字符串或 `[英文, 中文]`，省略 `hint` 时无提示                                     |
+| `icon`            | 是       | 图标路径，相对于 `img/misc/icon/`                                                                         |
+| `shop`            | 是       | 非空的商店 ID 数组                                                                                        |
+| `requirements`    | 是       | 原版商店解锁条件。始终开放写 `"true"`，保留引号                                                           |
+| `restoreWhen`     | 否       | 缺件补录条件。省略时总是检查缺件，条件不满足时跳过本套装                                                  |
+| `unlockOnRestore` | 否       | 默认 `false`，缺件以等级 0 补入。设为 `true` 且满足 `requirements` 时按等级 3 补入                        |
+| `module`          | 否       | 指定框架模块名后，只有启用该模块才会应用此套装                                                            |
 
-要把原版衣物加入套装指定的商店，可写成 `{ slot: neck, name: ivory necklace }`。新增衣物在自己的服装文件中填写 `shop`。
+在启动脚本中可用 `maplebirch.char.clothes.set(id, config)`，两个条件都能传无参数函数。配置文件中用 **JS 表达式字符串**。重复登记同一 ID、配置无效或服装初始化后再登记，返回 `false`。
 
-可选的 `module` 将套装限定到已启用的模块。
+> [!NOTE]
+> 原版还用套装的 `shop` 判断哪些套装计入格威岚的好感度和相关对话。加入 `forest` 会改变计算好感度百分比时的套装总数。只想让单件衣物上架时，直接配置衣物本身的 `shop`。
 
-原版商店按 `requirements` 判断解锁。读档只补缺件，默认等级为 0。
+### 将原版衣物加入商店
 
-`unlockOnRestore: true` 表示满足条件时以等级 3 补入。`restoreWhen` 可限定补项时机。
+下例直接使用原版项链和图标。模组自行维护 `V.myMod.relicShop`。为真时，森林商店允许解锁，读档发现缺件也会补入。
 
-启动脚本中的条件可以是函数，配置文件使用布尔表达式。
+```yaml
+my_mod_ivory:
+  pieces:
+    - { slot: neck, name: ivory necklace }
+  text: [ivory necklace, 象牙项链]
+  icon: clothes/ivory-necklace.png
+  shop: [forest]
+  requirements: 'V.myMod?.relicShop === true'
+  restoreWhen: 'V.myMod?.relicShop === true'
+  unlockOnRestore: true
+```
+
+补录只处理 `V.specialClothes` 中缺失的记录，保留玩家已有的解锁等级。多个套装同时补同一件时取最高等级。补录不向玩家衣柜发放衣物。
 
 ## 装备部位
 

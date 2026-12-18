@@ -175,6 +175,27 @@ plan.remove(visit);
 
 要替换整份日程可用 `Schedule.set(name, config)`，用 `Schedule.clear(name)` 清空。
 
+#### 查询和撤销
+
+```javascript
+const { Schedule } = maplebirch.npc;
+const clerk = Schedule.get('LibraryClerk');
+const weekend = date => date.weekEnd;
+clerk.when(weekend, 'park');
+console.log(clerk.bound, clerk.current, Schedule.present('park'));
+clerk.remove(weekend);
+```
+
+| 操作                                           | 范围                                                                            |
+| ---------------------------------------------- | ------------------------------------------------------------------------------- |
+| `Schedule.npcList` / `Schedule.location`       | 已命名人物、存档中带 `per:` 前缀的普通人物和已有日程的人物 ID，以及对应的地点表 |
+| `Schedule.present(location)`                   | 仅查已建立日程且当前地点匹配的人物。不会扫描全部原版人物                        |
+| `bind(false)` / `bound`                        | 关闭原版接管并保留配置，或查询绑定状态。配置对象用 `native: true` 开启          |
+| `remove(condition)`                            | 使用原来的函数或条件对象引用，只移除该条特例                                    |
+| `Schedule.clear(name)` / `Schedule.clearAll()` | 重新建立一个人的空日程，或清除所有模组的日程。通常只清自己的角色                |
+
+`get(name)` 查询不存在的名字时会建立空日程。只想读地点时可用 `Schedule.location[name]`。
+
 ### 日期查询方法
 
 `condition` 和动态 `location` 函数会收到增强日期对象。它基于 `DateTime` 和 `Time`，并补充了一些便捷属性与方法。
@@ -233,12 +254,37 @@ schedule.when(
 
 没有独立的 `params.npc.Schedule` 字段。已命名 NPC 可内联 `params.npc.NamedNPC` 第二项的 `schedule`；需要回调时改用脚本的 `npc.Schedule.set`。
 
-| 字段      | 类型                               | 必填 | 默认值 | 说明/示例                          |
-| --------- | ---------------------------------- | ---- | ------ | ---------------------------------- |
-| `name`    | `string`                           | 是   | `—`    | 已命名 ID 或 per: 键。             |
-| `config`  | `ScheduleConfig / ScheduleBuilder` | 是   | `—`    | 覆盖整张日程；支持对象或构建函数。 |
-| `daily`   | `array`                            | 否   | `—`    | 按小时配置，未覆盖时参考原版。     |
-| `special` | `array`                            | 否   | `—`    | 按配置顺序匹配特例。               |
+| 字段        | 类型                               | 必填     | 默认值  | 说明/示例                                                                                    |
+| ----------- | ---------------------------------- | -------- | ------- | -------------------------------------------------------------------------------------------- |
+| `name`      | `string`                           | 是       | `—`     | 已命名 ID 或 per: 键。                                                                       |
+| `config`    | `ScheduleConfig / ScheduleBuilder` | 是       | `—`     | 覆盖整张日程；支持对象或构建函数。                                                           |
+| `native`    | `boolean`                          | 否       | `false` | 覆盖有原版入口的人物日程。仅需临时改动时优先用 `special`                                     |
+| `daily`     | 数组                               | 否       | 空      | 先查当前小时，缺项时向前查找最近一条，可跨午夜。只填一个小时会沿用一整天                     |
+| `time`      | 整数或数组                         | 日常必填 | —       | `0` 至 `23` 的整点或 `[开始, 结束]`，含首尾。重叠小时以后写为准                              |
+| `special`   | 数组                               | 否       | 空      | 按顺序采用首条命中的特例，优先于日常安排                                                     |
+| `condition` | 日期规则或函数                     | 特例必填 | —       | [日期与周期条件](../gameplay/events-time.md#日期与周期条件)或接收增强日期的函数              |
+| `location`  | 字符串                             | 是       | —       | 日常填写地点 ID。特例还接受 `{ location, activity, message }` 或返回地点、对象或子日程的函数 |
+| `activity`  | 字符串                             | 否       | —       | 地点对应的活动 ID。日常与 `location` 同级，特例中写在地点对象内                              |
+| `message`   | 字符串                             | 否       | —       | 与 `activity` 同级。绑定 Sydney 时对应 `_sydney_location_message`                            |
+
+以下日程在 9 月 12 日全天盘点。其他日期从 18 点到次日 7:59 都沿用 `home`。
+
+```javascript
+const { Schedule } = maplebirch.npc;
+const plan = Schedule.set('LibraryClerk', {
+  daily: [
+    { time: 8, location: 'library' },
+    { time: 18, location: 'home' }
+  ],
+  special: [
+    {
+      condition: { month: 9, day: 12 },
+      location: { location: 'library', activity: 'inventory', message: 'Stocktake' }
+    }
+  ]
+});
+console.log(plan.current);
+```
 
 ## 常见问题与排错
 

@@ -24,6 +24,41 @@ flowchart LR
 console.log(maplebirch.npc.profile('Sydney'));
 ```
 
+## 清单配置
+
+`addonPlugin[].params.npc` 只接收一个对象。下表按读取顺序排列，五个字段均可省略，名称区分大小写。多个人物写在同一个 `NamedNPC` 数组里。
+
+| 字段             | 值                                  | 用法                                                                                                       |
+| ---------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `Types`          | 类型 ID → 配置                      | 先[定义种族](#种族与默认属性)，再在人物的 `type` 中引用。`match` 需用 JS                                   |
+| `NamedNPC`       | 数组，每项为 `[数据, 配置?, 译文?]` | [数据](named-npc.md)至少填写 `nam`。只填数据和译文时，第二项写 `{}`                                        |
+| `Stats`          | 属性名 → 数字或配置                 | 数字为初值，默认不显示。要在社交页显示，见[属性配置](memory-and-social.md)                                 |
+| `Transformation` | 人物名 → 转化 ID → 配置             | [登记转化](appearance.md#npc-转化)后还要推进进度，回调写在脚本里                                           |
+| `Sidebar`        | 资源对象                            | `image` 是人物名数组，`config` 是[分层立绘](appearance.md)路径数组，`clothes` 是[衣柜](clothes.md)路径数组 |
+
+下面是完整的 `params` 值，使用自定义种族和一个隐藏计数。`Stats` 对所有具名 NPC 生效。只属于树精的数据写进 `Types.dryad.data`。
+
+```json
+{
+  "npc": {
+    "Types": { "dryad": { "name": "Dryad", "data": { "affinity": 0 } } },
+    "NamedNPC": [
+      [
+        { "nam": "LibraryClerk", "gender": "f", "type": "dryad", "adult": 1, "teen": 0 },
+        { "important": true },
+        { "LibraryClerk": { "EN": "Library clerk", "CN": "图书管理员" } }
+      ]
+    ],
+    "Stats": { "booksLent": 0 },
+    "Transformation": {
+      "LibraryClerk": { "cat": { "levels": [5, 10], "parts": { "cat_ears": { "level": 1 } } } }
+    }
+  }
+}
+```
+
+进入游戏后检查 `C.npc.LibraryClerk.type` 和 `C.npc.LibraryClerk.booksLent`，预期分别为 `"dryad"` 和 `0`。需要日程条件或恋爱判定函数时，改用 `maplebirch.npc.add`。
+
 ## 常用配置与场景
 
 ### 人物查询
@@ -43,7 +78,7 @@ console.log(maplebirch.npc.profile('Sydney'));
 
 - 性别依据人物自己的 `pronoun`。只有 `m` 和 `f` 分别显示男性和女性，其他情况隐藏这一行。多人场景中的 `$pronoun` 可能指代整组人。
 - 有出生日期时按游戏日期计算周岁。否则显示正数 `age`，再回退到原版 `adult` 或 `teen`。未认识时只显示场景称呼。
-- `npc.profile(target)` 每次构造一份展示数据，包含 `name`、`pronoun`、`age`、`type`、`known` 和两个布尔值 `child`、`lover`。空槽返回 `undefined`。人物变化或读档后重新查询。
+- `npc.profile(target)` 每次构造一份展示数据，包含 `name`、`pronoun`、`age`、`type`、`birth` 和四个布尔值 `birthday`、`known`、`child`、`lover`。空槽返回 `undefined`。人物变化或读档后重新查询。
 - 刷新页面时，注册脚本会重新执行。人物属性随存档恢复，资料提示随段落重新创建。切勿将 `Profile` 实例或回调写入 `V`。
 
 > [!NOTE]
@@ -61,6 +96,8 @@ const robin = npc.profile('Robin');
 const guard = V.per_npc.farm_tower_guard;
 if (guard) console.log(npc.profile(guard));
 ```
+
+普通 NPC 有 `name` 且 `name_known` 为真时，场景提示才会显示姓名。剧情里双方交换姓名后再设置 `V.NPCList[0].name_known = true`，其中 `0` 是该人物所在的槽位。
 
 ### 普通 NPC 的保存与读取
 
@@ -170,12 +207,11 @@ maplebirch.npc.addType('myMod:dryad', {
 
 `params.npc.Types` 与 `maplebirch.npc.addType` 二选一；普通 NPC 的存储与出场没有对应的静态字段。
 
-| 字段         | 类型                            | 必填         | 默认值    | 说明/示例                                    |
-| ------------ | ------------------------------- | ------------ | --------- | -------------------------------------------- |
-| `target`     | `string / number / NPCBase`     | 否           | `V.index` | 已命名 ID、per: 键、场景槽位或 NPC 对象。    |
-| `Types`      | `Record<string, NPCTypeConfig>` | 否           | `—`       | 静态登记；动态用 npc.addType(type, config)。 |
-| `match`      | `(npc, slot) => boolean`        | 否           | `—`       | 按场景人物匹配；回调用 JS 注册。             |
-| `child.base` | `human / wolf / hawk`           | 是（见说明） | `—`       | 设置 child 时必填。                          |
+| 字段         | 类型                        | 必填         | 默认值    | 说明/示例                                 |
+| ------------ | --------------------------- | ------------ | --------- | ----------------------------------------- |
+| `target`     | `string / number / NPCBase` | 否           | `V.index` | 已命名 ID、per: 键、场景槽位或 NPC 对象。 |
+| `match`      | `(npc, slot) => boolean`    | 否           | `—`       | 按场景人物匹配；回调用 JS 注册。          |
+| `child.base` | `human / wolf / hawk`       | 是（见说明） | `—`       | 设置 child 时必填。                       |
 
 ## 常见问题与排错
 

@@ -223,11 +223,22 @@ maplebirch.npc.add(
 );
 ```
 
-- 提供 `pregnancy` 时默认加入 `setup.pregnancy.canBePregnant`。显式设为 `false` 只跳过此次添加。另一份名单需要显式启用。
-- `days`、`fertileLeadDays` 可写整数或闭区间。其余选项有 `dangerousDay`、`pills`、`analEnabled`、`avoidance`。仅首次生成时应用，读档保留进度和已设为 0 的值。
-- 原版负责设置开关、判定、周期推进与存档。0.5.14.1 的已命名 NPC 开关为 `V.settings.nnpcPregnancyEnabled`，普通 NPC 为 `V.settings.npcPregnancyEnabled`。
+| `pregnancy` 字段      | 写法与默认行为                                                                |
+| --------------------- | ----------------------------------------------------------------------------- |
+| `canBePregnant`       | 提供 `pregnancy` 后默认加入同名名单。`false` 跳过添加，不删除原版名单中的人物 |
+| `canImpregnatePlayer` | 仅在 `true` 时加入对应名单                                                    |
+| `cycle`               | 可选。只在原版首次生成并启用该人物的周期时应用。读档保留已有进度              |
 
-游戏初始化后直接查原版记录。
+| `cycle` 字段      | 写法                                                                         |
+| ----------------- | ---------------------------------------------------------------------------- |
+| `days`            | 周期天数，正整数或闭区间，如 `[26, 30]`。初始日从 1 到本次选出的天数随机取值 |
+| `dangerousDay`    | 周期内的指定日，整数。选择在所有可能周期长度内都有效的值                     |
+| `fertileLeadDays` | 提前天数，整数或闭区间                                                       |
+| `pills`           | `'contraceptive'`、`'fertility'` 或 `null`                                   |
+| `analEnabled`     | 布尔值，写入该人物的对应开关                                                 |
+| `avoidance`       | 数字，写入人物的 `pregnancyAvoidance`。已有的 `0` 会保留                     |
+
+未填的周期字段沿用原版初始值。具名和普通 NPC 的游戏开关分别是 `V.settings.nnpcPregnancyEnabled` 和 `V.settings.npcPregnancyEnabled`。初始化后可读取原版记录。
 
 ```javascript
 const cycle = C.npc.LibraryClerk.pregnancy;
@@ -256,7 +267,7 @@ for (const child of atHome) console.log(child.name, childAgeOf(child));
 
 ### 原版记忆、牵手与恋爱槽
 
-DoL 0.5.14.1 用 `Memories` 校验原版标记。例如 `Memories.Gwylan.has('loveInterest')` 用来判断恋爱资格。
+DoL 0.5.14.x 用 `Memories` 校验原版标记。例如 `Memories.Gwylan.has('loveInterest')` 用来判断恋爱资格。
 
 未知键会抛错。模组自己的剧情用 [`npc.memory(name)`](memory-and-social.md) 记录，既能查时间和次数，也不会影响原版按记忆数量判断的初遇。
 

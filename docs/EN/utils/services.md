@@ -129,6 +129,32 @@ No new bucket or access token is required.
 - The game accepts HTTPS Worker addresses only. Requests time out after 15 seconds.
 - The example Worker accepts JSON request bodies up to 32 MiB and rejects malformed saves or payloads whose slot does not match the URL.
 
+#### Listing cloud slots from a script
+
+For a custom save panel, take the endpoint and token from the player. This example reads only the slot list. `configure` changes the connection for this session, so use the server the player selected.
+
+```javascript
+async function listCloudSlots(endpoint, token) {
+  const cloud = maplebirch.services.cloudSave;
+  cloud.configure({ endpoint, token, remember: false });
+  const slots = await cloud.listRemote();
+  return slots.map(({ slot, updatedAt, details }) => ({ slot, updatedAt, details }));
+}
+```
+
+| Setting or operation                                        | Behavior                                                                                                                                  |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `endpoint` / `token`                                        | Required. Supply the HTTPS service root without credentials, a query or a fragment. Pass the token separately without the `Bearer` prefix |
+| `remember`                                                  | Defaults to `false`. Controls token retention when the panel saves its settings. `configure` alone does not write to local storage        |
+| `connect()` / `listRemote()`                                | Both fetch the list. Use the latter for the returned rows. Older slots may lack `details`                                                 |
+| `exportSlot(slot)` / `exportSlotCode(slot)`                 | Read a local slot as a record or a save code. `exportCode()` reads current progress                                                       |
+| `upload(slot)` / `download(slot, targetSlot?)`              | Transfer a complete slot. Downloads write to the same local slot by default. Pass a different destination as the second argument          |
+| `importSlot(record, targetSlot?)` / `deleteRemote(slot)`    | Write a record locally, defaulting to `record.slot`, or delete a slot on the server respectively                                          |
+| `uploadCode(code?)` / `downloadCode()` / `importCode(code)` | Upload the separate save code (current progress by default), fetch just the text, or load a code into the game                            |
+
+> [!WARNING]
+> Direct writes skip panel confirmation. Use `listRemote()` for status only. Keep tokens out of distributed packages and avoid bulk reuploads to add descriptions.
+
 ### Encrypted mod access
 
 #### Player access
@@ -166,6 +192,30 @@ In this example, the original ZIP contains a top-level `boot.json` with `name` s
 
 > [!CAUTION]
 > `MyMod.keys.json` contains the private key and password. Back it up separately and keep it out of the source ZIP and release package. Choosing 无需凭证 includes the password in the package so anyone with a copy can open it.
+
+#### Custom loading scripts
+
+Skip this call if the packaging tool has generated your loader. For a custom loader, pass the existing decryptor to the framework. The result is a `Promise<boolean>`.
+
+```javascript
+function loadProtectedMod(modName, key, decrypt) {
+  return maplebirch.services.addonPlugin.loadCrypt({
+    modName,
+    cache: { subject: modName, key },
+    prompt: { name: modName },
+    decrypt
+  });
+}
+```
+
+| Field                        | Usage                                                                                                                                                                                                              |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `modName`                    | Defaults to the currently running mod. Supply it explicitly for delayed calls                                                                                                                                      |
+| `cache`                      | Optional. Both `subject` and `key` must be present for cache lookup. Match the values used at packaging                                                                                                            |
+| `prompt`                     | Optional. `name`, `title`, `label`, `placeholder` and `hint` set the mod name, title, instructions, input placeholder and help                                                                                     |
+| `decrypt(password, context)` | Required async function. The context provides `modName`, plus `credential` and `payload` for credential access. In that mode return `{ data, auth }` with the loadable ZIP and its embedded authorization settings |
+| `auth`                       | Embedded configuration requires `key` and `publicKey`. Optional fields are `subject`, `name`, `prompt`, `date.period`, `date.timezone` and `date.graceDays`                                                        |
+| `password` / `lazyOptions`   | Optional. The first supplies a bundled password. The second passes options to ModLoader’s lazy loader                                                                                                              |
 
 #### Expiry and invalid credentials
 

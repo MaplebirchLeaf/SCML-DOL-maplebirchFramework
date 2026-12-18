@@ -210,9 +210,7 @@ Explicit conditions take precedence.
 
 ### Pregnancy and cycles
 
-Use the second argument of `npc.add` to set eligibility and initial cycle options. Leave the first argument’s `pregnancy` field to the game.
-
-It contains saved state.
+Use the second argument of `npc.add` to set eligibility and initial cycle options. Leave the first argument’s `pregnancy` field to the game to store progress.
 
 ```javascript
 maplebirch.npc.add(
@@ -227,11 +225,22 @@ maplebirch.npc.add(
 );
 ```
 
-- With `pregnancy` present, the NPC joins `setup.pregnancy.canBePregnant` by default. Setting it to `false` skips this addition. The other list requires an explicit opt-in.
-- `days` and `fertileLeadDays` accept an integer or inclusive range. Other initial options are `dangerousDay`, `pills`, `analEnabled` and `avoidance`. Loading preserves cycle progress and zero values.
-- Vanilla handles settings, checks, cycle progression and saves. In 0.5.14.1 the named NPC switch is `V.settings.nnpcPregnancyEnabled`. Ordinary NPCs use `V.settings.npcPregnancyEnabled`.
+| `pregnancy` field     | Usage and defaults                                                                                                        |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `canBePregnant`       | Supplying `pregnancy` adds the NPC to this list by default. `false` skips the addition and leaves existing entries intact |
+| `canImpregnatePlayer` | Adds the NPC to this list only when `true`                                                                                |
+| `cycle`               | Optional. Applied only when the game first creates and enables the NPC’s cycle. Loading preserves progress                |
 
-Read vanilla records after initialization.
+| `cycle` field     | Usage                                                                                                                       |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `days`            | Positive whole days or an inclusive range such as `[26, 30]`. The initial day is chosen from 1 through the resulting length |
+| `dangerousDay`    | Integer day within the cycle. Use a value valid for every possible length                                                   |
+| `fertileLeadDays` | Lead time in days, as an integer or inclusive range                                                                         |
+| `pills`           | `'contraceptive'`, `'fertility'` or `null`                                                                                  |
+| `analEnabled`     | Boolean for the corresponding NPC setting                                                                                   |
+| `avoidance`       | Number assigned to the NPC’s `pregnancyAvoidance`. An existing zero is preserved                                            |
+
+Omitted cycle fields keep the game’s defaults. The settings are `V.settings.nnpcPregnancyEnabled` for named NPCs and `V.settings.npcPregnancyEnabled` for ordinary NPCs. Read the game records after initialisation.
 
 ```javascript
 const cycle = C.npc.LibraryClerk.pregnancy;
@@ -260,7 +269,7 @@ To look up children by parent, use `childrenBetweenParents('pc', 'Robin')` and c
 
 ### Game memories, handholding and love interest slots
 
-DoL 0.5.14.1 validates vanilla flags. For example, `Memories.Gwylan.has('loveInterest')` checks the love-interest flag.
+DoL 0.5.14.x validates vanilla flags. For example, `Memories.Gwylan.has('loveInterest')` checks the love-interest flag.
 
 Unknown keys throw. Use [`npc.memory(name)`](memory-and-social.md) for mod events to retain timestamps and counts without affecting vanilla first-meeting checks.
 

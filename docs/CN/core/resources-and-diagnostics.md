@@ -136,6 +136,20 @@ console.log(maplebirch.export);
 > [!TIP]
 > 模块生命周期方法内可直接调用 `this.log(message, level)`，日志会带模块作用域。普通脚本使用 `maplebirch.log(message, level)`。
 
+### 在游戏中检查脚本和宏
+
+进入游戏段落后运行。JavaScript 需要显式 `return` 才能拿到返回值。Twine 的 `parsedContent` 是渲染后的 HTML。
+
+```javascript
+const panel = maplebirch.tool.console;
+const clock = panel.execute('javascript', 'return Time.hour;');
+const passage = panel.execute('twine', '<<print passage()>>');
+console.log(clock.success ? clock.result : clock.error);
+console.log(passage.success ? passage.parsedContent : passage.error);
+```
+
+只执行自己检查过的代码。赋值会影响当前游戏，跳转宏可能切换段落。
+
 ### 清除框架本地数据
 
 用于在本机移除框架数据，并将当前进度带回原版。

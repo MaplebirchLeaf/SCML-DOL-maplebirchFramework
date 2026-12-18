@@ -174,6 +174,27 @@ Without a daily entry, it uses vanilla. A later `at` overwrites overlapping hour
 
 Use `Schedule.set(name, config)` to replace a schedule and `Schedule.clear(name)` to clear it.
 
+#### Looking up and removing rules
+
+```javascript
+const { Schedule } = maplebirch.npc;
+const clerk = Schedule.get('LibraryClerk');
+const weekend = date => date.weekEnd;
+clerk.when(weekend, 'park');
+console.log(clerk.bound, clerk.current, Schedule.present('park'));
+clerk.remove(weekend);
+```
+
+| Operation                                      | Scope                                                                                                                               |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `Schedule.npcList` / `Schedule.location`       | IDs and locations for named NPCs, stored ordinary NPCs prefixed with `per:` and registered schedules                                |
+| `Schedule.present(location)`                   | Checks only created schedules whose current location matches. It does not scan every vanilla NPC                                    |
+| `bind(false)` / `bound`                        | Disable native overrides while retaining rules, or read the binding flag. Use `native: true` to enable overrides in a configuration |
+| `remove(condition)`                            | Supply the original function or condition object reference to remove one special rule                                               |
+| `Schedule.clear(name)` / `Schedule.clearAll()` | Replace one person’s schedule with an empty one or clear schedules from all mods. Normally clear only your own character            |
+
+`get(name)` creates an empty schedule for an unknown name. Use `Schedule.location[name]` for a read-only lookup.
+
 ### Date methods
 
 Schedule conditions and dynamic locations receive an enhanced date object based on `DateTime` and `Time`.
@@ -232,12 +253,37 @@ schedule.when(
 
 There is no standalone `params.npc.Schedule`. Inline an object in the second element of a `params.npc.NamedNPC` tuple as `schedule`; for callbacks use `npc.Schedule.set` in a script.
 
-| Field     | Type                               | Required | Default | Notes / Example                                           |
-| --------- | ---------------------------------- | -------- | ------- | --------------------------------------------------------- |
-| `name`    | `string`                           | Yes      | `—`     | Named ID or per: key.                                     |
-| `config`  | `ScheduleConfig / ScheduleBuilder` | Yes      | `—`     | Replace the entire schedule; object or builder.           |
-| `daily`   | `array`                            | No       | `—`     | Hourly entries; uncovered rules can fall back to vanilla. |
-| `special` | `array`                            | No       | `—`     | Match exceptional cases in declaration order.             |
+| Field       | Type                               | Required | Default | Notes / Example                                                                                                                                             |
+| ----------- | ---------------------------------- | -------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`      | `string`                           | Yes      | `—`     | Named ID or per: key.                                                                                                                                       |
+| `config`    | `ScheduleConfig / ScheduleBuilder` | Yes      | `—`     | Replace the entire schedule; object or builder.                                                                                                             |
+| `native`    | `boolean`                          | No       | `false` | Override a supported vanilla schedule. Use `special` for temporary changes                                                                                  |
+| `daily`     | array                              | No       | Empty   | Missing hours inherit the most recent entry, including across midnight. One scheduled hour can cover the entire day                                         |
+| `time`      | integer or array                   | Daily    | —       | Whole hour from `0` to `23` or inclusive `[start, end]`. Later entries win on overlap                                                                       |
+| `special`   | array                              | No       | Empty   | The first matching rule takes priority over the daily plan                                                                                                  |
+| `condition` | date rule or function              | Special  | —       | A [calendar rule](../gameplay/events-time.md#calendar-and-recurrence-rules) or a function of the enhanced date                                              |
+| `location`  | string                             | Yes      | —       | Daily entries use a location ID. A special rule also accepts `{ location, activity, message }` or a function returning a location, entry or nested schedule |
+| `activity`  | string                             | No       | —       | Activity ID. Put it next to `location` in a daily entry or inside the destination object in a special rule                                                  |
+| `message`   | string                             | No       | —       | Place next to `activity`. A bound Sydney schedule writes it to `_sydney_location_message`                                                                   |
+
+The clerk takes inventory all day on 12 September. On other dates, `home` carries over from 18:00 until 07:59 the following morning.
+
+```javascript
+const { Schedule } = maplebirch.npc;
+const plan = Schedule.set('LibraryClerk', {
+  daily: [
+    { time: 8, location: 'library' },
+    { time: 18, location: 'home' }
+  ],
+  special: [
+    {
+      condition: { month: 9, day: 12 },
+      location: { location: 'library', activity: 'inventory', message: 'Stocktake' }
+    }
+  ]
+});
+console.log(plan.current);
+```
 
 ## Troubleshooting
 

@@ -111,6 +111,16 @@ roll(100); // same result every time
 roll(100); // matches above
 ```
 
+`reset(seed)` clears the history and resets the index, just like assigning `seed`. Omit the seed to use the current time. The history holds up to 100 draws. `back` and `forward` stay within that history.
+
+```javascript
+const rng = maplebirch.tool.rand.create();
+rng.reset(42);
+const first = rng.int(1, 6);
+rng.reset(42);
+console.log(rng.int(1, 6) === first);
+```
+
 #### Percentage checks
 
 `percent()` returns `1-100`, suited for percentage checks.

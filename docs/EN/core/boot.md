@@ -67,6 +67,19 @@ general:
 > [!TIP]
 > Start `tips.yaml` with `general`. The `framework` and `tips` keys belong in `boot.json`. Adding `framework.js` to `scriptFileList` as well runs it twice.
 
+## Async scripts
+
+`params.module` and `params.script` run as ordinary function bodies. Try examples containing `await` in the browser console or an `async` callback. To wait for asynchronous work in a startup file, return a promise. This example reads the cached playlist. Wait for `:import` to access audio imported by the current manifest.
+
+```javascript function-body
+return (async () => {
+  const list = await maplebirch.audio.getPlaylist('myMod');
+  console.log(list.length);
+})();
+```
+
+Bundle imported code into plain JS or expose a module with `maplebirch.define`. Local variables are scoped to one file.
+
 ## Find a guide by configuration field
 
 Paths below start at `addonPlugin[].params`. Use a single object or an array of objects for `framework`. An object can combine several fields.
@@ -76,7 +89,7 @@ Paths below start at `addonPlugin[].params`. Use a single object or an array of 
 | Sidebar, menus, passage content and links | `framework.addto` + `framework.widget`              | [Find zone IDs](../ui/zones.md) · [Configure MenuBig and MenuSmall](../ui/zone-config.md#sidebar-buttons) |
 | Player clothing, sets and slots           | `framework.clothes`                                 | [files, patch, sets and slots](../char/clothes.md)                                                        |
 | Locations, antiques, items and rewards    | `framework.places`, `framework.antiques` and others | [All data fields](../data/overview.md)                                                                    |
-| NPC resources                             | `npc`                                               | [Named NPCs](../npc/named-npc.md) · [NPC wardrobe](../npc/clothes.md)                                     |
+| NPC resources                             | `npc`                                               | [Five NPC fields](../npc/overview.md#manifest-fields) · [NPC wardrobe](../npc/clothes.md)                 |
 | Translations and audio                    | `language` and `audio`                              | [Translations](../ui/i18n.md) · [Audio folders](../gameplay/audio.md)                                     |
 
 ## Configuration and API reference
@@ -93,7 +106,24 @@ Paths below start at `addonPlugin[].params`. Use a single object or an array of 
 | `params.language`                                                | string[] / object | No       | —       | [Translation ingestion](../ui/i18n.md)                                |
 | `params.audio`                                                   | string[]          | No       | —       | [Audio folders](../gameplay/audio.md)                                 |
 | `params.framework`                                               | object / object[] | No       | —       | [Zones, clothing and game data](#find-a-guide-by-configuration-field) |
-| `params.npc`                                                     | object / object[] | No       | —       | [NPC resources](../npc/named-npc.md)                                  |
+| `params.npc`                                                     | object            | No       | —       | [NPC configuration](../npc/overview.md#manifest-fields)               |
+
+### Loading scripts alongside data
+
+Replace the whole `params` value in the framework entry of `addonPlugin[]` with this object. Keep one `maplebirchAddon` entry per mod. The framework reads the first matching entry.
+
+```json
+{
+  "script": ["framework.js"],
+  "framework": [
+    { "tips": { "general": ["Check the journal for library loans."] } },
+    { "addto": "Journal", "widget": "LibraryLog" }
+  ],
+  "npc": { "Stats": { "booksLent": 0 } }
+}
+```
+
+List `framework.js` in `additionFile` and the Twee file defining `LibraryLog` in `tweeFileList`. Ordinary scripts run before the framework processes `framework` and `npc`. Inspect the registered entries in an `:import` callback.
 
 ## Troubleshooting
 

@@ -67,6 +67,19 @@ general:
 > [!TIP]
 > `tips.yaml` 直接从 `general` 开始。只有 `boot.json` 写 `framework` 和 `tips`。同一个 `framework.js` 再放进 `scriptFileList` 会重复运行。
 
+## 异步脚本
+
+`params.module` 和 `params.script` 按普通函数体执行。含有 `await` 的示例可在浏览器控制台或 `async` 回调中试用。要在启动文件中等待异步操作，返回 Promise。下面读取的是已经缓存的播放列表。本次清单里的音频导入要等到 `:import`。
+
+```javascript function-body
+return (async () => {
+  const list = await maplebirch.audio.getPlaylist('myMod');
+  console.log(list.length);
+})();
+```
+
+需要同时使用多个文件里的逻辑时，先打包成普通 JS，或用 `maplebirch.define` 暴露模块。文件之间不共享局部变量。
+
 ## 按配置字段查指南
 
 下面的路径从 `addonPlugin[].params` 开始。`framework` 可以写单个对象，也可以写成数组，每个对象可组合使用下列字段。
@@ -76,7 +89,7 @@ general:
 | 侧栏、菜单、正文和链接   | `framework.addto` + `framework.widget`      | [查区域 ID](../ui/zones.md) · [配置 MenuBig 和 MenuSmall](../ui/zone-config.md#侧栏按钮) |
 | 玩家衣物、套装和部位     | `framework.clothes`                         | [files、patch、sets、slots](../char/clothes.md)                                          |
 | 地点、古董、物品、奖励等 | `framework.places`、`framework.antiques` 等 | [全部数据字段](../data/overview.md#按游戏内容查字段)                                     |
-| NPC 资源                 | `npc`                                       | [具名 NPC](../npc/named-npc.md) · [NPC 衣柜](../npc/clothes.md)                          |
+| NPC 资源                 | `npc`                                       | [五个 NPC 字段](../npc/overview.md#清单配置) · [NPC 衣柜](../npc/clothes.md)             |
 | 翻译和音频               | `language`、`audio`                         | [译文](../ui/i18n.md) · [音频目录](../gameplay/audio.md)                                 |
 
 ## 配置与 API 速查
@@ -93,7 +106,24 @@ general:
 | `params.language`                                                | string[] / object | 否   | —      | [翻译导入](../ui/i18n.md)                                |
 | `params.audio`                                                   | string[]          | 否   | —      | [音频目录](../gameplay/audio.md)                         |
 | `params.framework`                                               | object / object[] | 否   | —      | [区域、服装和游戏数据](#按配置字段查指南)                |
-| `params.npc`                                                     | object / object[] | 否   | —      | [NPC 资源](../npc/named-npc.md)                          |
+| `params.npc`                                                     | object            | 否   | —      | [NPC 配置字段](../npc/overview.md#清单配置)              |
+
+### 同时加载脚本和数据
+
+以下对象替换 `addonPlugin[]` 中框架条目的整个 `params`。同一模组只保留一个 `maplebirchAddon` 条目，框架读取第一个匹配项。
+
+```json
+{
+  "script": ["framework.js"],
+  "framework": [
+    { "tips": { "general": ["图书馆的借书记录可以在日志里查看。"] } },
+    { "addto": "Journal", "widget": "LibraryLog" }
+  ],
+  "npc": { "Stats": { "booksLent": 0 } }
+}
+```
+
+`framework.js` 放入 `additionFile`。将定义 `LibraryLog` 的 Twee 文件放入 `tweeFileList`。普通脚本先运行，`framework` 和 `npc` 随后处理。要查询配置登记结果，请在 `:import` 回调中读取。
 
 ## 常见问题与排错
 

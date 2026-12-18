@@ -101,6 +101,7 @@ Prefer `Object.merge()`, `Object.append()`, `Object.cover()`, `Array.merge()`, `
 | `maplebirch.utils.clone(source, deep, proto)`       | Clone a value                                            |
 | `maplebirch.utils.equal(a, b)`                      | Deep equality check                                      |
 | `maplebirch.utils.defaults(target, defaults)`       | Fill missing fields, preserving arrays and `null`        |
+| `maplebirch.utils.fill(target, defaults)`           | [Fill missing values](#fill)                             |
 | `maplebirch.utils.merge(target, ...sources)`        | Recursive merge; arrays merge by index                   |
 | `maplebirch.utils.append(target, ...sources)`       | Recursive merge; arrays append                           |
 | `maplebirch.utils.cover(target, ...sources)`        | Recursive merge; arrays replace                          |
@@ -162,6 +163,22 @@ const same = maplebirch.utils.equal(dataA, dataB); // true
 ```
 
 `equal()` performs deep comparison, which is useful for objects, arrays, and nested structures.
+
+### fill
+
+`maplebirch.utils.fill(target, defaults)` fills `undefined` properties in place. It descends into plain objects and retains existing arrays, `null`, `false` and `0`. Use it to add new settings to a save.
+
+```javascript
+const prefs = { hints: false, count: 0, menu: { tabs: ['map'] } };
+const result = maplebirch.utils.fill(prefs, {
+  hints: true,
+  count: 5,
+  menu: { tabs: ['home'], compact: true }
+});
+console.log(result === prefs, prefs.menu);
+```
+
+Expect `true` and `{ tabs: ['map'], compact: true }`. New arrays from the defaults are copied.
 
 ### merge / append / cover
 

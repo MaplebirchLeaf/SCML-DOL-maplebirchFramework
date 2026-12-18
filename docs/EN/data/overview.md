@@ -19,6 +19,13 @@ Put static data in `addonPlugin[].params.framework` in [boot.json](../core/boot.
 | [Fishing spot weights](items.md#fishing-spot-weights) | `locations`            | `fishing.configure`               |
 | [Medicine drawer](items.md#medicine-drawer)           | Script only            | `pills.add`                       |
 
+The following fields also go under `framework`. Follow the linked guides for their individual formats.
+
+| Feature                                          | `framework` field  | Script API                               |
+| ------------------------------------------------ | ------------------ | ---------------------------------------- |
+| [Insert a widget](../ui/zone-config.md)          | `addto` + `widget` | `tool.zone.addTo`                        |
+| [Clothes, outfits and slots](../char/clothes.md) | `clothes`          | `char.clothes.set` / `char.clothes.slot` |
+
 ## Load two data files
 
 Merge the object below into `addonPlugin[].params`. Include both files under `data/` in the ZIP.
@@ -76,6 +83,12 @@ console.log(V.foodstuff.my_mod_berry.amount); // 0
 | `traits`                                    | Array with `title` and `name` per entry                  |
 | `tips`                                      | Array of strings or a map of categories to string arrays |
 | Multiple files for a field                  | `"foodstuff": ["data/fruit.yaml", "data/dishes.json"]`   |
+
+### Paths and inline data
+
+- Each data field in the table accepts inline data, one path or an ordered list of paths. Use `.json`, `.yaml` or `.yml`. Put the field’s value at the file root and list each file in `additionFile`.
+- Supply `key` on each entry of a keyed array. Keep paths and objects in separate arrays. `traits` takes an array of objects. A string array under `tips` counts as paths only if every string has a supported file extension.
+- `places` defines locations and housing. `locations` configures fishing weights. Use `location.configure` from a script to add location images.
 
 ## Custom data extensions
 

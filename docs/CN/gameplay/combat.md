@@ -12,14 +12,17 @@
 
 ```javascript
 maplebirch.combat.actions.reg({
-  id: 'myMod:quickStrike',
+  id: 'myMod:steady',
   actionType: 'leftaction',
-  cond: () => V.stamina >= 20,
-  display: () => 'Quick strike',
-  value: () => 'myModQuickStrike',
-  effect: '<<stamina -20>>'
+  cond: () => V.control >= 20 && V.pain >= 2,
+  display: () => '稳住呼吸',
+  value: () => 'myModSteady',
+  effect: '<<if $control gte 20 and $pain gte 2>><<combatcontrol -2>><<pain -2 1>><</if>>'
 });
 ```
+
+> [!NOTE]
+> 这个动作在自控力至少为 20、疼痛至少为 2 时显示。战斗中 `<<combatcontrol -2>>` 通常消耗 20 点自控力。`<<pain -2 1>>` 把默认倍率从 4 改为 1，实际减痛仍受体温影响。结算前再检查一次，避免条件改变后扣费。
 
 ## 常用配置与场景
 
@@ -53,16 +56,18 @@ maplebirch.combat.actions.reg(configA, configB, configC);
 
 #### 动作示例
 
+下面把快速示例的效果移到 widget 中。两种写法选一种即可。`reg` 允许同一 ID 登记多条动作。
+
 ```javascript
 maplebirch.combat.actions.reg({
-  id: 'myMod:quickStrike',
+  id: 'myMod:steady',
   actionType: 'leftaction',
-  cond: () => V.stamina >= 20,
-  display: () => '快速打击',
-  value: () => 'myModQuickStrike',
-  color: 'brat',
+  cond: () => V.control >= 20 && V.pain >= 2,
+  display: () => '稳住呼吸',
+  value: () => 'myModSteady',
+  color: 'green',
   difficulty: () => '<span class="green">（简单）</span>',
-  effect: '<<myModQuickStrikeEffect>>'
+  effect: '<<myModSteadyEffect>>'
 });
 ```
 
@@ -70,18 +75,20 @@ maplebirch.combat.actions.reg({
 
 ```twee
 :: My Mod Combat Effects [widget]
-<<widget "myModQuickStrikeEffect">>
-  你挥出左拳。
-  <<stamina -20>>
+<<widget "myModSteadyEffect">>
+  <<if $control gte 20 and $pain gte 2>>
+    你放慢呼吸，疼痛减轻了一些。
+    <<combatcontrol -2>><<pain -2 1>>
+  <</if>>
 <</widget>>
 ```
 
-当玩家选中这个按钮后，`$leftaction` 会变成 `myModQuickStrike`。进入 `effectsman` 时，框架会在手部动作区生成并执行类似这样的片段：
+当玩家选中这个按钮后，`$leftaction` 会变成 `myModSteady`。进入 `effectsman` 时，框架会在手部动作区生成并执行类似这样的片段：
 
 ```twee
-<<if $leftaction is "myModQuickStrike">>
-  <<set $leftaction to 0>><<set $leftactiondefault to "myModQuickStrike">>
-  <<myModQuickStrikeEffect>>
+<<if $leftaction is "myModSteady">>
+  <<set $leftaction to 0>><<set $leftactiondefault to "myModSteady">>
+  <<myModSteadyEffect>>
 <</if>>
 ```
 
@@ -89,21 +96,28 @@ maplebirch.combat.actions.reg({
 
 ### 动作配置
 
-| 字段           | 类型                     | 必填 | 默认值    | 说明/示例                                             |
-| -------------- | ------------------------ | ---- | --------- | ----------------------------------------------------- |
-| `id`           | `string`                 | 是   | —         | 动作唯一标识，建议带模组名前缀                        |
-| `actionType`   | `ActionType(s)`          | 是   | —         | 要添加到哪个动作列表                                  |
-| `cond(ctx)`    | `callback`               | 是   | —         | 返回 `true` 时显示按钮                                |
-| `display(ctx)` | `callback`               | 是   | —         | 按钮显示文本                                          |
-| `value(ctx)`   | `callback`               | 是   | —         | 选中后写入 `$leftaction` 等动作变量的值               |
-| `effect`       | `string/callback`        | 否   | —         | 选中该动作后在 `effectsman` 中执行的 Twine 文本或函数 |
-| `color`        | `string/callback`        | 否   | `white`   | 按钮/列表颜色，默认 `white`                           |
-| `base`         | `string/number`          | 否   | —         | 自定义动作借用同部位、同遭遇的原版动作提示            |
-| `difficulty`   | `string/callback`        | 否   | —         | 追加在原版提示后的文字                                |
-| `combatType`   | `CombatType(s)/callback` | 否   | `Default` | 战斗类型或类型数组，默认 `Default`                    |
-| `order`        | `number/callback`        | 否   | `-4`      | 在完整动作列表中的插入位置，默认 `-4`                 |
+| 字段           | 类型                     | 必填 | 默认值    | 说明/示例                                               |
+| -------------- | ------------------------ | ---- | --------- | ------------------------------------------------------- |
+| `id`           | `string`                 | 是   | —         | 动作唯一标识，建议带模组名前缀                          |
+| `actionType`   | `ActionType(s)`          | 是   | —         | 要添加到哪个动作列表                                    |
+| `cond(ctx)`    | `callback`               | 是   | —         | 返回 `true` 时显示按钮                                  |
+| `display(ctx)` | `callback`               | 是   | —         | 按钮显示文本                                            |
+| `value(ctx)`   | `callback`               | 是   | —         | 选中后写入 `$leftaction` 等动作变量的值                 |
+| `effect`       | `string/callback`        | 否   | —         | Twee 文本或返回文本的函数，文本在对应遭遇的效果宏中执行 |
+| `color`        | `string/callback`        | 否   | `white`   | 按钮/列表颜色，默认 `white`                             |
+| `base`         | `string/number`          | 否   | —         | 自定义动作借用同部位、同遭遇的原版动作提示              |
+| `difficulty`   | `string/callback`        | 否   | —         | 追加在原版提示后的文字                                  |
+| `combatType`   | `CombatType(s)/callback` | 否   | `Default` | 战斗类型或类型数组，默认 `Default`                      |
+| `order`        | `number/callback`        | 否   | `-4`      | 在完整动作列表中的插入位置，默认 `-4`                   |
 
-除 `id`、`actionType` 外，多数字段都支持函数。函数会收到 `ctx` 参数。
+`reg` 的 `cond`、`display`、`value` 要写成函数。`ctx` 随调用阶段变化。`value` 可能被多次求值，请始终返回稳定的动作值。
+
+| 回调场景        | 可读取的 `ctx` 字段                                                                        |
+| --------------- | ------------------------------------------------------------------------------------------ |
+| 生成列表        | `actionType`、`combatType`、`originalCount`（修改前的条目数）                              |
+| `modify` 命中后 | 额外提供 `id`、`action`（原值）、`label`（当前标签）                                       |
+| 颜色与提示      | `action` 和 `combatType`。颜色回调另有 `encounterType`，提示回调可能提供 `actionType`      |
+| 拼装 `effect`   | `id`、`actionType`、`combatType`。此时尚未判断玩家是否选中，改变量的操作放在返回的 Twee 里 |
 
 > [!TIP]
 > `order` 会把模组动作插入原版动作列表：非负数从列表开头按 `0` 计数，负数从列表末尾反向定位。默认 `-4` 会将动作放在原版倒数四项之前。可通过 `ctx.originalCount` 把动作放到原版动作之后。
@@ -138,20 +152,43 @@ maplebirch.combat.actions.reg({
 maplebirch.combat.actions.reg({
   id: 'myMod:guard',
   actionType: ['leftaction', 'rightaction'],
-  cond: () => V.stamina >= 10,
+  cond: () => V.control >= 10 && V.pain >= 1,
   display: () => '格挡',
   value: () => 'myModGuard',
-  effect: '<<myModGuardEffect>>'
+  effect: '<<if $control gte 10 and $pain gte 1>><<combatcontrol -1>><<pain -1 1>><</if>>'
 });
 ```
 
-不同遭遇提供的列表并不相同：挣扎有左右手、脚和嘴。虫群与机械有左右手和脚。
+#### 遭遇类型 combatType
 
-吞食有左右手。触手有左右手、脚、嘴、阴茎、阴道、肛门和胸部。
+| 值         | 可用位置                                |
+| ---------- | --------------------------------------- |
+| `Default`  | 常规战斗，省略时使用                    |
+| `Self`     | 自身动作，按原版当前可用的列表显示      |
+| `Struggle` | 挣扎，双手、脚和嘴                      |
+| `Swarm`    | 群体，双手和脚                          |
+| `Vore`     | 吞食，双手                              |
+| `Machine`  | 机械，双手和脚                          |
+| `Tentacle` | 触手，除 `thighaction` 外的八个动作列表 |
 
-只在原版实际生成的列表中注册动作。
+调试时可以传入一张临时选项表，确认动作属于哪个列表。下例结束后会移除测试动作。
 
-同一动作适用于多种遭遇时，可写 `combatType: ['Default', 'Struggle']`，不必重复注册。
+```javascript
+const actions = maplebirch.combat.actions;
+actions.reg({
+  id: 'myMod:wait',
+  actionType: 'leftaction',
+  combatType: ['Default', 'Struggle'],
+  cond: () => true,
+  display: () => maplebirch.tool.label('Wait', '等待'),
+  value: () => 'myModWait',
+  order: ctx => ctx.originalCount
+});
+console.log(actions.patchOptions({}, 'leftaction', 'Struggle'));
+actions.remove('myMod:wait');
+```
+
+`actions.remove(id)` 移除该 ID 在所有部位的 `reg` 条目。`modify` 规则单独保存，要临时停用修改可让显示回调返回原始 `ctx.label`。`cond` 返回 `false` 会隐藏整项。
 
 #### 修改原版按钮
 
@@ -167,7 +204,7 @@ maplebirch.combat.actions.modify({
 });
 ```
 
-`cond(ctx)` 返回 `false` 会隐藏该选项。`order` 是在原有选项中从 `0` 开始的目标位置。
+`cond(ctx)` 返回 `false` 会隐藏该选项。`modify` 的 `order` 是从 `0` 开始的绝对位置，负数按 `0` 处理。
 
 `ctx.label` 是原有显示文本。若要调整 `Ask` 下拉框中的某个请求，使用 `actionType: 'ask'` 和对应的 `$askAction` 值。
 
@@ -175,17 +212,16 @@ maplebirch.combat.actions.modify({
 
 #### 动作效果 effect
 
-`effect` 用于填写动作被选中后要执行的 Twine 内容。推荐写成一个 widget：
+在 `actions.reg({ …, effect })` 中传入选中后执行的 Twine 内容。下面两种写法选一种。第一种直接调用 widget。
 
 ```javascript
-effect: '<<myModGuardEffect>>';
+const effect = '<<myModSteadyEffect>>';
 ```
 
-也可以写成函数：
+第二种根据动作栏选择要执行的内容。
 
 ```javascript
-effect: ctx =>
-  ctx.actionType === 'leftaction' ? '<<myModLeftGuardEffect>>' : '<<myModRightGuardEffect>>';
+const effect = ctx => (ctx.actionType === 'leftaction' ? '<<myModSteadyEffect>>' : '');
 ```
 
 框架会自动为 `effect` 外层包上动作判断，并把对应动作变量设回 `0`，同时更新默认动作：
@@ -272,10 +308,10 @@ maplebirch.combat.actions.reg({
 #### 动作检查
 
 > [!IMPORTANT]
-> `cond` 仅用于显示判断，不要在里面修改游戏状态；效果 widget 中须重新核对执行条件（例如体力和剧情标记在结算前可能已变化）。
+> `cond` 仅用于显示判断，不要在里面修改游戏状态；效果 widget 中须重新核对执行条件（例如自控力和剧情标记在结算前可能已变化）。
 
 - `value` 不要和原版动作或其他模组动作重复，建议带模组名前缀。
-- `effect` 中可以写文本，也可以调用宏、修改变量、消耗体力、改变 NPC 状态。
+- `effect` 中可以写文本，也可以调用宏、修改变量、消耗自控力、改变 NPC 状态。
 - 如果动作只适用于特殊战斗，请设置 `combatType`。
 
 ### 同伴行动
@@ -426,6 +462,19 @@ flowchart TD
 | `members`                           | 当前有效且仍在场的同伴快照数组                       |
 | `damage(amount)`                    | 返回计入同伴增幅的伤害，不直接扣除敌方生命           |
 | `pain(amount, modifier = 4)`        | 返回计入同伴减免的疼痛增量，不直接修改疼痛           |
+
+#### 查询队伍
+
+```javascript
+const team = maplebirch.combat.companions;
+if (team.started) {
+  console.table(
+    team.members.map(({ source, key, health, healthmax }) => ({ source, key, health, healthmax }))
+  );
+}
+```
+
+`started` 表示这场战斗已有同伴记录，队伍可能已经无人行动。`members` 只返回仍在场且能找到原始人物的成员。`source` 为 `named` 或 `per`，`key` 分别对应 `C.npc` 或 `V.per_npc` 的键。`get(npc)` 接收原始人物对象。`clear()` 删除整支队伍的战斗记录，单人离场使用 `leave(npc)`。
 
 ## 常见问题与排错
 

@@ -86,7 +86,11 @@ maplebirch.char.use(
   {
     my_mod_overlay: {
       srcfn: () => 'img/myMod/overlay.png',
-      showfn: () => true
+      showfn: () => true,
+      zfn: () => maplebirch.char.ZIndices.hair,
+      alphafn: () => (V.myMod?.dim ? 0.4 : 1),
+      dx: 4,
+      dy: -2
     }
   },
   'main'
@@ -107,19 +111,21 @@ maplebirch.char.use(layers, name => name.startsWith('main'));
 
 ##### 图层字段
 
-| 字段                 | 说明             |
-| :------------------- | :--------------- |
-| `srcfn(options)`     | 返回图层图片路径 |
-| `masksrcfn(options)` | 返回遮罩图片路径 |
-| `showfn(options)`    | 返回是否显示     |
-| `zfn(options)`       | 返回图层层级     |
-| `filtersfn(options)` | 返回滤镜列表     |
-| `animation`          | 动画标识         |
+最少指定 `show`、`src` 和数值层级 `z`。固定值直接写字段，动态值在字段名后加 `fn`，例如 `alpha: 0.5` 或 `alphafn: options => options.myMod?.dim ? 0.4 : 1`。`options` 是本次渲染参数。
 
-`options` 是原版模型渲染传入的参数，里面会包含角色状态、外观选项和框架扩展字段。
+| 字段                                         | 默认值或用法                                                                                          |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `show` / `src` / `z`                         | 默认隐藏。图片路径为空也会隐藏。层级越高越靠前，可从 `maplebirch.char.ZIndices` 取值                  |
+| `alpha` / `maskAlpha`                        | 图层和遮罩的不透明度。`alpha` 默认 `1`，半透明用 `0.5`                                                |
+| `masksrc` / `maskBlendMode`                  | 遮罩图路径和遮罩混合方式。默认 `destination-in`，保留遮罩覆盖的部分                                   |
+| `dx` / `dy` / `width` / `height`             | 像素偏移与尺寸。正向右、向下。固定偏移用 `dx` 和 `dy`，动画的 `frameDx` 和 `frameDy` 在每次编译时归零 |
+| `brightness` / `contrast` / `desaturate`     | 亮度、对比度、去色，默认依次为 `0`、`1`、`false`                                                      |
+| `blend` / `blendMode` / `compositeOperation` | 着色值、混合模式和画布合成方式。前两项默认空字符串                                                    |
+| `filters`                                    | 滤镜数组。填滤镜对象或 `options.filters` 中已存在的键                                                 |
+| `animation` / `scale` / `worn`               | 已登记的动画、缩放、穿戴数据。未指定缩放时沿用模型设置。普通静态贴图可以省略这三项                    |
 
 > [!IMPORTANT]
-> `showfn` 和 `srcfn` 会在每次渲染时求值，只应读取状态，不要在里面修改 `V` 中的游戏变量。当 `showfn` 返回假值时，框架会自动将对应图层的 `srcfn` 拦截为空字符串。
+> `showfn` 等回调可能被重复求值，只读取状态。图层隐藏时，原版通常跳过后续求值。不要在 `srcfn` 里修改存档。
 
 ### 渲染回调
 
@@ -186,8 +192,7 @@ maplebirch.char.use({
   my_mod_halo: {
     srcfn: () => 'img/myMod/halo.png',
     showfn: options => options.myMod?.hasHalo,
-    zfn: () => maplebirch.char.ZIndices.hair,
-    animation: 'idle'
+    zfn: () => maplebirch.char.ZIndices.hair + 1
   }
 });
 ```
@@ -203,6 +208,36 @@ maplebirch.char.use({
 给玩家和 NPC 做外观选项时，用 `maplebirch.char.colours('hair')` 取发色。瞳色用 `eyes`，妆容用 `lipstick`、`eyeshadow`、`mascara` 或 `blusher`。
 
 每项用 `name` 显示名称、`css` 设置颜色，保存时只写 `key`。编辑已有发色或瞳色时，把当前值作为第二个参数传入，保留模组自定义色。
+
+进入新游戏后，可在控制台分别检查自然瞳色、实际可选发色和脸部资源路径。`naturalColours` 只接受 `hair` 或 `eyes`，返回原版标记为自然色的键。
+
+```javascript
+const { char } = maplebirch;
+console.log(char.naturalColours('eyes'));
+console.table(char.colours('hair', C.npc.Robin.hairColour));
+console.log(char.canvas.face.parts('default', 'default'));
+```
+
+### 玩家桌宠
+
+在已显示正文和玩家立绘的页面试用。`render` 接受元素或 CSS 选择器。以下示例临时把玩家模型放进正文，与设置页共用同一个桌宠，切换段落后移除。
+
+```javascript
+const box = document.createElement('div');
+document.getElementById('passage-content').append(box);
+const pet = maplebirch.char.pet;
+pet.render(box, { floating: false, scale: 0.75, mask: 25, rotation: 0 });
+maplebirch.once(':passageinit', () => pet.unmount());
+```
+
+| 选项                  | 初始值           | 用途                                               |
+| --------------------- | ---------------- | -------------------------------------------------- |
+| `floating` / `locked` | `true` / `false` | 浮动显示、锁定拖动。嵌入页面时用 `floating: false` |
+| `scale`               | `1`              | 对 256 像素的画布缩放，范围 0.5～1                 |
+| `mask` / `rotation`   | `25` / `0`       | 遮罩位置 −128～128，角度 −90°～90°                 |
+| `animated`            | `false`          | 是否播放动画。跟随游戏设置时读取侧栏动画开关       |
+
+后续 `render` 或 `configure` 只更新传入的选项，容器或模型未就绪时 `render` 返回 `false`。`pet.sync()` 按玩家设置恢复显示，关闭状态下移除桌宠。
 
 ### 脸型与仪态资源
 

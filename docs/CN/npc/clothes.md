@@ -224,7 +224,8 @@ console.log(outfit.upper?.name);
 ```javascript
 const { wardrobe } = maplebirch.npc.Clothes;
 wardrobe.modify('type:human', (clothes, { slot }) => {
-  if (V.NPCList[slot].role === 'guard' && clothes.upper) clothes.upper.colour = 'blue';
+  if (slot != null && V.NPCList[slot].role === 'guard' && clothes.upper)
+    clothes.upper.colour = 'blue';
 });
 ```
 

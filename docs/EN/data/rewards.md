@@ -67,6 +67,9 @@ maplebirch.tool.patch.traits.add({
 | `has`     | boolean/function | Whether the trait is active, defaults to `false`                            |
 | `text`    | string/function  | Description text, defaults to `""`                                          |
 
+> [!IMPORTANT]
+> In [`framework.traits`](overview.md) JSON or YAML, supply both `title` and `name`. Use strings for `colour` and `text`. Set `has` to a boolean or a condition string. It defaults to `false`. Use `traits.add` in JavaScript for overrides and computed text. The file loader ignores `replace`.
+
 #### Categories and overrides
 
 `replace` matches names before rendering and keeps the original position. Strings match exactly, while regular expressions can match both English and Chinese native names.

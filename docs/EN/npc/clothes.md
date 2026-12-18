@@ -218,7 +218,8 @@ A content mod can also apply its own uniform template with `wardrobe.put`. This 
 ```javascript
 const { wardrobe } = maplebirch.npc.Clothes;
 wardrobe.modify('type:human', (clothes, { slot }) => {
-  if (V.NPCList[slot].role === 'guard' && clothes.upper) clothes.upper.colour = 'blue';
+  if (slot != null && V.NPCList[slot].role === 'guard' && clothes.upper)
+    clothes.upper.colour = 'blue';
 });
 ```
 

@@ -113,6 +113,16 @@ roll(100); // 每次结果一致
 roll(100); // 与上方一致
 ```
 
+`reset(seed)` 和给 `seed` 赋值一样，都会清空历史并把指针归零。省略种子时使用当前时间。历史最多保留 100 次抽取，`back` 和 `forward` 只能在这段历史内移动。
+
+```javascript
+const rng = maplebirch.tool.rand.create();
+rng.reset(42);
+const first = rng.int(1, 6);
+rng.reset(42);
+console.log(rng.int(1, 6) === first);
+```
+
 #### 百分比判定
 
 `percent()` 返回 `1-100`，适合百分比判断。

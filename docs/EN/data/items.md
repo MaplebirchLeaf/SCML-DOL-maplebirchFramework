@@ -94,6 +94,56 @@ maplebirch.tool.patch.foodstuff.add('my_mod_berry', {
 > [!NOTE]
 > `icon` defaults to `${key}.png` and `prop_folder` defaults to `ingredient`. Your mod must supply the corresponding icon and prop image assets for custom items.
 
+#### Growing, selling and substituting ingredients
+
+Point `framework.foodstuff` at `data/orchard.yaml`. Keep both entries in this file. Strawberries can replace orchard berries in any recipe. Honey can replace sugar only in this dessert.
+
+```yaml
+orchard_berry:
+  name: orchard berry
+  plural: orchard berries
+  cn: { name: 果园浆果 }
+  category: fruit
+  ingredient_alternatives: { normal: [strawberry], lewd: [] }
+  tending:
+    planting_bed: earth
+    growth_days: 7
+    yield_multiplier: 1
+    seasons: [summer, autumn]
+    affected_by_tending_skill: true
+    has_seeds: true
+    tags: []
+    featCost: 5
+  shop: { sell_price: 60, available_in: [supermarket], bought_in_bulk: 3, stall_size: small }
+orchard_dessert:
+  name: orchard dessert
+  category: dish
+  cn: { name: 果园甜点, recipe_name: 制作果园甜点 }
+  recipe:
+    recipe_name: make orchard dessert
+    ingredients: [orchard_berry, sugar]
+    ingredient_alternatives:
+      normal: { sugar: [honey] }
+    difficulty: 1
+    cook_minutes: 15
+    servings: 2
+    tags: []
+  food: { handheld_gift: true, tags: [sweet] }
+```
+
+| Field                                                                    | Values and defaults                                                                                                                                                                                           |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cn`                                                                     | Chinese `name`, `singular`, `plural` and `recipe_name`. The singular falls back to the name. The plural falls back to the singular, then the name. Recipe translations require an existing `recipe_name`      |
+| `tending.planting_bed` / `seasons`                                       | `earth` or `water`. Use `spring`, `summer`, `autumn` and `winter` in the season array                                                                                                                         |
+| `tending.growth_days` / `yield_multiplier` / `affected_by_tending_skill` | Days to maturity, yield multiplier and whether tending skill affects the crop                                                                                                                                 |
+| `tending.has_seeds` / `seed_name` / `featCost` / `tags`                  | Seed availability, seed name, feat point cost and an array of game tags                                                                                                                                       |
+| `shop.bought_in_bulk` / `stall_size`                                     | Units per purchase and stall size, `small` or `large`                                                                                                                                                         |
+| `recipe`                                                                 | Set `recipe_name`, `difficulty`, `cook_minutes` and `servings` for the name, difficulty, cooking time in minutes and portions. `ingredients` contains item IDs. Both `ingredients` and `tags` default to `[]` |
+| `food.handheld_gift` / `is_fishing_bait`                                 | The first marks a handheld gift. The second is a bait flag at the item root. See the fishing section for bait registration                                                                                    |
+
+> [!IMPORTANT]
+> For item-level `ingredient_alternatives`, supply both `normal` and `lewd` arrays. Use `[]` for an unused group because the game iterates them directly. Under `recipe.ingredient_alternatives`, map each ingredient ID to an array of substitutes. A recipe can supply only `normal`. Register the substitute items too.
+
 #### Recipe example
 
 ```javascript

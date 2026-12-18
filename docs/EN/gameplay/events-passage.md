@@ -97,7 +97,7 @@ For example, show a weekend café tip and wait an hour before showing it again, 
 ```javascript
 maplebirch.dynamic.State.add('append', 'cafe:tip', {
   extra: { passage: ['Cafe'] },
-  cond: [() => maplebirch.dynamic.Time.matches({ weekDay: [1, 7] }), () => V.myMod.open],
+  cond: [() => maplebirch.dynamic.Time.matches({ weekDay: [1, 7] }), () => V.myMod?.open],
   cooldown: 3600,
   output: 'cafeTip'
 });
@@ -108,6 +108,23 @@ Story, time and weather events share `cooldown`. Each save keeps its timers.
 Weather cooldowns limit re-entry only. Use `once` to remove an event for the current run.
 
 Save permanent quest completion in your own mod data.
+
+#### Check a cooldown
+
+Run this in the game to print the seconds remaining for the café tip. Check registration by ID in `State.events.gate` or `State.events.append`. Calling `State.trigger` actually runs eligible events in that group, starting cooldowns and consuming one-time events.
+
+```javascript
+const { dynamic } = maplebirch;
+const id = 'cafe:tip';
+if (dynamic.State.events.append.has(id)) {
+  const { last } = dynamic.timer('append:' + id);
+  const now = dynamic.now;
+  const remaining = last == null || now < last ? 0 : Math.max(0, last + 3600 - now);
+  console.log(remaining);
+}
+```
+
+In DoL, `dynamic.now` is the game timestamp in seconds. The first call to `timer('group:eventID')` creates a record in the current game. For events with a cooldown, `last` records the last successful trigger. The wait is zero before the first trigger or after travelling back past `last`. Passage and story conditions still apply.
 
 ### Events before the passage
 

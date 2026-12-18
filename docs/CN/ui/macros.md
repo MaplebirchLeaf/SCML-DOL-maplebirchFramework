@@ -273,6 +273,23 @@
 
 相关功能见 [文本工具](#文本构建与输出)。
 
+### 属性变化提示
+
+在段落显示后运行下面的脚本。两个方法都返回可插入页面的 `DocumentFragment`，实际数值要由剧情另行结算。
+
+```javascript
+const macro = maplebirch.tool.macro;
+const hint = macro.statChange('Trust', 2, 'green', () => V.myMod?.showHints !== false);
+document.getElementById('passage-content').append(hint, macro.grace(1, 'monk'));
+```
+
+| 方法                                            | 显示规则                                                                                                       |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `statChange(label, amount, colour, condition?)` | `label` 是显示文字，`colour` 是颜色类名。数值去掉小数后，每一点对应一个加号或减号。省略 `condition` 时默认显示 |
+| `grace(amount, expectedRank?)`                  | 显示 `Grace`，增加用绿色，减少用红色。角色须有神殿身份。填写 `monk`、`priest` 或 `bishop` 时，达到该等级后隐藏 |
+
+隐藏数值、条件不满足、数值无效或取整为零时，返回空片段。
+
 ### maplebirchReplace
 
 让原版 `<<overlayReplace>>` 负责开关浮窗，再用指定宏替换 `#customOverlayContent`。再次打开同名浮窗会关闭它。

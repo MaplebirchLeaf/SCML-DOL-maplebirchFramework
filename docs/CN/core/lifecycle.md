@@ -478,7 +478,13 @@ maplebirch.tool.onInit('MyModInitWidget');
 | ----------------- | ------------------ | --------------------------------------------------------------------------------------- |
 | `:indexedDB`      | —                  | 声明对象存储，数据库即将打开                                                            |
 | `:idbReady`       | —                  | 数据库已可读写                                                                          |
+| `:addon:early`    | `addon`            | 早期加载结束。要监听此事件，在 `params.module` 的 `preInit` 中订阅                      |
+| `:addon:prepare`  | `addon`            | 普通脚本已运行，开始处理各模组排队的配置                                                |
 | `:import`         | —                  | 配置处理完毕，仍可在区域合并前提交修改                                                  |
+| `:addon:zones`    | `addon`            | 生成区域和段落补丁，新增规则应在之前的 `:import` 提交                                   |
+| `:addon:patch`    | `addon`            | 开始合并游戏脚本和样式                                                                  |
+| `:addon:patched`  | `addon`            | 加载器已完成本轮合并                                                                    |
+| `:addon:preload`  | `addon`            | 加载器预载结束                                                                          |
 | `:modLoaderEnd`   | —                  | 加载器结束，框架控制面板已初始化                                                        |
 | `:sugarcube`      | —                  | 脚本运行完毕，已能访问 SugarCube                                                        |
 | `:storyinit`      | —                  | StoryInit 末尾，原版 widget 和静态目录已就绪                                            |
@@ -490,7 +496,7 @@ maplebirch.tool.onInit('MyModInitWidget');
 | `:passageend`     | `passage, content` | 段落结束                                                                                |
 | `:onSave`         | `save`             | 写出存档前                                                                              |
 | `:onLoad`         | `save`             | 读取存档前                                                                              |
-| `:variable`       | `source`           | 原版初始化或检查存档后补齐变量                                                          |
+| `:variable`       | `source`           | 原版宏执行后补值。`source` 为 `gameStartOnly`、`variablesStart2` 或 `backComp`          |
 | `:options`        | `action`           | 成功重置或恢复设置后收到 `reset` 或 `restore`                                           |
 | `:language`       | `language`         | 切换后的语言代码，重复选择当前语言不会通知                                              |
 | `:npcInit`        | `name`             | 完成该角色的首次初始化                                                                  |
@@ -506,6 +512,16 @@ maplebirch.tool.onInit('MyModInitWidget');
 自定义事件可直接使用模组自己的名称。
 
 `:sugarcube`、`:storyinit`、`:onSave`、`:onLoad`、`:variable`、`:npcInit`、`:npcInject`、`:modifyWeather` 和 `:options` 在原版调用栈内同步执行。返回 Promise 会记录错误，框架会继续执行后续回调。
+
+### 检查加载结果
+
+在 `framework.js` 中检查[清单示例](boot.md#同时加载脚本和数据)的挂载结果。这时还没创建游戏变量，只检查登记信息。
+
+```javascript
+maplebirch.once(':import', () => {
+  console.log(maplebirch.tool.zone.play('Journal', 'Bedroom'));
+});
+```
 
 ## 常见问题与排错
 

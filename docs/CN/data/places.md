@@ -190,6 +190,24 @@ maplebirch.tool.patch.location.configure(
 );
 ```
 
+#### 动画图层
+
+假设 `forest_clearing` 已有图片目录和底图。将灯笼的连续帧横向拼在 `lantern.png` 里，每帧宽度与地点画布一致。把图片放进该地点的 `folder`，并打包进模组。
+
+```javascript
+maplebirch.tool.patch.location.configure(
+  'forest_clearing',
+  {
+    image: 'lantern.png',
+    condition: () => Time.hour >= 18,
+    animation: { frameDelay: 200, cycleDelay: 1000 }
+  },
+  { layer: 'emissive', element: 'lantern' }
+);
+```
+
+`image` 为文件名。`condition` 返回 `true` 时显示。静态指定帧用 `frame`（数字或返回数字的函数）。自动轮播用 `animation.frameDelay`，按原版约定填 50 毫秒的倍数。`animation.cycleDelay` 是两轮间的等待毫秒数，也可写返回数字的函数。`layer` 与 `element` 必须成对填写。`overwrite: true` 会替换整份地点配置，局部追加时省略。
+
 #### 合并配置
 
 不传 `layer` 和 `element` 时，会把 `config` 合并到该地点配置中。多次配置同一地点时，默认也会合并：
