@@ -196,12 +196,16 @@ export default class Model {
     const base = { name, slot, named, type, skin_type, show: sidebar.show };
     const form = Model.monster(type);
     const supported = maplebirch.npc.types.get(type)?.model ?? (type === 'human' || !!form);
-    if (!sidebar.model || !supported) {
+    const { wardrobe, art } = maplebirch.npc.Clothes;
+    const model = sidebar.model && supported;
+    const configured = model && named ? wardrobe.resolve(name, slot) : undefined;
+    if (!model || (named && !configured)) {
       if (!named) return;
       for (const key of Portraits.candidates(name, sidebar.display[name])) {
-        const art = maplebirch.npc.Clothes.art.get(name, key);
-        const portrait = art ? undefined : Portraits.resolve(name, key);
-        if (art || portrait) return { ...base, model: false as const, art, portrait };
+        const layers = art.get(name, key);
+        if (layers && (layers.body || Object.keys(layers.parts).length)) return { ...base, model: false as const, art: layers };
+        const portrait = Portraits.resolve(name, key);
+        if (portrait) return { ...base, model: false as const, portrait };
       }
       return;
     }
@@ -218,9 +222,7 @@ export default class Model {
         ballssize: npc.ballssize
       });
     const monster = !!form || scene?.monster === 'monster';
-    const basic = () => Outfit.basic(scene?.clothes ? scene : npc, seed, monster);
-    const outfit = maplebirch.npc.Clothes.wardrobe.worn(named ? name : 'type:' + type, basic, slot);
-    if (!named && !monster && (!outfit.upper || !outfit.lower)) return;
+    const outfit = configured ?? wardrobe.worn('type:' + type, () => Outfit.basic(npc, monster ? undefined : seed), slot);
     return {
       ...base,
       model: true as const,

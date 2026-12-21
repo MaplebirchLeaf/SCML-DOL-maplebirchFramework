@@ -3,18 +3,21 @@ import { weightedIndex } from '../../../../utils/array';
 import Diagnostics from '../../../../infra/Diagnostics';
 import type { Condition } from '../Clothes';
 import type NPCManager from '../../NPC';
+import type { ScheduleEntry } from '../Schedule';
 import { clone } from '../../../../utils';
 import dol from '../../Host';
-import { clothes_slots, type NPCClothesSlot, type NPCSidebarClothing } from '../Sidebar/Outfit';
+import Outfit, { clothes_slots, type NPCClothesSlot, type NPCSidebarClothing } from '../Sidebar/Outfit';
 
 type WardrobeClothing = Partial<NPCSidebarClothing>;
 export type WardrobeItem = Partial<Record<NPCClothesSlot, WardrobeClothing>>;
+type WardrobeFallback = WardrobeItem | (() => WardrobeItem);
 
 type WardrobeWetness = 'dry' | 'damp' | 'wet' | 'soaked';
-type WardrobeWetnessResolver = WardrobeWetness | (() => WardrobeWetness);
+type WardrobeWetnessResolver = WardrobeWetness | ((schedule: Readonly<ScheduleEntry>) => WardrobeWetness);
 
 interface WardrobeWearOptions {
   when?: Condition;
+  temporary?: boolean;
   wetness?: WardrobeWetnessResolver;
 }
 
@@ -28,10 +31,8 @@ type WardrobeWeightedChoice = readonly [key: string, weight: number];
 type WardrobeChoice = string | readonly WardrobeWeightedChoice[];
 type OutfitSource = string | (() => string);
 
-interface WearRule {
+interface WearRule extends WardrobeWearOptions {
   outfit: string | ((roll: number) => string);
-  cond?: Condition;
-  wetness?: WardrobeWetnessResolver;
 }
 
 interface CurrentWearRule {
@@ -41,10 +42,11 @@ interface CurrentWearRule {
 
 interface WetnessRule {
   wetness: WardrobeWetnessResolver;
-  cond?: Condition;
+  when?: Condition;
 }
 
 interface WardrobeProfile {
+  sets: Map<string, () => string>;
   locations: Map<string, WearRule[]>;
   global: WearRule[];
   wetness: WetnessRule[];
@@ -136,6 +138,13 @@ class Wardrobe {
     return predicate;
   }
 
+  public bySet(npcName: string, ...mappings: Readonly<Record<string, string>>[]): void {
+    const { sets } = this.profile(npcName);
+    for (const mapping of mappings) {
+      for (const set of Object.keys(mapping)) sets.set(set, () => mapping[set]);
+    }
+  }
+
   public wear(npcName: string, location: string | readonly string[], choice: WardrobeChoice, options?: Condition | WardrobeWearOptions): void {
     let outfit: WearRule['outfit'];
     if (typeof choice === 'string') {
@@ -164,15 +173,15 @@ class Wardrobe {
     }
     const profile = this.profile(npcName);
     const locations = typeof location === 'string' ? [location] : location;
-    const rule: WearRule = options != null && typeof options === 'object' && !Array.isArray(options) ? { outfit, cond: options.when, wetness: options.wetness } : { outfit, cond: options };
+    const rule: WearRule = options != null && typeof options === 'object' && !Array.isArray(options) ? { ...options, outfit } : { outfit, when: options };
     for (const item of locations) {
       const rules = item === '*' ? profile.global : this.location(profile, item);
       rules.push(rule);
     }
   }
 
-  public wet(npcName: string, wetness: WardrobeWetnessResolver, cond?: Condition): void {
-    this.profile(npcName).wetness.push({ wetness, cond });
+  public wet(npcName: string, wetness: WardrobeWetnessResolver, when?: Condition): void {
+    this.profile(npcName).wetness.push({ wetness, when });
   }
 
   public layer(npcName: string, source: OutfitSource, cond?: Condition): void {
@@ -221,39 +230,57 @@ class Wardrobe {
     this.profile(npcName).modifiers.push(modifier);
   }
 
-  public worn(npcName: string, fallback?: WardrobeItem | (() => WardrobeItem), slot?: number): WardrobeItem {
+  public worn(npcName: string, fallback?: WardrobeFallback, slot?: number): WardrobeItem {
+    return this.resolve(npcName, slot, fallback ?? (() => clone(this.templates.naked)))!;
+  }
+
+  public resolve(npcName: string, slot?: number, fallback?: WardrobeFallback): WardrobeItem | undefined {
     const profile = this.profiles.get(npcName);
-    const basic = () => (typeof fallback === 'function' ? fallback() : (fallback ?? clone(this.templates.naked)));
-    if (!profile) return basic();
+    if (!profile) return typeof fallback === 'function' ? fallback() : fallback;
     const ordinary = npcName.startsWith('type:');
-    const { location, activity } = ordinary ? { location: dol.variables.location, activity: undefined } : this.manager.Schedule.get(npcName).current;
-    const selected = this.match(profile.locations.get(location)) ?? this.match(profile.global);
-    const rule = this.choose(npcName, selected, ordinary, slot);
-    const wetness = this.resolveWet(this.match(profile.wetness)?.wetness ?? rule?.wetness);
+    const worn = (slot == null ? undefined : dol.variables.NPCList[slot]?.clothes) ?? (ordinary ? undefined : dol.characters.npc[npcName]?.clothes);
+    const set = worn?.set;
+    if (set === 'naked') return profile.sets.has(set) || fallback ? clone(this.templates.naked) : undefined;
+    const undies = Outfit.underwear(set);
+    const schedule: ScheduleEntry = ordinary ? { location: dol.variables.location } : this.manager.Schedule.get(npcName).current;
+    const selected = undies ? undefined : (this.match(profile.locations.get(schedule.location)) ?? this.match(profile.global));
+    const mapping = profile.sets.get(set);
+    let rule: CurrentWearRule | undefined;
+    if (!selected && mapping) rule = { key: mapping() };
+    else if (!undies) rule = this.choose(npcName, selected, ordinary, slot);
+    if (rule && !this.has(rule.key)) {
+      this.manager.log(`侧边栏服装配置 ${rule.key} 不存在`, 'WARN');
+      rule = undefined;
+    }
+    if (!rule && !fallback) return;
+    const wetness = this.resolveWet(schedule, this.match(profile.wetness)?.wetness ?? rule?.wetness);
     const context: WardrobeContext = {
       npcName,
       slot,
-      location,
-      activity,
+      location: schedule.location,
+      activity: schedule.activity,
       key: rule?.key ?? 'naked',
       wetness
     };
     const clothes = clone(this.templates.naked);
-    if (!rule && fallback) this.merge(clothes, basic());
-    this.runModifiers(profile.baseModifiers, clothes, context, '基层服装配置');
+    if (!rule && fallback) this.merge(clothes, typeof fallback === 'function' ? fallback() : fallback);
+    if (!undies) this.runModifiers(profile.baseModifiers, clothes, context, '基层服装配置');
     if (rule && rule.key !== 'naked') this.merge(clothes, this.templates[rule.key]);
-    this.runModifiers(profile.modifiers, clothes, context, '动态服装修改');
+    if (!undies) this.runModifiers(profile.modifiers, clothes, context, '动态服装修改');
+    if (worn?.upper?.name === 'naked') this.strip(clothes, ['over_upper', 'upper', 'under_upper']);
+    if (worn?.lower?.name === 'naked') this.strip(clothes, ['over_lower', 'lower', 'under_lower']);
+    if (worn?.feet?.name === 'naked') this.strip(clothes, 'feet');
     this.applyWet(clothes, wetness);
     return clothes;
   }
 
   private choose(name: string, rule: WearRule | undefined, ordinary: boolean, slot?: number): CurrentWearRule | undefined {
     const { rand } = this.manager.core.tool;
-    if (ordinary) {
+    if (ordinary || rule?.temporary) {
       if (!rule) return;
       const { outfit, wetness } = rule;
       if (typeof outfit === 'string') return { key: outfit, wetness };
-      const npc = slot == null ? undefined : dol.variables.NPCList[slot];
+      const npc = !ordinary || slot == null ? undefined : dol.variables.NPCList[slot];
       const seed = npc ? this.manager.Sidebar.appearance.seed(npc, slot) : rand.seedOf(name);
       return { key: outfit(rand.create({ seed }).unit()), wetness };
     }
@@ -291,13 +318,13 @@ class Wardrobe {
     if (!rules) return;
     for (let i = rules.length - 1; i >= 0; i--) {
       const rule = rules[i];
-      if (this.manager.Clothes.matches(rule.cond)) return rule;
+      if (this.manager.Clothes.matches(rule.when)) return rule;
     }
   }
 
-  private resolveWet(source?: WardrobeWetnessResolver): WardrobeWetness {
+  private resolveWet(schedule: ScheduleEntry, source?: WardrobeWetnessResolver): WardrobeWetness {
     try {
-      const wetness: unknown = typeof source === 'function' ? source() : (source ?? 'dry');
+      const wetness: unknown = typeof source === 'function' ? source(schedule) : (source ?? 'dry');
       if (typeof wetness === 'string' && Object.hasOwn(alpha, wetness)) return wetness as WardrobeWetness;
       this.manager.log(`无效的 NPC 服装湿度: ${String(wetness)}`, 'WARN');
     } catch (e) {
@@ -320,6 +347,7 @@ class Wardrobe {
     let profile = this.profiles.get(npcName);
     if (!profile) {
       profile = {
+        sets: new Map(),
         locations: new Map(),
         global: [],
         wetness: [],

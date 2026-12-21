@@ -68,7 +68,7 @@ export default class Layer {
     if (costume) return [nnpc.close_up_mask, costume];
     const handheld = nnpc.clothes.handheld;
     if (handheld?.mask_img === 1) return [nnpc.close_up_mask, `img/clothes/handheld/${handheld.variable}/mask.png`];
-    return back ? nnpc.head_mask : nnpc.close_up_mask;
+    return back ? Layer.mask(options, nnpc.head_mask) : nnpc.close_up_mask;
   }
 
   private static filters(slot: NPCClothesSlot, type: ClothesType, clothes: NPCSidebarClothing) {
@@ -115,6 +115,11 @@ export default class Layer {
   public static base(slot: NPCClothesSlot, overrides: LayerConfig = {}) {
     const { masksrcfn, ...layerOverrides } = overrides;
     return {
+      wornfn: (options: LayerOptions) => {
+        const { integrity, alt, index } = options.maplebirch.nnpc.clothes[slot];
+        return { slot, integrity, alt, index };
+      },
+
       masksrcfn: (options: LayerOptions) => {
         if (!slot.startsWith('over_')) {
           const mask = Layer.kaijuMask(options);
@@ -126,11 +131,6 @@ export default class Layer {
 
       alphafn: (options: LayerOptions) => {
         return options.maplebirch.nnpc.clothes[slot].alpha ?? 1;
-      },
-
-      wornfn: (options: LayerOptions) => {
-        const clothes = options.maplebirch.nnpc.clothes[slot];
-        return { slot, integrity: clothes.integrity, alt: clothes.altposition, index: clothes.setup?.index ?? clothes.index };
       },
 
       zfn: (options: LayerOptions) => {
@@ -514,10 +514,10 @@ export default class Layer {
           directory === 'props'
             ? (handheld.type.find((item: string) => ['food', 'ingredient', 'recipe', 'tending', 'antique', 'sex toy', 'child toy', 'book', 'furniture'].includes(item)) || 'general') + '/'
             : '';
-        const cover = nnpc.arm_right === 'cover' && nnpc.handheld_position !== 'right_cover' ? 'right-cover' : 'right';
+        const pose = directory === 'handheld' ? `right-${nnpc.arm_right}` : nnpc.arm_right === 'cover' && nnpc.handheld_position !== 'right_cover' ? 'right-cover' : 'right';
         if (type === 'detail') {
           const pattern = handheld.pattern ? `-${handheld.pattern.replace(/ /g, '-')}` : '';
-          return `img/clothes/${directory}/${category}${handheld.variable}/${cover}${pattern}.png`;
+          return `img/clothes/${directory}/${category}${handheld.variable}/${pose}${pattern}.png`;
         }
         let pattern = '';
         let extension = '';
@@ -526,7 +526,7 @@ export default class Layer {
           pattern = handheld.pattern && handheld.pattern_layer === 'secondary' ? `-${handheld.pattern.replace(/ /g, '-')}` : '';
           extension = '-acc';
         }
-        return `img/clothes/${directory}/${category}${handheld.variable}/${cover}${pattern}${extension}.png`;
+        return `img/clothes/${directory}/${category}${handheld.variable}/${pose}${pattern}${extension}.png`;
       },
 
       showfn: (options: LayerOptions) => {

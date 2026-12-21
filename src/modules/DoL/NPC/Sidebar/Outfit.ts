@@ -36,6 +36,7 @@ export interface NPCSidebarClothing {
   colour_options?: string[];
   accessory_colour_options?: string[];
   exposed?: number;
+  warmth?: number;
   one_piece?: number;
   shop?: string[];
   gender?: string;
@@ -73,62 +74,143 @@ export interface NPCSidebarClothing {
   zIndex?: string | number;
 }
 
+const neutralColours = ['black', 'grey', 'white', 'brown', 'navy blue', 'denim'];
+
+const outfitStyles: Record<string, string> = {
+  formalRare: 'formal',
+  business: 'formal',
+  teacher: 'formal',
+  rain: 'waterproof',
+  dance_studio: 'dance',
+  wilds: 'rugged',
+  forest: 'rugged',
+  worker: 'rugged',
+  docker: 'rugged',
+  mines: 'rugged'
+};
+
 const upper_combat_slots: NPCClothesSlot[] = ['over_upper', 'upper', 'under_upper'];
 const lower_combat_slots: NPCClothesSlot[] = ['over_lower', 'lower', 'under_lower', 'legs', 'feet'];
 
 export default class Outfit {
-  public static basic(npc: NPCBase, seed: number, monster: boolean): WardrobeItem {
+  public static underwear(set?: string): boolean {
+    return set === 'maleUndies' || set === 'femaleUndies';
+  }
+
+  public static basic(npc: NPCBase, substituteSeed?: number): WardrobeItem {
     const result: WardrobeItem = {};
     const worn = npc.clothes;
-    const set = worn?.set ? maplebirch.npc.Clothes.outfitSets.data.find(entry => entry.name === worn.set) : undefined;
+    if (!worn || worn.set === 'naked') return result;
+
     const { rand } = maplebirch.tool;
-    const { pronoun, crossdressing = 0 } = npc;
-    const genders = ['n'];
-    if (pronoun && crossdressing < 2) genders.push(pronoun);
-    if (crossdressing > 0) genders.push(pronoun === 'm' ? 'f' : 'm');
+    const { type, undies, swim, barefoot, upper, lower, top, bottom } = Outfit.match(worn, substituteSeed != null);
+    const paired = top && bottom && top.outfitPrimary?.[lower] === bottom.name && bottom.outfitSecondary?.[1] === top.name;
+    const theme = ['athletic', 'riding', 'formal', 'school'].find(tag => top?.type.includes(tag) || bottom?.type.includes(tag));
+    const styles = swim ? ['swim'] : [outfitStyles[type] ?? type, theme, 'normal'];
 
-    const find = (slot: NPCClothesSlot, name?: string): NPCSidebarClothing | undefined =>
-      name ? dol.setup.clothes[slot].find((item: NPCSidebarClothing) => item.name === name && Outfit.visible(item)) : undefined;
-    const lower = find('lower', worn?.lower?.name ?? set?.clothes.lower.name);
-    const upper = find('upper', worn?.upper?.name ?? set?.clothes.upper.name) ?? find('upper', lower?.outfitSecondary?.[1]);
-    const paired = upper && lower && upper.outfitPrimary?.lower === lower.name && lower.outfitSecondary?.[1] === upper.name;
-    const exact = { upper, lower, feet: find('feet', worn?.feet?.name) };
-
-    for (const slot of ['upper', 'lower', 'feet'] as const) {
-      let item = exact[slot];
-      const linked = paired && slot !== 'feet';
-      if (item && !linked && !Outfit.separate(item)) item = undefined;
-      if (!item && monster) continue;
-
+    for (const [slot, part, exact] of [
+      [upper, worn.upper, top],
+      [lower, worn.lower, bottom],
+      ['feet', worn.feet, Outfit.find('feet', worn.feet?.name)]
+    ] as const) {
+      if (part?.name === 'naked') continue;
+      if (!part?.name && (slot !== 'feet' || barefoot || !(result[upper] || result[lower]))) continue;
+      const random = substituteSeed != null && !undies ? rand.create({ seed: rand.seedOf(substituteSeed + slot) }) : undefined;
       const items: NPCSidebarClothing[] = dol.setup.clothes[slot];
-      const random = rand.create({ seed: rand.seedOf(seed + slot) });
-      const part = worn?.[slot];
-      if (!item) {
-        const pool = items.filter(entry => Outfit.visible(entry) && Outfit.separate(entry) && entry.shop?.includes('clothing') && genders.includes(entry.gender ?? 'n'));
-        const matched = set ? pool.filter(entry => entry.type.includes(set.type)) : [];
-        item = random.pick(matched.length ? matched : pool.filter(entry => entry.type.includes('normal')));
-      }
+      const linked = paired && slot !== 'feet';
+      const hood = slot === 'upper' && exact?.outfitPrimary?.head && !exact.outfitPrimary.lower;
+      let item = exact && (linked || hood || Outfit.separate(exact)) ? exact : undefined;
+      if (!item && random) item = random.pick(Outfit.alternatives(npc, items, styles));
       if (!item) continue;
-      const top = paired && slot === 'lower' ? result.upper : undefined;
-      const colour = (options: string[] = [], current?: string) => {
+
+      const primary = result[upper];
+      let tone = slot === 'feet' ? result[lower]?.colour : undefined;
+      let accent = linked ? primary?.accessory_colour : primary?.colour;
+      if (linked || swim) tone = primary?.colour ?? worn.lower?.colour;
+      if (type === 'school' && random) {
+        tone = slot === upper ? 'white' : 'black';
+        if (slot === upper) accent = 'light blue';
+      }
+      const colour = (options: string[] = [], current?: string, preferred?: string) => {
+        if (!options.length) return;
         const keys = options.filter(key => key !== 'custom');
-        const selected = random.pick(keys);
-        return current && keys.includes(current) ? current : selected;
+        if (current && keys.includes(current)) return current;
+        if (preferred && keys.includes(preferred)) return preferred;
+        if (!random) return keys[0];
+        if (slot === upper) return random.pick(keys);
+        return random.pick(keys.filter(key => neutralColours.includes(key) && key !== primary?.colour)) ?? random.pick(keys);
       };
-      const pattern = part?.pattern || top?.pattern;
+      const pattern = part?.pattern || (linked ? primary?.pattern || worn.lower.pattern : undefined);
       result[slot] = {
         index: items.indexOf(item),
+        ...(hood && { hoodposition: 'down' }),
         name: item.name,
-        colour: colour(item.colour_options, part?.colour || top?.colour),
-        accessory_colour: colour(item.accessory_colour_options, part?.accessory_colour || top?.accessory_colour),
+        colour: colour(item.colour_options, part?.colour, tone),
+        accessory_colour: colour(item.accessory_colour_options, part?.accessory_colour, accent),
         pattern: item.pattern_options?.includes(pattern) ? pattern : item.pattern_options?.[0]
       };
     }
     return result;
   }
 
+  private static match(worn: WardrobeItem & { set?: string }, substitute: boolean) {
+    const type = maplebirch.npc.Clothes.outfitSets.data.find(set => set.name === worn.set)?.type ?? 'normal';
+    const undies = Outfit.underwear(worn.set) || type === 'undies';
+    const swim = ['beach', 'schoolSwim', 'swim'].includes(type);
+    const sleep = type === 'sleep' || worn.set?.endsWith('Sleep');
+    const barefoot = undies || swim || sleep || type === 'beachDive' || type === 'spa';
+    const shirt = worn.upper?.name;
+    const pants = worn.lower?.name;
+    let top = undies ? undefined : Outfit.find('upper', shirt);
+    let bottom = undies ? undefined : Outfit.find('lower', pants);
+    const upper = undies || (swim && !top) ? 'under_upper' : 'upper';
+    const lower = undies || ((swim || sleep) && !bottom) ? 'under_lower' : 'lower';
+    if (upper === 'under_upper') top = Outfit.find(upper, shirt);
+    if (lower === 'under_lower') bottom = Outfit.find(lower, pants);
+
+    if (substitute && undies) {
+      top ??= Outfit.find(upper, 'plain ' + shirt);
+      bottom ??= Outfit.find(lower, 'plain ' + pants);
+    } else if (substitute && shirt && pants && shirt !== 'naked' && pants !== 'naked') {
+      top ??= Outfit.find(upper, bottom?.outfitSecondary?.[1] ?? shirt.replace(/ top$/, ''));
+      bottom ??= Outfit.find(lower, top?.outfitPrimary?.[lower] ?? pants.replace(/bottoms$/, 'bottom'));
+    }
+    return { type, undies, swim, barefoot, upper, lower, top, bottom } as const;
+  }
+
+  private static find(slot: NPCClothesSlot, name?: string): NPCSidebarClothing | undefined {
+    if (!name || name === 'naked') return;
+    return dol.setup.clothes[slot].find((item: NPCSidebarClothing) => item.name === name && Outfit.visible(item));
+  }
+
+  private static alternatives(npc: NPCBase, items: NPCSidebarClothing[], styles: (string | undefined)[]) {
+    const { pronoun, crossdressing = 0 } = npc;
+    const genders = ['n'];
+    if (pronoun && crossdressing < 2) genders.push(pronoun);
+    if (crossdressing > 0) genders.push(pronoun === 'm' ? 'f' : 'm');
+    const choices: NPCSidebarClothing[] = [];
+    // 优先套装风格，再看另一件衣物的类型，最后才用日常装。
+    let best = styles.length;
+    for (const item of items) {
+      if (!Outfit.visible(item) || !Outfit.separate(item) || !item.shop?.includes('clothing') || !genders.includes(item.gender ?? 'n')) continue;
+      if (item.variable === 'iceskates' || item.type.includes('fetish') || (styles[0] !== 'sleep' && item.type.includes('sleep'))) continue;
+      const rank = styles.findIndex(tag => tag && item.type.includes(tag));
+      if (rank < 0 || rank > best) continue;
+      if (rank < best) {
+        choices.length = 0;
+        best = rank;
+      }
+      choices.push(item);
+    }
+    if (choices.length < 2) return choices;
+    const season = styles[0] === 'cold' ? 'winter' : styles[0] === 'warm' ? 'summer' : Time.season;
+    if (season !== 'winter' && season !== 'summer') return choices;
+    const average = choices.reduce((sum, entry) => sum + (entry.warmth ?? 0), 0) / choices.length;
+    return choices.filter(entry => (season === 'winter' ? (entry.warmth ?? 0) >= average : (entry.warmth ?? 0) <= average));
+  }
+
   private static visible(item: NPCSidebarClothing) {
-    return item.index > 0 && !item.exposed && item.mainImage !== 0;
+    return item.index > 0 && !item.exposed && (item.mainImage !== 0 || typeof item.breast_img === 'object');
   }
 
   private static separate(item: NPCSidebarClothing) {

@@ -88,7 +88,7 @@
 'npc.male': 男性
 'npc.mask': '遮罩位置：'
 'npc.model': '使用玩家模型'
-'npc.model.hint': '使用玩家模型绘制已命名 NPC 和普通人形 NPC。缺少发型或服装时自动搭配。'
+'npc.model.hint': '使用玩家模型绘制具名 NPC 和普通人形 NPC。缺少发型或服装时自动搭配。'
 'npc.name': '姓名'
 'npc.neither': 皆无
 'npc.neutral': 中性
