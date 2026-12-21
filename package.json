@@ -1,6 +1,6 @@
 {
   "name": "maplebirch",
-  "version": "5.7.3",
+  "version": "5.7.4",
   "private": true,
   "description": "SugarCube2-ModLoader-Degrees of Lewdity-Maplebirch Frameworks",
   "license": "SEE LICENSE IN LICENSE",
@@ -55,7 +55,7 @@
   },
   "packageManager": "bun@1.4.5",
   "lastModifiedBy": "楓樺葉",
-  "lastUpdate": "2026.12.18",
+  "lastUpdate": "2026.12.21",
   "scml": {
     "nickName": {
       "en": "Maplebirch Frameworks",
