@@ -163,7 +163,7 @@ maplebirch.once(':storyready', () => {
 - `location` accepts a string, an array of locations or the global fallback `'*'`.
 - Current scheduled-location rules take precedence over global rules. Within a group, the last matching registration wins.
 - `choice` is a template key or an array of `[template key, weight]` entries.
-- `options` accepts a condition or `{ when, wetness }`.
+- `options` accepts a condition or `{ when, wetness, temporary }`.
 
 ```javascript
 const wardrobe = maplebirch.npc.Clothes.wardrobe;
@@ -182,19 +182,48 @@ const outfit = maplebirch.npc.Clothes.wardrobe.worn('LibraryClerk');
 console.log(outfit.upper?.name);
 ```
 
-**Named NPCs** keep the last selected outfit until a new rule matches or a save is loaded. **Ordinary NPCs** share species rules, with weighted choices made separately for each character.
+**Named NPCs** remember the last regular `wear()` selection until a save is loaded. **Ordinary NPCs** share species rules, with weighted choices made separately for each character.
 
-When a condition expires, the character returns to their current scene clothing.
+#### Following native outfits and changing clothes temporarily
 
-When no outfit is selected, the sidebar fills the upper, lower and footwear slots in this order.
+When the story determines the outfit, replace the schedule rules above with a mapping like this one.
 
-1. Match the current clothes by name. For a dress or another linked outfit, check that both pieces belong together.
-2. For missing pieces, look for separates sold at the clothing shop that fit the character’s clothing preferences and outfit category. A school uniform can pick up school shoes. Everyday clothes fill any gaps.
-3. Keep valid colours and patterns. Missing colours come from the item’s own choices. The default pattern is the first available option.
+```javascript
+maplebirch.once(':storyready', () => {
+  const { wardrobe } = maplebirch.npc.Clothes;
+  wardrobe.bySet('Doren', { teacher: 'myMod:teacher', townCollar: 'myMod:casual' });
+  wardrobe.wear('Doren', '*', 'myMod:tracksuit', {
+    when: () => maplebirch.passage.title === 'Doren Jog',
+    temporary: true
+  });
+});
+```
 
-For [monster forms](appearance.md#monster-forms), the sidebar keeps the current outfit and leaves empty slots empty. Use `Black Wolf` for Black Wolf’s wardrobe rules and `type:wolfboy` or `type:wolfgirl` for ordinary wolf people.
+Import the templates first. `bySet(name, ...mappings)` reads `clothes.set` from the scene, falling back to the named NPC’s record when the scene has no clothing data. Mappings can use getters evaluated at render time. Later registrations take precedence for the same set.
 
-These choices only affect the portrait. Calling `worn(name)` directly before the first selection returns `naked` placeholders.
+A matching `wear()` rule takes priority over a `bySet()` mapping, followed by the remembered selection. A rule with `temporary: true` applies while its condition holds and preserves the previous selection. When Doren leaves the jogging scene, the wardrobe checks the current outfit again. Native `naked` slots stay empty. The `maleUndies` and `femaleUndies` sets only show the corresponding underwear.
+
+With a template, the wardrobe uses the template and explicitly configured layers directly. Without one, the result depends on the NPC.
+
+- **Named NPCs**, including Black Wolf, use layered or static [artwork](appearance.md) when available. Otherwise the sidebar skips them. To request an empty outfit explicitly, register `wardrobe.bySet(name, { naked: 'naked' })`.
+- **Ordinary [monster forms](appearance.md#monster-forms)** use matching item names only. Unmatched slots stay empty. Use `type:wolfboy` or `type:wolfgirl` for ordinary wolf people.
+- **Ordinary human NPCs** use matching clothing names first. When an item is unavailable, the sidebar picks separates from the clothing shop based on the outfit category, the other pieces and the NPC’s clothing preferences.
+
+#### Automatic outfits for ordinary NPCs
+
+Most vanilla NPC outfits only record a top and bottom. These rules apply when the player model has no matching wardrobe template.
+
+| Current outfit                    | Portrait                                                                                                                                                            |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No `feet` entry                   | Match shoes to the outfit, such as school shoes for uniforms, dress shoes for formalwear or trainers for sportswear                                                 |
+| `feet.name` is `naked`            | Keep the NPC barefoot. Swimwear, diving suits, sleepwear, underwear and bathrobes also default to bare feet                                                         |
+| A top or bottom is `naked`        | Leave that slot empty. Only complete two-part outfits such as dresses when both slots are worn                                                                      |
+| Specified colours                 | Keep supported colours. Otherwise paired pieces favour the same colour, separate bottoms favour neutral colours and shoes follow the bottom where possible          |
+| Substitutes or automatic footwear | Prefer warmer items in winter and lighter ones in summer. Spring and autumn have no warmth filter. The `cold` and `warm` categories take precedence over the season |
+
+The same NPC keeps the same combination under the same conditions. To specify the full outfit, use a mapping such as `wardrobe.bySet('type:human', { maleSchool: 'myMod:uniform' })`.
+
+These choices only affect the portrait. Use `resolve(name, slot)` to check for a match. It returns `undefined` when the portrait needs artwork instead. The `worn(name)` helper always returns a clothing object, using `naked` placeholders by default.
 
 Editing the returned copy does not save an outfit. Use saved story variables to control wardrobe rules that must persist.
 
@@ -301,7 +330,7 @@ JSON/YAML supports booleans, expression strings and condition arrays. Put functi
 ```mermaid
 flowchart LR
   A["naked placeholders"] --> B["base() / layer()"]
-  B --> C["wear() selected outfit"]
+  B --> C["Outfit from wear() or bySet()"]
   C --> D["modify() final tweaks"]
   D --> E["wet() / wear.wetness"]
 ```
@@ -349,7 +378,7 @@ maplebirch.once(':storyready', () => {
 
 `dry / damp / wet / soaked` correspond to alpha `1 / 0.9 / 0.7 / 0.5`, affecting only `upper`, `lower`, `under_upper` and `under_lower`. Other slots are unchanged.
 
-Wear-rule wetness belongs to that rule. `wet()` overrides the current outfit; the last matching override wins, otherwise the wear-rule setting applies.
+`wet()` overrides the current outfit’s wetness. The last matching override wins. Otherwise the wear-rule setting applies. A wetness function receives the current schedule entry, for example `({ location }) => location === 'lake' ? 'damp' : 'dry'`.
 
 Your mod owns `libraryclerkSwimming` and `libraryclerkJustFellInWater`. Clear the latter when recovery actually occurs, allowing wetness to fall back to the wear rule.
 

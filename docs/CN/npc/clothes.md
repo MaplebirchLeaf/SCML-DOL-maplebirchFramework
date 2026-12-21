@@ -167,7 +167,7 @@ maplebirch.once(':storyready', () => {
 - `location` 可为地点字符串、地点数组或全局兜底 `'*'`。
 - 先找当前日程地点的规则，再找全局规则。同一组中，后登记且条件成立的规则优先。
 - `choice` 为模板键，或 `[模板键, 权重]` 数组。
-- `options` 可为条件，也可为 `{ when, wetness }`。
+- `options` 可为条件，也可为 `{ when, wetness, temporary }`。
 
 ```javascript
 const wardrobe = maplebirch.npc.Clothes.wardrobe;
@@ -186,19 +186,48 @@ const outfit = maplebirch.npc.Clothes.wardrobe.worn('LibraryClerk');
 console.log(outfit.upper?.name);
 ```
 
-**已命名 NPC** 在没有命中规则时沿用上次选中的套装，直到命中下一条规则或读档。**普通 NPC** 共用种族规则，加权套装按人物分别选择。
+**具名 NPC** 默认保留上次由 `wear()` 选中的套装，读档时清除。**普通 NPC** 共用种族规则，加权套装按人物分别选择。
 
-条件失效后立即恢复当前场景的穿着。
+#### 跟随原版套装与临时换装
 
-没有选中套装时，侧栏按以下顺序补齐上衣、下装和鞋子。
+如果穿着由原版剧情决定，可以用下面的写法替换上面的日程规则。
 
-1. 优先使用原版同名衣物。连衣裙等成套衣物会核对上下装是否配套。
-2. 缺少对应素材时，从服装店可单穿的衣物中，按人物的穿衣偏好优先匹配套装类别。例如校服可以搭配校鞋。没有合适的同类衣物时改用日常款。
-3. 保留衣物支持的颜色和图案。缺少颜色时从该衣物的可选颜色中选取，图案默认用第一款。
+```javascript
+maplebirch.once(':storyready', () => {
+  const { wardrobe } = maplebirch.npc.Clothes;
+  wardrobe.bySet('Doren', { teacher: 'myMod:teacher', townCollar: 'myMod:casual' });
+  wardrobe.wear('Doren', '*', 'myMod:tracksuit', {
+    when: () => maplebirch.passage.title === 'Doren Jog',
+    temporary: true
+  });
+});
+```
 
-[魔物人形](appearance.md#魔物人形)沿用当前穿着，空着的部位不补衣物。要给黑狼换装，衣柜规则用 `Black Wolf`。要给普通狼人换装，用 `type:wolfboy` 或 `type:wolfgirl`。
+先导入示例用到的模板。`bySet(name, ...mappings)` 用当前场景的 `clothes.set` 查模板，场景没有穿着数据时读取具名 NPC 本人的记录。映射表支持 getter，每次绘制时读取。后登记的同名映射优先。
 
-这些选择只影响立绘。直接调用 `worn(name)` 且从未选过套装时，返回的是 `naked` 占位。
+命中的 `wear()` 规则优先于 `bySet()`，其次才是保留的套装。`temporary: true` 仅在条件成立时生效，保留原先的选择。多伦离开慢跑场景后，衣柜会重新按当时的穿着选用模板。原版指定的 `naked` 保持空槽，`maleUndies` 和 `femaleUndies` 只使用对应内衣。
+
+选中模板时直接使用模板和显式配置的图层。没有选中模板时，按人物类型处理。
+
+- **具名 NPC**（包括黑狼）尝试[画师图或静态图](appearance.md#显示方式)，没有可用图像就跳过。若要明确显示空衣柜，登记 `wardrobe.bySet(name, { naked: 'naked' })`。
+- **普通[魔物人形](appearance.md#魔物人形)** 只匹配同名素材。找不到的部位留空。普通狼人用 `type:wolfboy` 或 `type:wolfgirl`。
+- **普通人类 NPC** 优先使用同名衣物。缺少对应素材时，按套装类别、现有单件的风格和人物穿衣偏好，从服装店的可用单件中选择。
+
+#### 普通 NPC 的自动搭配
+
+原版 NPC 套装通常只记录上衣和下装。以下规则仅在玩家模型没有命中衣柜模板时生效。
+
+| 当前穿着               | 立绘效果                                                                             |
+| ---------------------- | ------------------------------------------------------------------------------------ |
+| 未记录 `feet`          | 按穿着配鞋，例如校服配校鞋、正装配礼鞋、运动装配运动鞋                               |
+| `feet.name` 为 `naked` | 保持赤脚。泳装、潜水服、睡衣、内衣和浴袍在未指定鞋子时也保持赤脚                     |
+| 上衣或下装为 `naked`   | 该部位留空。连衣裙等套装只在上下身都穿了衣物时补齐配套件                             |
+| 已指定颜色             | 保留该衣物支持的颜色。未指定时，配套件优先同色，独立下装偏向中性色，鞋子优先跟随下装 |
+| 需要替代衣物或配鞋     | 冬季偏暖，夏季偏薄，春秋不限。`cold` 和 `warm` 套装优先按自身类别选择                |
+
+同一人物在相同条件下重复绘制时，搭配保持稳定。要指定整套穿搭，可用 `wardrobe.bySet('type:human', { maleSchool: 'myMod:uniform' })`。
+
+衣柜只影响立绘。`resolve(name, slot)` 在未匹配时返回 `undefined`，可用于判断是否需要改用画师图。`worn(name)` 则始终返回衣物对象，缺省为 `naked` 占位。
 
 修改 `worn()` 返回的副本不会保存换装。需要保留的剧情穿搭请用存档变量控制衣柜规则。
 
@@ -307,7 +336,7 @@ JSON/YAML 中可以写布尔值、表达式字符串和条件数组。函数写�
 ```mermaid
 flowchart LR
   A["naked 占位"] --> B["base() / layer()"]
-  B --> C["wear() 选中套装"]
+  B --> C["wear() 或 bySet() 选中套装"]
   C --> D["modify() 最终微调"]
   D --> E["wet() / wear.wetness 湿度"]
 ```
@@ -355,7 +384,7 @@ maplebirch.once(':storyready', () => {
 
 `dry / damp / wet / soaked` 分别对应透明度 `1 / 0.9 / 0.7 / 0.5`，只作用于 `upper`、`lower`、`under_upper`、`under_lower`。其它槽位不变。
 
-`wear` 的湿度属于穿着规则；`wet()` 临时覆盖当前套装的湿度，最后一条命中规则优先，无命中则回退到 `wear`。
+`wet()` 临时覆盖当前套装的湿度，最后一条命中规则优先，无命中则回退到 `wear`。湿度也可传入函数，例如 `({ location }) => location === 'lake' ? 'damp' : 'dry'`。函数接收本次穿着使用的日程。
 
 `libraryclerkSwimming` 和 `libraryclerkJustFellInWater` 是模组自己的剧情状态。落水状态结束后由实际剧情清除，湿度便回退到当前穿着规则。
 

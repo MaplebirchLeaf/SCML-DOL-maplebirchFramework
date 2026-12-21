@@ -34,6 +34,7 @@
 - [boot.json 配置](#bootjson-配置)
 - [反馈与讨论](#反馈与讨论)
 - [更新日志](#更新日志)
+- [许可](#许可)
 - [致谢](#致谢)
 - [相关链接](#相关链接)
 
@@ -51,7 +52,7 @@
 - 向游戏选项页、状态栏、菜单、链接区域等位置追加 widget。
 - 注册自定义 SugarCube 宏、文本构建器和页面文本处理。
 - 注册时间事件、状态事件、天气事件。
-- 添加已命名 NPC、NPC 状态、NPC 日程、NPC 服装、NPC 侧边栏、NPC 转化与 NPC 怀孕扩展。
+- 添加具名 NPC、NPC 状态、NPC 日程、NPC 服装、NPC 侧边栏、NPC 转化与 NPC 怀孕扩展。
 - 添加角色侧边栏图层、面部样式、转化内容。
 - 向战斗界面添加自定义动作按钮。
 - 为依赖框架的模组提供加密壳授权、凭证校验与本地安全记忆。
@@ -309,6 +310,11 @@ npm install -D @scml-dol-maplebirch/types
 
 - [完整更新日志](CHANGELOG.md)
 
+## 许可
+
+- 框架代码、类型声明和示例代码采用 [MITNC-1.0](LICENSE)。
+- 美术、游戏文本、翻译和文档正文采用 [CC BY-NC-SA 4.0](LICENSE-CC-BY-NC-SA-4.0)。
+
 ## 致谢
 
 - 感谢 [Lyoko-Jeremie](https://github.com/Lyoko-Jeremie) 制作的 [sugarcube-2-ModLoader](https://github.com/Lyoko-Jeremie/sugarcube-2-ModLoader) 为本框架提供前置支持。
@@ -360,7 +366,7 @@ npm install -D @scml-dol-maplebirch/types
 [NamedNPC]: docs/CN/README.md#npc
 [NPCBase]: docs/CN/npc/overview.md#人物查询
 [NamedNPCMemory]: docs/CN/npc/memory-and-social.md
-[NamedNPCAdd]: docs/CN/npc/named-npc.md#已命名-npc-的登记与出场
+[NamedNPCAdd]: docs/CN/npc/named-npc.md#具名-npc-的登记与出场
 [NamedNPCStats]: docs/CN/npc/memory-and-social.md
 [NamedNPCSchedule]: docs/CN/npc/schedule.md
 [NamedNPCClothes]: docs/CN/npc/clothes.md

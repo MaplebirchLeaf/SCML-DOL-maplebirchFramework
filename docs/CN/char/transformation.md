@@ -2,7 +2,7 @@
 
 [指南目录](../README.md) · [English](../../EN/char/transformation.md)
 
-配置玩家转化的增长、部位与预览。已命名 NPC 转化走独立接口，见 [NPC 转化](../npc/appearance.md#npc-转化)。
+配置玩家转化的增长、部位与预览。具名 NPC 转化走独立接口，见 [NPC 转化](../npc/appearance.md#npc-转化)。
 
 ## 快速示例
 

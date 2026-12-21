@@ -15,7 +15,7 @@ flowchart TD
 
 ## Quick example
 
-**twee/alex-preview.twee** (Enable Show NPC Portraits and Use Player Model, then enter this passage in game.)
+**twee/alex-preview.twee** (Configure [wardrobe rules](clothes.md) or artwork for Alex. Enable Show NPC Portraits and Use Player Model, then enter this passage in game.)
 
 ```twee
 :: Alex Portrait Preview
@@ -38,7 +38,7 @@ flowchart TD
 
 **Show NPC Portraits** controls the sidebar. **Show NPC Pets** works independently.
 
-Both share the same appearance. When the player model is enabled, a named NPC without a human model can still use selected static or layered art.
+Both share the same appearance. A named NPC needs a supported model and a matching wardrobe template. If either is missing, the framework tries the selected layered or static portrait. With no usable artwork, the next eligible NPC takes the spot.
 
 Each character uses one drawing method at a time.
 
@@ -61,7 +61,9 @@ flowchart TD
   A["Named and ordinary NPCs in the scene"] --> B{"Sidebar or pets enabled?"}
   B -- "No" --> X["Hidden"]
   B -- "Yes" --> C{"Player model enabled and supported?"}
-  C -- "Yes" --> D["Render NPC appearance + transformations + wardrobe"]
+  C -- "Yes" --> M{"Ordinary NPC or matching wardrobe template?"}
+  M -- "Yes" --> D["Render NPC appearance + transformations + wardrobe"]
+  M -- "No" --> E
   C -- "No" --> N{"Named NPC?"}
   N -- "No" --> X
   N -- "Yes" --> E{"Selected portrait?"}
@@ -242,7 +244,7 @@ console.log(art.get('LibraryClerk', 'library')?.parts.face?.img);
 
 ### Appearance settings
 
-Pick the character in **Named NPC Settings** (已命名NPC设置). Each character keeps separate settings.
+Pick the character in **Named NPC Settings** (具名NPC设置). Each character keeps separate settings.
 
 | 简中界面    | English UI     | Example value                      |
 | ----------- | -------------- | ---------------------------------- |
@@ -314,7 +316,7 @@ $.wiki('<<updatesidebarimg>>');
 
 ### Player model and wardrobe
 
-PC models read current NPC appearance, framework transformations and the sidebar wardrobe, not artist PNG candidates. Static portraits are unnecessary in this mode, but the clothing assets must exist in the game.
+PC models read current NPC appearance, framework transformations and the sidebar wardrobe. Named NPCs use [wardrobe rules](clothes.md) to select an outfit. Ordinary NPCs can still match assets to their current clothing.
 
 | `Sidebar` field | Loads                             |
 | :-------------- | :-------------------------------- |

@@ -90,7 +90,7 @@
 | `combat.CombatAction`                                                    | [`combat.actions`](../gameplay/combat.md#战斗动作)，原有 `reg`、`modify`、`remove` 用法不变                         |
 | `npc.vanillaNPCConfig`、`npc.applyStatDefaults`                          | 用 `npc.add` 创建人物，用 `npc.addStats` 添加社交属性。                                                             |
 | `char.patchCanvasModel`、`char.faceStyleImagePaths`、`char.faceStyleMap` | 用 `char.use` 加图层，`char.mask` 设遮罩。脸型和仪态按 [图片目录](../char/model.md) 打包。                          |
-| 用 `npcPregnancyEnabled` 判断已命名 NPC                                  | 0.5.14.1 读取 `nnpcPregnancyEnabled`。人物条件与名单见 [NPC 怀孕](../npc/named-npc.md)。                            |
+| 用 `npcPregnancyEnabled` 判断具名 NPC                                    | 0.5.14.1 读取 `nnpcPregnancyEnabled`。人物条件与名单见 [NPC 怀孕](../npc/named-npc.md)。                            |
 
 ## 翻译键
 

@@ -1,4 +1,4 @@
-# 已命名 NPC
+# 具名 NPC
 
 [指南目录](../README.md) · [English](../../EN/npc/named-npc.md)
 
@@ -16,7 +16,7 @@ maplebirch.npc.add({ nam: 'LibraryClerk', gender: 'f', adult: 1, teen: 0 });
 
 ## 常用配置与场景
 
-### 已命名 NPC 的登记与出场
+### 具名 NPC 的登记与出场
 
 #### 人物标识与数据来源
 
@@ -30,9 +30,9 @@ maplebirch.npc.add({ nam: 'LibraryClerk', gender: 'f', adult: 1, teen: 0 });
 | `npcConfig`，即第二项           | 框架及社交展示配置，如好感上限、重要人物标记           |
 | `translations`，即第三项        | 可选的文本翻译，不是存档状态                           |
 | `C.npc.LibraryClerk`            | 当前存档中的人物对象，适合在剧情执行时读取与修改       |
-| `$NPCName` / `V.NPCName`        | 原版已命名 NPC 档案数组，由原版和框架维护              |
+| `$NPCName` / `V.NPCName`        | 原版具名 NPC 档案数组，由原版和框架维护                |
 | `$NPCList` / `V.NPCList`        | 当前遭遇生成的 NPC 槽位，不等同于人物档案数组          |
-| `$npc` / `V.npc`                | 当前场景中的已命名 NPC 名单，侧边栏以它选择人物        |
+| `$npc` / `V.npc`                | 当前场景中的具名 NPC 名单，侧边栏以它选择人物          |
 | `V.maplebirch.npc.libraryclerk` | 框架管理的侧边栏、转化、体液等扩展状态，键为小写人物名 |
 
 注册脚本只登记配置。新游戏尚未创建人物档案时，`C.npc.LibraryClerk` 可能不存在。
@@ -303,7 +303,7 @@ maplebirch.npc.add(
 <</if>>
 ```
 
-- `<<holdHands>>` 按已命名 NPC 首次记录 `[姓名, { timestamp, passage, consensual }]`，保存在 `$player.heldHandsWith`。`romantic` 与 `consensual` 都记录同意，未指定时可省略该字段。
+- `<<holdHands>>` 按具名 NPC 首次记录 `[姓名, { timestamp, passage, consensual }]`，保存在 `$player.heldHandsWith`。`romantic` 与 `consensual` 都记录同意，未指定时可省略该字段。
 - `isPossibleLoveInterest("LibraryClerk")` 判断资格，`isLoveInterest("LibraryClerk")` 判断是否占槽。原版的 `isPossibleLoveInterestVirginity("Robin and LibraryClerk")` 按各自资格判断，任一人符合即可。
 - `<<loveInterestAdd>>` 检查候选名单，按主、次、第三槽尝试填空。后两槽分别要求 `$awarelevel >= 2` 和 `>= 3`，满槽时保留原选择。剧情应先检查解锁条件并避免重复调用。`<<loveInterestRemove "LibraryClerk">>` 移除并前移后续对象。若还要撤销默认资格，同时调用 `Memories.LibraryClerk.delete("romance")`。
 
@@ -395,7 +395,7 @@ JSON 中使用布尔值与普通数据，回调函数放在脚本注册中。
 
 - 人物在原版新游戏建表时接入，读档时补齐新登记的 NPC。注册不等于初遇，初遇仍由剧情中的原版宏执行。
 - 新增 NPC 在初遇前后都保留存档中的值。读档时只补缺失字段，已有的 0、false 和空数组都会保留。注册代码适合提供初始值，剧情改名、换装或关系变化应修改当前存档对象。
-- 原版和新增的已命名 NPC 都能调用 `maplebirch.npc.NamedNPC` 的实例方法。`C.npc[name]` 指向 `V.NPCName` 中的原对象。场景槽位 `V.NPCList` 仍由原版管理。
+- 原版和新增的具名 NPC 都能调用 `maplebirch.npc.NamedNPC` 的实例方法。`C.npc[name]` 指向 `V.NPCName` 中的原对象。场景槽位 `V.NPCList` 仍由原版管理。
 - 修改原版 NPC 时，只应用明确登记的字段；读档后的新对象会重新应用。构造器的随机默认值不会覆盖未登记的原版字段。
 - 同名 `add()` 合并登记数据和配置。反复执行注册不会自动生成一场新相遇；日程等其它子系统各有自己的替换规则。
 - 身体数据及套装读取 `C.npc.LibraryClerk` 和 `C.npc.LibraryClerk.outfits`。位置查询 `maplebirch.npc.Schedule.get("LibraryClerk").location`，衣着查询 `maplebirch.npc.Clothes.wardrobe.worn("LibraryClerk")`。

@@ -90,4 +90,4 @@ install them separately unless your project imports those packages directly.
 
 ## License
 
-This package, like the whole project, is dual-licensed: choose either [MIT](https://github.com/MaplebirchLeaf/SCML-DOL-maplebirchFramework/blob/main/LICENSE) or [CC BY-NC-SA 4.0](https://github.com/MaplebirchLeaf/SCML-DOL-maplebirchFramework/blob/main/LICENSE-CC-BY-NC-SA-4.0). Both license texts are included in the package. Third-party dependencies retain their own licenses.
+Type declarations and code examples use MITNC-1.0. Documentation prose uses CC BY-NC-SA 4.0.

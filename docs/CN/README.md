@@ -90,7 +90,7 @@ flowchart TD
 | 指南                                       | 用途                          |
 | ------------------------------------------ | ----------------------------- |
 | [NPC 概览](npc/overview.md)                | 查找、保存普通 NPC 并注册种族 |
-| [已命名 NPC](npc/named-npc.md)             | 登记、首次出场和人物配置      |
+| [具名 NPC](npc/named-npc.md)               | 登记、首次出场和人物配置      |
 | [NPC 日程](npc/schedule.md)                | 按时间和条件安排人物活动      |
 | [NPC 记忆与社交](npc/memory-and-social.md) | 记录记忆、管理关系和数值      |
 | [NPC 立绘与外观](npc/appearance.md)        | 选择静态、分层或玩家模型      |

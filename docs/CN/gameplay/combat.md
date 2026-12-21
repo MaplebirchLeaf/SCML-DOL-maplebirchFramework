@@ -281,7 +281,7 @@ maplebirch.combat.actions.reg({
 <</widget>>
 ```
 
-#### 已命名 NPC 的战斗 widget
+#### 具名 NPC 的战斗 widget
 
 原版已有的分支会直接调用对应 widget。缺少角色或事件分支时，框架按 NPC 的注册名查找 widget。
 
@@ -320,7 +320,7 @@ maplebirch.combat.actions.reg({
 
 框架负责回合结算、生命、眩晕与结束清理；内容模组负责同行条件、援助效果和台词。
 
-场景里的普通 NPC 从 [`V.NPCList`](../npc/overview.md) 查询。场景槽位会复用，同伴队伍只存已命名 NPC 或常驻 NPC 的引用。
+场景里的普通 NPC 从 [`V.NPCList`](../npc/overview.md) 查询。场景槽位会复用，同伴队伍只存具名 NPC 或常驻 NPC 的引用。
 
 每轮按当前存档取人，重绘不会多结算一轮。
 
@@ -356,7 +356,7 @@ maplebirch.combat.actions.reg({
 
 #### 人物与响应
 
-已命名 NPC 须已认识 (`init === 1`)。只接收当前容器中的实际人物对象；姓名字符串、复制对象与读档前保留的旧引用均不接受。
+具名 NPC 须已认识 (`init === 1`)。只接收当前容器中的实际人物对象；姓名字符串、复制对象与读档前保留的旧引用均不接受。
 
 `C.npc.Robin` 作为 Twee 宏参数时须用反引号包裹。也可直接使用原版容器：
 

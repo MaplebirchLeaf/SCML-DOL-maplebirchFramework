@@ -3,7 +3,7 @@
   "version": "5.7.3",
   "private": true,
   "description": "SugarCube2-ModLoader-Degrees of Lewdity-Maplebirch Frameworks",
-  "license": "(MIT OR CC-BY-NC-SA-4.0)",
+  "license": "SEE LICENSE IN LICENSE",
   "author": "楓樺葉",
   "type": "module",
   "types": "dist/maplebirch.d.ts",

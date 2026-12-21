@@ -2,7 +2,7 @@
 
 [指南目录](../README.md) · [English](../../EN/npc/memory-and-social.md)
 
-用记忆记录事件，用社交接口管理关系和数值。人物登记见 [已命名 NPC](named-npc.md)。
+用记忆记录事件，用社交接口管理关系和数值。人物登记见 [具名 NPC](named-npc.md)。
 
 ## 快速示例
 
@@ -48,7 +48,7 @@ if (added) console.log('这张借阅单记了一次');
 
 带前缀的事件单独进入 `V.maplebirch.npc`，不会改变原版按记忆条数判断的初遇进度。
 
-给[新增的已命名 NPC](overview.md)声明 `memories: ['onDuty']` 后，可通过 `Memories.LibraryClerk` 和 `npc.memory('LibraryClerk')` 读写同一份 `V.npcMemories.LibraryClerk`。只写模组事件时省略这一步。
+给[新增的具名 NPC](overview.md)声明 `memories: ['onDuty']` 后，可通过 `Memories.LibraryClerk` 和 `npc.memory('LibraryClerk')` 读写同一份 `V.npcMemories.LibraryClerk`。只写模组事件时省略这一步。
 
 ### 查询与保存
 
@@ -179,7 +179,7 @@ maplebirch.npc.addStats({
 });
 ```
 
-`addStats` 给所有已命名 NPC 声明同一个字段。`value` 读正在绘制的 `T.npcData`，`requirements` 限制哪张卡可以显示它。
+`addStats` 给所有具名 NPC 声明同一个字段。`value` 读正在绘制的 `T.npcData`，`requirements` 限制哪张卡可以显示它。
 
 原版还会判断人物是否初遇、是否属于重要人物、数值是否大于零。
 

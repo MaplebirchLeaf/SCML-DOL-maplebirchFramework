@@ -63,7 +63,7 @@ Schedule.set('per:cafe:clerk', plan =>
 
 由剧情决定谁实际出场。`when` 也接受[日期与周期条件](../gameplay/events-time.md)。
 
-### 已命名 NPC 的日程
+### 具名 NPC 的日程
 
 ```javascript
 // 先读原版，尤其注意初遇之前 Robin 可能没有地点。
@@ -121,7 +121,7 @@ Bailey 和 Gwylan 依赖原版提供对应地点入口，Avery 只可读取已�
 
 ### 自定义日程
 
-**`framework.js`** · 给[已命名 NPC](named-npc.md) `LibraryClerk` 排班。周末休息，工作日 8 点到岗，18 点下班。
+**`framework.js`** · 给[具名 NPC](named-npc.md) `LibraryClerk` 排班。周末休息，工作日 8 点到岗，18 点下班。
 
 两种配置任选其一。`Schedule.set` 会替换该人物的整张日程表。
 
@@ -252,7 +252,7 @@ schedule.when(
 
 ## 配置与 API 速查
 
-没有独立的 `params.npc.Schedule` 字段。已命名 NPC 可内联 `params.npc.NamedNPC` 第二项的 `schedule`；需要回调时改用脚本的 `npc.Schedule.set`。
+没有独立的 `params.npc.Schedule` 字段。具名 NPC 可内联 `params.npc.NamedNPC` 第二项的 `schedule`；需要回调时改用脚本的 `npc.Schedule.set`。
 
 | 字段        | 类型                               | 必填     | 默认值  | 说明/示例                                                                                    |
 | ----------- | ---------------------------------- | -------- | ------- | -------------------------------------------------------------------------------------------- |

@@ -2,7 +2,7 @@
 
 [指南目录](../README.md) · [English](../../EN/npc/overview.md)
 
-区分场景 NPC、存档 NPC 与已命名 NPC；登记新人物见 [已命名 NPC](named-npc.md)。
+区分场景 NPC、存档 NPC 与具名 NPC；登记新人物见 [具名 NPC](named-npc.md)。
 
 ## 概览
 
@@ -11,7 +11,7 @@ flowchart LR
   A["场景 NPC"] --> B["普通 NPC (V.NPCList)"]
   B --> C["保存后：per:键"]
   C --> D["再次出场或按 ID 查询"]
-  A --> E["已命名 NPC (nam)"]
+  A --> E["具名 NPC (nam)"]
   E --> F["登记 → 首遇 → 场景"]
   F --> D
 ```
@@ -91,7 +91,7 @@ const { npc } = maplebirch;
 const current = npc.profile();
 const first = npc.profile(0);
 
-// 知道名字时直接读已命名 NPC。要修改进度，请写入对应的存档变量。
+// 知道名字时直接读具名 NPC。要修改进度，请写入对应的存档变量。
 const robin = npc.profile('Robin');
 const guard = V.per_npc.farm_tower_guard;
 if (guard) console.log(npc.profile(guard));
@@ -101,7 +101,7 @@ if (guard) console.log(npc.profile(guard));
 
 ### 普通 NPC 的保存与读取
 
-普通 NPC 和已命名 NPC 共用 `NPCBase` 类型。运行时使用以下原版对象。
+普通 NPC 和具名 NPC 共用 `NPCBase` 类型。运行时使用以下原版对象。
 
 | 原版对象                        | 用途                                                                                     |
 | ------------------------------- | ---------------------------------------------------------------------------------------- |
@@ -109,7 +109,7 @@ if (guard) console.log(npc.profile(guard));
 | `V.NPCList[index]`              | 当前场景人物，槽位从 0 开始。清场后同一位置可能换人。                                    |
 | `V.per_npc[key]`                | 可再次出场的普通 NPC。`<<saveNPC 0 "key">>` 保存副本，`<<loadNPC 0 "key">>` 复制回槽位。 |
 | `V.storedNPCs[key].npc`         | 原版 `storeNPC()` 保存的专用记录，只复制特定字段。框架会补入该类型声明的扩展属性。       |
-| `setup.baseNNPC`、`C.npc[name]` | 已命名 NPC 模板及当前档案。详见[已命名 NPC](named-npc.md#已命名-npc-的登记与出场)。      |
+| `setup.baseNNPC`、`C.npc[name]` | 具名 NPC 模板及当前档案。详见[具名 NPC](named-npc.md#具名-npc-的登记与出场)。            |
 
 ```javascript
 // 每次启动都要设置模板。只放所有新槽位都需要的默认值。
@@ -147,7 +147,7 @@ if (person) console.log(person.age, person.birth, person.birthday);
 
 2 月 29 日出生的人在平年按 2 月 28 日计算。原版的年龄分组保持不变。
 
-已命名 NPC 也能设置 `birth`。
+具名 NPC 也能设置 `birth`。
 
 > [!IMPORTANT]
 > 要永久移除这位店员，先结束场景，再用 `<<clearNPC "cafe:clerk">>`。关联的框架记忆和关系也会清除。每次出场都应先用 `maplebirch.npc.get(id)` 确认记录存在。
@@ -168,7 +168,7 @@ npc.addType('plant', {
   child: { base: 'human' }
 });
 
-// 可以给已命名 NPC 覆盖单项默认值。
+// 可以给具名 NPC 覆盖单项默认值。
 npc.add({ nam: 'LibraryClerk', type: 'plant', leafColour: 'gold' });
 ```
 
@@ -199,7 +199,7 @@ maplebirch.npc.addType('myMod:dryad', {
 
 可选的 `child.base` 指定原版成长模型，支持 `human`、`wolf` 和 `hawk`。配对、生成和成长沿用原版，后代记录仍用 `species`。
 
-需要自定义字段时写入 `child.data`。此处不会创建独立的已命名 NPC，也不会自动添加新剧情。
+需要自定义字段时写入 `child.data`。此处不会创建独立的具名 NPC，也不会自动添加新剧情。
 
 周期配置见 [NPC 怀孕](named-npc.md#怀孕与周期)。
 

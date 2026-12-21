@@ -33,6 +33,7 @@ Its guiding idea is simple: **extend the game through public interfaces instead 
 - [Documentation](#documentation)
 - [boot.json Quick Reference](#bootjson-quick-reference)
 - [Feedback and Updates](#feedback-and-updates)
+- [License](#license)
 - [Acknowledgements](#acknowledgements)
 - [Links](#links)
 
@@ -257,6 +258,11 @@ Start with one script, then add only the fields your mod uses. For field details
 - [Issue tracker](https://github.com/MaplebirchLeaf/SCML-DOL-maplebirchFramework/issues)
 - [Changelog](CHANGELOG.md)
 - [Discord](https://discord.com/channels/1103864219620884560/1433136946032410674)
+
+## License
+
+- Framework code, type declarations and code examples use [MITNC-1.0](LICENSE).
+- Artwork, in-game text, translations and documentation prose use [CC BY-NC-SA 4.0](LICENSE-CC-BY-NC-SA-4.0).
 
 ## Acknowledgements
 
