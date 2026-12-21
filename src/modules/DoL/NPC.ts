@@ -234,9 +234,7 @@ class NPCManager {
     for (const npc of vars.NPCName) {
       if (!(npc instanceof NamedNPC)) Object.setPrototypeOf(npc, NamedNPC.prototype);
       this.setType(npc);
-      if (!npc.hair_side_type || !npc.hair_fringe_type) {
-        Object.assign(npc, this.Sidebar.appearance.styles(npc, this.core.tool.rand.seedOf(npc.nam)));
-      }
+      this.Sidebar.appearance.fill(npc);
       this.social.fillStats(npc);
       const data = (records[npc.nam.toLowerCase()] ??= {});
       data.tucked ??= [false, false];

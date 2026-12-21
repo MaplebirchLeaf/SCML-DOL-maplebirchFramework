@@ -87,9 +87,9 @@
     <label class='d-inline-flex'><<lanSwitch 'npc.freckles.upper'>> <<radiobutton '$NPCName[_npcId].bodyFreckles' 'upper' autocheck>></label> |
     <label class='d-inline-flex'><<lanSwitch 'npc.freckles.full'>> <<radiobutton '$NPCName[_npcId].bodyFreckles' 'full' autocheck>></label>
     <br><span class='gold'><<lanSwitch 'npc.blush'>></span>
-    <<numberslider '$NPCName[_npcId].blush' $NPCName[_npcId].blush 0 5 1 {value: v => v}>>
+    <<numberslider '$NPCName[_npcId].blush' $NPCName[_npcId].blush 0 5 1>>
     <span class='gold'><<lanSwitch 'npc.tears'>></span>
-    <<numberslider '$NPCName[_npcId].tears' $NPCName[_npcId].tears 0 4 1 {value: v => v}>>
+    <<numberslider '$NPCName[_npcId].tears' $NPCName[_npcId].tears 0 4 1>>
   </div>
   <div class='settingsToggleItem' id='maplebirch-npc-face'><<maplebirchNPCFace>></div>
   <div class='settingsToggleItem' id='maplebirch-npc-variant'><<maplebirchNPCVariant>></div>

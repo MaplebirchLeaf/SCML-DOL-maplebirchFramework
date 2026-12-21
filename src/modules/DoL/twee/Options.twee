@@ -57,41 +57,30 @@
       <<numberslider '$options.maplebirch.character.rotation' $options.maplebirch.character.rotation -90 90 1 { onInputChange: value => { maplebirch.SugarCube.Wikifier.wikifyEval('<<updatesidebarimg>>'); }, value: v => `${v}°` }>>
     </label></div>
 
+    <<for _view, _title range {charArt: 'hair.gradient.portrait', closeUp: 'hair.gradient.closeup'}>>
+    <<capture _view>>
+    <<set _gradient to $options.maplebirch.character[_view]>>
+    <<set _type_path to `$options.maplebirch.character.${_view}.type`, _selectPath to `$options.maplebirch.character.${_view}.select`>>
     <div class='settingsToggleItem'>
-      <span class='gold'><<lanSwitch 'hair.gradient.portrait'>></span><br>
-      <<radiobuttonsfrom '$options.maplebirch.character.charArt.type' 'fringe[hair.fringe.label]|sides[hair.sides.label]'>><<replace #customOverlayContent>><<maplebirchOptions>><</replace>><</radiobuttonsfrom>>
-      <<lanListbox '$options.maplebirch.character.charArt.select' autoselect>>
+      <span class='gold'><<lanSwitch _title>></span><br>
+      <<radiobuttonsfrom _type_path 'fringe[hair.fringe.label]|sides[hair.sides.label]'>><<replace #customOverlayContent>><<maplebirchOptions>><</replace>><</radiobuttonsfrom>>
+      <<lanListbox _selectPath autoselect>>
         <<option 'hair.gradient.low' 'low-ombre' 'title'>>
         <<option 'hair.gradient.high' 'high-ombre' 'title'>>
         <<option 'hair.gradient.split' 'split' 'title'>>
         <<option 'hair.gradient.frame' 'face-frame' 'title'>>
       <</lanListbox>>
-      <<lanLink 'reset' 'capitalize' 'class:teal'>><<set $options.maplebirch.character.charArt.value to maplebirch.var.hairgradients()>><<updatesidebarimg>><<replace #customOverlayContent>><<maplebirchOptions>><</replace>><</lanLink>>
-      <<set _char_art_start to `$options.maplebirch.character.charArt.value['${$options.maplebirch.character.charArt.type}']['${$options.maplebirch.character.charArt.select}'][0]`>><br>
-      <<lanSwitch 'hair.gradient.start'>> <<numberbox _char_art_start $options.maplebirch.character.charArt.value[$options.maplebirch.character.charArt.type][$options.maplebirch.character.charArt.select][0]>>
-      <div class='maplebirch-relationcount-slider'><label><<numberslider _char_art_start $options.maplebirch.character.charArt.value[$options.maplebirch.character.charArt.type][$options.maplebirch.character.charArt.select][0] 0 1 0.01 { onInputChange: value => { maplebirch.SugarCube.Wikifier.wikifyEval('<<updatesidebarimg>>'); }, value: v => `${Math.floor(v*100)}%` }>></label></div>
-      <<set _char_art_end to `$options.maplebirch.character.charArt.value['${$options.maplebirch.character.charArt.type}']['${$options.maplebirch.character.charArt.select}'][1]`>><br>
-      <<lanSwitch 'hair.gradient.end'>> <<numberbox _char_art_end $options.maplebirch.character.charArt.value[$options.maplebirch.character.charArt.type][$options.maplebirch.character.charArt.select][1]>>
-      <div class='maplebirch-relationcount-slider'><label><<numberslider _char_art_end $options.maplebirch.character.charArt.value[$options.maplebirch.character.charArt.type][$options.maplebirch.character.charArt.select][1] 0 1 0.01 { onInputChange: value => { maplebirch.SugarCube.Wikifier.wikifyEval('<<updatesidebarimg>>'); }, value: v => `${Math.floor(v*100)}%` }>></label></div>
+      <<lanLink 'reset' 'capitalize' 'class:teal'>><<set $options.maplebirch.character[_view].value to maplebirch.var.hairgradients()>><<updatesidebarimg>><<replace #customOverlayContent>><<maplebirchOptions>><</replace>><</lanLink>>
+      <<set _stops to _gradient.value[_gradient.type][_gradient.select]>>
+      <<for _i, _label range ['hair.gradient.start', 'hair.gradient.end']>>
+        <<set _path to `$options.maplebirch.character.${_view}.value['${_gradient.type}']['${_gradient.select}'][${_i}]`>>
+        <<set _stop to Math.clamp(_stops[_i] ?? _i, 0, 1)>>
+        <br><<lanSwitch _label>>
+        <div class='maplebirch-relationcount-slider'><label><<numberslider _path _stop 0 1 0.01 { onInputChange: () => { maplebirch.SugarCube.Wikifier.wikifyEval('<<updatesidebarimg>>'); }, value: v => `${Math.round(v*100)}%` }>></label></div>
+      <</for>>
     </div>
-
-    <div class='settingsToggleItem'>
-      <span class='gold'><<lanSwitch 'hair.gradient.closeup'>></span><br>
-      <<radiobuttonsfrom '$options.maplebirch.character.closeUp.type' 'fringe[hair.fringe.label]|sides[hair.sides.label]'>><<replace #customOverlayContent>><<maplebirchOptions>><</replace>><</radiobuttonsfrom>>
-      <<lanListbox '$options.maplebirch.character.closeUp.select' autoselect>>
-        <<option 'hair.gradient.low' 'low-ombre' 'title'>>
-        <<option 'hair.gradient.high' 'high-ombre' 'title'>>
-        <<option 'hair.gradient.split' 'split' 'title'>>
-        <<option 'hair.gradient.frame' 'face-frame' 'title'>>
-      <</lanListbox>>
-      <<lanLink 'reset' 'capitalize' 'class:teal'>><<set $options.maplebirch.character.closeUp.value to maplebirch.var.hairgradients()>><<updatesidebarimg>><<replace #customOverlayContent>><<maplebirchOptions>><</replace>><</lanLink>>
-      <<set _close_up_start to `$options.maplebirch.character.closeUp.value['${$options.maplebirch.character.closeUp.type}']['${$options.maplebirch.character.closeUp.select}'][0]`>><br>
-      <<lanSwitch 'hair.gradient.start'>> <<numberbox _close_up_start $options.maplebirch.character.closeUp.value[$options.maplebirch.character.closeUp.type][$options.maplebirch.character.closeUp.select][0]>>
-      <div class='maplebirch-relationcount-slider'><label><<numberslider _close_up_start $options.maplebirch.character.closeUp.value[$options.maplebirch.character.closeUp.type][$options.maplebirch.character.closeUp.select][0] 0 1 0.01 { onInputChange: value => { maplebirch.SugarCube.Wikifier.wikifyEval('<<updatesidebarimg>>'); }, value: v => `${Math.floor(v*100)}%` }>></label></div>
-      <<set _close_up_end to `$options.maplebirch.character.closeUp.value['${$options.maplebirch.character.closeUp.type}']['${$options.maplebirch.character.closeUp.select}'][1]`>><br>
-      <<lanSwitch 'hair.gradient.end'>> <<numberbox _close_up_end $options.maplebirch.character.closeUp.value[$options.maplebirch.character.closeUp.type][$options.maplebirch.character.closeUp.select][1]>>
-      <div class='maplebirch-relationcount-slider'><label><<numberslider _close_up_end $options.maplebirch.character.closeUp.value[$options.maplebirch.character.closeUp.type][$options.maplebirch.character.closeUp.select][1] 0 1 0.01 { onInputChange: value => { maplebirch.SugarCube.Wikifier.wikifyEval('<<updatesidebarimg>>'); }, value: v => `${Math.floor(v*100)}%` }>></label></div>
-    </div>
+    <</capture>>
+    <</for>>
 
     <div class='settingsToggleItem'><label><<checkbox '$options.maplebirch.npcsidebar.show' false true autocheck>><<lanSwitch 'npc.show'>></label> <span class='tooltip-anchor linkBlue' tooltip-style='teal' tooltip="<<= maplebirch.t('npc.show.hint')>>">(?)</span></div>
 

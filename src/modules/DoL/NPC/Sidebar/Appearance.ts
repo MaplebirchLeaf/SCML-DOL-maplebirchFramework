@@ -5,7 +5,7 @@ import dol from '../../Host';
 import maplebirch from '../../../../core';
 import { isRecord } from '../../../../utils/object';
 import Portraits from './Portraits';
-import type { NPCBase } from '../../NPC';
+import type { NPCBase, NPCData } from '../../NPC';
 
 type Check = (value: any) => boolean;
 
@@ -30,6 +30,15 @@ export default class Appearance {
     hair_sides_length: 200,
     hair_fringe_length: 200
   });
+
+  private static readonly defaultEntries = Object.entries(Appearance.defaults);
+
+  public static fill(npc: NPCData): void {
+    for (const [field, value] of Appearance.defaultEntries) npc[field] ??= value;
+    if (!npc.hair_side_type || !npc.hair_fringe_type) {
+      Object.assign(npc, Appearance.styles(npc, maplebirch.tool.rand.seedOf(npc.nam)));
+    }
+  }
 
   public static seed(npc: NPCBase, slot?: number, named?: string): number {
     if (named) return maplebirch.tool.rand.seedOf(named);
