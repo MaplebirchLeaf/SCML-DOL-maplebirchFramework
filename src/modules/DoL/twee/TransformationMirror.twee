@@ -1,6 +1,8 @@
 :: Widget [widget]
 
 <<widget 'maplebirchTransformationMirror'>>
+  <<set $_chimera_options to maplebirch.char.transformation.chimeraOptions>>
+  <<set $_chimeras to maplebirch.char.transformation.chimeras.filter(c => $_chimera_options[c.name + '_' + c.part])>>
   <<set $_mod_transforms to Object.keys(V.maplebirch?.transformation || {}).filter(name => V.maplebirch.transformation[name].level > 0)>>
   <<for $_mod_transformation range $_mod_transforms>>
     <<set $_config to maplebirch.char.transformation.config.get($_mod_transformation)>>
@@ -13,31 +15,27 @@
       <<if $_config.icon>><<= $_config.icon>><</if>>
       <span class='gold bold'><<lanSwitch 'Mods: ' '模组：'>><<= maplebirch.t($_mod_transformation).convert('title')>></span>
       <<for $_part range $_parts>><<maplebirchTransformationPartSelect $_mod_transformation $_part>><</for>>
+      <<set $_choices to $_chimeras.filter(c => c.owner === $_mod_transformation)>>
+      <<if $_choices.length>><<maplebirchChimeraMirror $_choices>><</if>>
     </div>
   <</for>>
-  <<maplebirchChimeraMirror>>
 <</widget>>
 
 <<widget 'maplebirchChimeraMirror'>>
-  <<set $_chimera_options to maplebirch.char.transformation.chimeraOptions>>
-  <<if Object.values($_chimera_options).some(Boolean)>>
   <div class='chimera'>
-    <<if !_animal and _divine>><<tficon _divine>><</if>>
+    <<if _divine>><<tficon _divine>><</if>>
     <span class='gold bold'><<lanSwitch 'Chimera' '奇美拉'>></span>
-    <<for $_chimera range maplebirch.char.transformation.chimeras>>
-      <<if $_chimera_options[$_chimera.name + '_' + $_chimera.part]>>
-        <div class='tf-part-item'>
-          <<= $_chimera.label>>
-          <<set $_chimera_path to '$chimera.' + $_chimera.name + '.' + $_chimera.part>>
-          <<listbox $_chimera_path autoselect>>
-            <<option `lanSwitch('Show', '显示')` true>>
-            <<option `lanSwitch('Hide', '隐藏')` false>>
-          <</listbox>>
-        </div>
-      <</if>>
+    <<for $_chimera range _args[0]>>
+      <div class='tf-part-item'>
+        <<= $_chimera.label>>
+        <<set $_chimera_path to '$chimera.' + $_chimera.name + '.' + $_chimera.part>>
+        <<listbox $_chimera_path autoselect>>
+          <<option `lanSwitch('Show', '显示')` true>>
+          <<option `lanSwitch('Hide', '隐藏')` false>>
+        <</listbox>>
+      </div>
     <</for>>
   </div>
-  <</if>>
 <</widget>>
 
 <<widget 'maplebirchTransformationPartSelect'>>

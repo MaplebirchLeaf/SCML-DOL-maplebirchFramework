@@ -97,7 +97,7 @@ class Transformation {
   }
   private config: Map<string, Entry> = new Map();
   private readonly native = new Set<string>();
-  private readonly chimeraConfig = new Map<string, ChimeraOption>();
+  private readonly chimeraConfig = new Map<string, ChimeraOption & { owner: string }>();
   public readonly decayConditions: Record<string, DecayCondition[]> = {};
   public readonly suppressConditions: Record<string, SuppressCondition[]> = { ...SuppressConditions };
   public readonly buildUpdaters: Record<string, BuildUpdater> = { ...BuildUpdaters };
@@ -148,14 +148,7 @@ class Transformation {
       function () {
         if (!manager.transformation.config.size) return;
         const grid = $(this.output).find('.settingsGrid');
-        const menu = $('<div>').wiki('<<maplebirchTransformationMirror>>');
-        const forms = menu.children('.settingsToggleItem');
-        const extra = menu.children('.chimera');
-        if (extra.length) {
-          const native = grid.find('.chimera').first();
-          if (native.length) native.removeClass('hide').append(extra.children('.tf-part-item'));
-          else forms.first().append(extra);
-        }
+        const forms = $('<div>').wiki('<<maplebirchTransformationMirror>>').children('.settingsToggleItem');
         const layers = grid.children('.no-numberify').first();
         if (layers.length) layers.before(forms);
         else grid.append(forms);
@@ -240,7 +233,7 @@ class Transformation {
       if (typeof layers === 'function') this.manager.core.tool.onInit(() => this.manager.use(layers(), model, { pet: model === 'main' }));
       else if (layers) this.manager.use(layers, model, { pet: model === 'main' });
     }
-    for (const chimera of options.chimeras ?? []) this.chimeraConfig.set(`${chimera.name}_${chimera.part}`, chimera);
+    for (const chimera of options.chimeras ?? []) this.chimeraConfig.set(`${chimera.name}_${chimera.part}`, { ...chimera, owner: name });
 
     if (options.translations) {
       const translations = options.translations instanceof Map ? options.translations.entries() : Object.entries(options.translations);

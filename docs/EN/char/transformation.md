@@ -163,7 +163,7 @@ maplebirch.tool.onInit(() => {
 
 - A part's optional `label` accepts a string or function and applies only to that transformation's mirror control.
 - Each chimera specifies its `name`, `part`, contributing transformations in `sources`, and display `label`. The mirror shows its control when every source has that part visible.
-- The framework adds native defaults and mirror controls. The toggle lives at `$chimera[name][part]`, defaults to `true`, and preserves a saved `false`. One chimera name can have several distinct parts.
+- Each Chimera option appears under the transformation that registered it. In this example, Demon dragon tail appears below the dragon's parts. The toggle lives at `$chimera[name][part]`, defaults to `true`, and preserves a saved `false`. One chimera name can have several distinct parts.
 - Select fusion images in the transformation's own `pre` and `layers`. Read the toggle with the native `isChimeraEnabled(name, part)`.
 
 ### Custom transformations

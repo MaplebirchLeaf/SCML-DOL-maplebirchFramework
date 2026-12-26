@@ -1,6 +1,6 @@
 ##### (v.5.7.5更新日志):
 
-- 模组的混合部件并入镜子里的「奇美拉」栏。修复部分选项缺失、立绘未及时刷新的问题。
+- 镜子里的「奇美拉」选项按转化分组。修复部分选项缺失、立绘未及时刷新的问题。
 - 修正多对翅膀的隐藏判定。解除一种兽化时，保留其他形态赋予的特质。
 - 修复部分画风下 NPC 全身立绘混入脸部特写的问题。两名 NPC 的侧栏立绘可分别水平翻转。
 - 支持直接导入只含 `img/` 的立绘 ZIP。没有立绘时也能导出具名 NPC 目录模板。
@@ -10,7 +10,7 @@
 
 **English**
 
-- Show modded combinations under Chimera in the mirror. Restore missing options and refresh the portrait when a selection changes.
+- Group Chimera options by transformation in the mirror. Restore missing options and refresh the portrait when a selection changes.
 - Fix how hidden wings are handled with multiple pairs. Removing one animal form now preserves traits granted by other forms.
 - Fix parts of the face close-up appearing on full-body NPC portraits with some art packs. You can now mirror each sidebar NPC independently.
 - Import portrait ZIPs containing only `img/`. Export a folder template for named NPCs even without any portraits installed.
