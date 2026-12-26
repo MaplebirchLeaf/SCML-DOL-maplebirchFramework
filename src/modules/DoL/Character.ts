@@ -37,8 +37,8 @@ class Character {
       pre: new Hooks(core.host.modLoader, 'continue'),
       post: new Hooks(core.host.modLoader, 'continue')
     };
-    this.core.once(':indexedDB', () => this.core.idb('faces', { keyPath: 'path' }));
-    this.core.once(':idbReady', () => this.canvas.face.restore());
+    this.core.once(':indexedDB', () => this.core.idb(Canvas.STORE, { keyPath: 'path' }));
+    this.core.once(':idbReady', () => this.canvas.restore());
     this.clothes = new Clothes(this.core);
     this.pet = new Pet(this);
     this.transformation = new Transformation(this);

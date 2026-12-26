@@ -30,7 +30,6 @@ export default class NPCSidebar {
       return false;
     });
     if (!files.length) return;
-    // 只向选择器提供这一组立绘，保留模组自己声明的其他图片组。
     const addonPlugin = [
       {
         modName: 'BeautySelectorAddon',
@@ -68,6 +67,7 @@ export default class NPCSidebar {
       Portraits.scan(manager);
     });
     manager.core.char.use('pre', Model.preprocess, 'main');
+    manager.core.char.use('post', Layers.orient, ['main', 'npc-pet-nnpc', 'npc-pet-previous']);
     manager.core.char.use(Layers.main, 'main');
     manager.core.char.use(Layers.pet('nnpc'), 'npc-pet-nnpc');
     manager.core.char.use(Layers.pet('previous'), 'npc-pet-previous');

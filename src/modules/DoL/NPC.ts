@@ -207,7 +207,6 @@ class NPCManager {
       vars.NPCNameList = vars.NPCName.map(npc => npc.nam);
       for (const name of added) delete vars.npcMemories?.[name];
     }
-    // npcNamed 在基础模板之外还会写入这些原版字段。
     const native = new Set([...Object.keys(dol.setup.baseNNPC), 'nam', 'purity', 'corruption', 'pregnancy', 'pregnancyAvoidance', 'virginity', 'pronouns', 'skincolour']);
     const stats = Object.keys(this.customStats).filter(key => !native.has(key));
     for (const npc of vars.NPCName ?? []) {

@@ -24,15 +24,22 @@ export default class Portraits {
     return options;
   }
 
-  public static load(modZip: ModZipReader, names: string[] = []): string[] {
-    for (const name of names) Portraits.declare(name);
+  public static parse(file: string) {
+    const normalized = file.replace(/\\/g, '/');
+    if (normalized.startsWith('__MACOSX/') || normalized.includes('../') || normalized.includes('/.')) return;
+    const match = normalized.match(/(?:^|\/)(img\/ui\/nnpc\/([^/]+)\/(?:[^/]+\/)*([^/]+)\.(?:png|jpe?g|gif|webp))$/i);
+    if (!match) return;
+    const [, path, folder, key] = match;
+    return { path, name: Portraits.name(folder), key };
+  }
+
+  public static index(files: Iterable<string>): string[] {
     const paths: string[] = [];
-    for (const file in modZip.zip.files) {
+    for (const file of files) {
       if (!file.includes('nnpc')) continue;
-      const match = file.replace(/\\/g, '/').match(/(?:^|\/)(img\/ui\/nnpc\/([^/]+)\/(?:[^/]+\/)*([^/]+)\.(?:png|jpe?g|gif|webp))$/i);
-      if (!match) continue;
-      const [, path, folder, key] = match;
-      const name = Portraits.name(folder);
+      const entry = Portraits.parse(file);
+      if (!entry) continue;
+      const { path, name, key } = entry;
       Portraits.options(name).add(key);
       if (!Portraits.paths.has(name)) Portraits.paths.set(name, new Map());
       const portraits = Portraits.paths.get(name)!;
@@ -43,8 +50,14 @@ export default class Portraits {
     return paths;
   }
 
+  public static load(modZip: ModZipReader, names: string[] = []): string[] {
+    for (const name of names) Portraits.declare(name);
+    return Portraits.index(Object.keys(modZip.zip.files));
+  }
+
   public static scan(manager: NPCManager): void {
     for (const name of dol.setup.NPCNameList) Portraits.declare(name);
+    Portraits.index(manager.core.char.canvas.images.keys());
     const { modUtils } = manager.core.host.modLoader;
     for (const modName of modUtils.getModListNameNoAlias()) {
       if (modName === 'ModI18N') continue;
@@ -59,8 +72,9 @@ export default class Portraits {
 
   public static resolve(name: string, key: string): string {
     const paths = Portraits.paths.get(name)?.get(key);
-    if (!paths) return '';
-    const { pronoun, skinShade } = dol.characters.npc[name];
+    const npc = dol.characters.npc[name];
+    if (!paths || !npc) return '';
+    const { pronoun, skinShade } = npc;
     const folder = pronoun === 'm' ? 'male' : pronoun === 'f' ? 'female' : '';
     const tone = skinShade === 'dark' ? 'dark' : 'pale';
     let best = '';
@@ -86,8 +100,11 @@ export default class Portraits {
 
   public static choices(name: string): string[] {
     const keys = [...Portraits.candidates(name)];
+    if (!keys.length) return keys;
+    const npc = dol.characters.npc[name];
+    if (!npc) return [];
     const paths = Portraits.paths.get(name);
-    if (!paths || dol.characters.npc[name].pronoun === 'none') return keys;
+    if (!paths || npc.pronoun === 'none') return keys;
     return keys.filter(key => !paths.has(key) || Portraits.resolve(name, key));
   }
 }

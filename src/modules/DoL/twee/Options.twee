@@ -114,15 +114,21 @@
 
     <<set _nearby_npcs to new Set(Array.isArray($npc) ? $npc.filter(name => setup.NPCNameList.includes(name)) : [])>>
 
-    <div class='settingsToggleItem'><label><span class='gold'><<lanSwitch 'npc.primary'>> </span><<lanListbox '$options.maplebirch.npcsidebar.primary_npc' autoselect class:maplebirch-npc-model-primary>><<option 'npc.auto' ''>><<optionsfrom _nearby_npcs>><</lanListbox>></label></div>
+    <div class='settingsToggleItem'>
+      <label><span class='gold'><<lanSwitch 'npc.primary'>> </span><<lanListbox '$options.maplebirch.npcsidebar.primary_npc' autoselect class:maplebirch-npc-model-primary>><<option 'npc.auto' ''>><<optionsfrom _nearby_npcs>><</lanListbox>></label>
+      <label><<checkbox '$options.maplebirch.npcsidebar.primary_flip' false true autocheck>> <<lanSwitch 'npc.flip'>></label>
+    </div>
 
-    <div class='settingsToggleItem'><label><span class='gold'><<lanSwitch 'npc.secondary'>> </span><<lanListbox '$options.maplebirch.npcsidebar.secondary_npc' autoselect class:maplebirch-npc-model-secondary>><<option 'npc.auto' ''>><<optionsfrom _nearby_npcs>><</lanListbox>></label></div>
+    <div class='settingsToggleItem'>
+      <label><span class='gold'><<lanSwitch 'npc.secondary'>> </span><<lanListbox '$options.maplebirch.npcsidebar.secondary_npc' autoselect class:maplebirch-npc-model-secondary>><<option 'npc.auto' ''>><<optionsfrom _nearby_npcs>><</lanListbox>></label>
+      <label><<checkbox '$options.maplebirch.npcsidebar.secondary_flip' false true autocheck>> <<lanSwitch 'npc.flip'>></label>
+    </div>
 
     <div class='settingsToggleItemWide'>
       <span class='tooltip-anchor' tooltip-style='teal' tooltip="<<= maplebirch.t('npc.export.hint')>>"><<lanLink 'export' 'capitalize' 'class:teal'>><<run maplebirch.npc.Sidebar.appearance.download()>><</lanLink>></span>
       &nbsp;<span class='tooltip-anchor' tooltip-style='teal' tooltip="<<= maplebirch.t('npc.import.hint')>>"><<lanLink 'import' 'capitalize' 'class:teal'>><<run maplebirch.npc.Sidebar.appearance.upload()>><</lanLink>></span><br>
       <span class='tooltip-anchor gold' tooltip-style='teal' tooltip="<<= maplebirch.t('npc.layer.hint')>>"><<lanSwitch 'npc.layer'>></span> <<radiobuttonsfrom '$options.maplebirch.npcsidebar.position' 'front[npc.layer.front]|back[npc.layer.back]'>><<updatesidebarimg>><</radiobuttonsfrom>><br>
-      <div class='maplebirch-relationcount-slider'><span class='gold'><<lanSwitch 'npc.mask'>> </span><<lanLink 'reset' 'capitalize' 'class:teal'>><<set $options.maplebirch.npcsidebar.mask to 0>><<set $options.maplebirch.npcsidebar.rotation to 0>><<updatesidebarimg>><<replace #customOverlayContent>><<maplebirchOptions>><</replace>><</lanLink>>
+      <div class='maplebirch-relationcount-slider'><span class='gold'><<lanSwitch 'npc.mask'>> </span><<lanLink 'reset' 'capitalize' 'class:teal'>><<run Object.assign($options.maplebirch.npcsidebar, maplebirch.npc.Sidebar.appearance.mask)>><<updatesidebarimg>><<replace #customOverlayContent>><<maplebirchOptions>><</replace>><</lanLink>>
       <<numberslider '$options.maplebirch.npcsidebar.mask' $options.maplebirch.npcsidebar.mask -128 128 1 { onInputChange: value => { maplebirch.SugarCube.Wikifier.wikifyEval('<<updatesidebarimg>>'); }, value: v => `${v}px` }>></div>
       <div class='maplebirch-relationcount-slider'><span class='gold'><<lanSwitch 'npc.angle'>></span><<numberslider '$options.maplebirch.npcsidebar.rotation' $options.maplebirch.npcsidebar.rotation -90 90 1 { onInputChange: value => { maplebirch.SugarCube.Wikifier.wikifyEval('<<updatesidebarimg>>'); }, value: v => `${v}°` }>></div>
       <span class='gold'><<lanSwitch 'npc.position'>> </span><<lanLink 'reset' 'capitalize' 'class:teal'>><<run Object.assign($options.maplebirch.npcsidebar, maplebirch.npc.Sidebar.appearance.offsets)>><<updatesidebarimg>><<replace #customOverlayContent>><<maplebirchOptions>><</replace>><</lanLink>><br>
@@ -136,6 +142,7 @@
 
     <<set _names to setup.NPCNameList.filter(name => maplebirch.npc.Sidebar.choices(name).length)>>
     <<if _names.length>>
+      <<if !_names.includes($options.maplebirch.npcsidebar.nnpc)>><<set $options.maplebirch.npcsidebar.nnpc to _names[0]>><</if>>
       <div class='settingsToggleItemWide'>
         <<lanListbox '$options.maplebirch.npcsidebar.nnpc' autoselect>><<optionsfrom _names>><</lanListbox>>
         <<set _name to $options.maplebirch.npcsidebar.nnpc>>

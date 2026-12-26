@@ -189,7 +189,6 @@ export default class Outfit {
     if (pronoun && crossdressing < 2) genders.push(pronoun);
     if (crossdressing > 0) genders.push(pronoun === 'm' ? 'f' : 'm');
     const choices: NPCSidebarClothing[] = [];
-    // 优先套装风格，再看另一件衣物的类型，最后才用日常装。
     let best = styles.length;
     for (const item of items) {
       if (!Outfit.visible(item) || !Outfit.separate(item) || !item.shop?.includes('clothing') || !genders.includes(item.gender ?? 'n')) continue;

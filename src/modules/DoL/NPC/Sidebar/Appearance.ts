@@ -1,6 +1,6 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import Hair from '../../Character/Canvas/Hair';
-import type { FaceImage } from '../../Character/Canvas/Face';
+import type { CanvasImage } from '../../Character/Canvas';
 import dol from '../../Host';
 import maplebirch from '../../../../core';
 import { isRecord } from '../../../../utils/object';
@@ -10,6 +10,7 @@ import type { NPCBase, NPCData } from '../../NPC';
 type Check = (value: any) => boolean;
 
 export default class Appearance {
+  public static readonly mask = Object.freeze({ mask: 30, rotation: 0 });
   public static readonly offsets = Object.freeze({ dxfn: -48, dyfn: -8, previous_dx: -36, previous_dy: -8 });
 
   public static readonly defaults = Object.freeze({
@@ -92,6 +93,8 @@ export default class Appearance {
     previous_dx: Appearance.horizontal,
     dyfn: Appearance.vertical,
     previous_dy: Appearance.vertical,
+    primary_flip: Appearance.flag,
+    secondary_flip: Appearance.flag,
     primary_npc: Appearance.named,
     secondary_npc: Appearance.named,
     mask: value => Number.isInteger(value) && Math.abs(value) <= 128,
@@ -143,7 +146,7 @@ export default class Appearance {
     return JSON.stringify({ player, settings, display, people }, null, 2);
   }
 
-  private static prepare(text: string, files: FaceImage[] = []) {
+  private static prepare(text: string, files: CanvasImage[] = []) {
     const { player, settings, display, people } = Appearance.parse(text);
     const vars = dol.variables;
     const face = maplebirch.char.canvas.face;
@@ -161,10 +164,11 @@ export default class Appearance {
         Object.assign(vars, player);
       };
     if (!isRecord(settings) || !isRecord(display) || !isRecord(people)) throw new Error('Invalid NPC appearance');
-    const clean = Appearance.pick(settings, Appearance.settings);
-    if (Object.keys(clean).length !== Object.keys(Appearance.settings).length || Object.keys(clean).length !== Object.keys(settings).length) throw new Error('Invalid portrait settings');
+    const input = { primary_flip: false, secondary_flip: false, ...settings };
+    const clean = Appearance.pick(input, Appearance.settings);
+    if (Object.keys(clean).length !== Object.keys(Appearance.settings).length || Object.keys(clean).length !== Object.keys(input).length) throw new Error('Invalid portrait settings');
     for (const [name, key] of Object.entries(display)) {
-      if (!Appearance.validPortrait(name, key)) throw new Error('Unknown portrait: ' + name);
+      if (!Appearance.validPortrait(name, key, files)) throw new Error('Unknown portrait: ' + name);
     }
     const changes = Object.entries(people).map(([name, fields]) => {
       const npc = vars.NPCName.find(entry => entry.nam === name);
@@ -187,40 +191,45 @@ export default class Appearance {
 
   public static download(): void {
     const vars = dol.variables;
-    const text = Appearance.export();
-    const images = maplebirch.char.canvas.face.pictures([vars, ...vars.NPCName]);
-    if (!Object.keys(images).length) {
-      saveAs(new Blob([text], { type: 'application/json' }), 'maplebirch-appearance.json');
-      return;
+    const { canvas } = maplebirch.char;
+    const images = canvas.face.pictures([vars, ...vars.NPCName]);
+    images['img/ui/nnpc/'] = new Uint8Array();
+    for (const name of dol.setup.NPCNameList) {
+      const folder = name.toLowerCase().replaceAll(' ', '_');
+      images['img/ui/nnpc/' + folder + '/'] = new Uint8Array();
     }
-    const zip = zipSync({ 'appearance.json': strToU8(text), ...images }, { level: 0 });
+    for (const [path, file] of canvas.images) {
+      if (path.startsWith('img/ui/nnpc/')) images[path] = file.image;
+    }
+    const zip = zipSync({ 'appearance.json': strToU8(Appearance.export()), ...images }, { level: 0 });
     saveAs(new Blob([zip], { type: 'application/zip' }), 'maplebirch-appearance.zip');
   }
 
   public static async load(file: File): Promise<void> {
     if (!file.name.toLowerCase().endsWith('.zip')) return Appearance.import(await file.text());
-    const face = maplebirch.char.canvas.face;
+    const { canvas } = maplebirch.char;
     let total = 0;
     const entries = unzipSync(new Uint8Array(await file.arrayBuffer()), {
       filter: entry => {
-        if (entry.name !== 'appearance.json' && !face.accepts(entry.name)) return false;
+        const path = entry.name;
+        if (path !== 'appearance.json' && !canvas.face.accepts(path) && !Portraits.parse(path)) return false;
         total += entry.originalSize;
-        if (total > 32 * 1024 * 1024) throw new Error('Face pack too large');
+        if (total > 32 * 1024 * 1024) throw new Error('Appearance pack too large');
         return true;
       }
     });
-    const files: FaceImage[] = [];
+    const files: CanvasImage[] = [];
     for (const [path, bytes] of Object.entries(entries)) {
       if (path === 'appearance.json') continue;
-      const header = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-      if (header.getUint32(0) !== 0x89504e47 || header.getUint32(4) !== 0x0d0a1a0a || header.getUint32(16) * header.getUint32(20) > 16777216) throw new Error('Invalid face PNG');
-      const image = new Blob([bytes], { type: 'image/png' });
-      (await createImageBitmap(image)).close();
-      files.push({ path, image: bytes });
+      const portrait = Portraits.parse(path);
+      files.push({ path: portrait?.path ?? path, image: bytes });
     }
     const apply = entries['appearance.json'] && Appearance.prepare(strFromU8(entries['appearance.json']), files);
     if (!files.length && !apply) throw new Error('No appearance data');
-    if (files.length) await face.install(files);
+    if (files.length) {
+      await canvas.installImages(files);
+      Portraits.index(files.map(file => file.path));
+    }
     apply?.();
   }
 
@@ -242,7 +251,12 @@ export default class Appearance {
     input.click();
   }
 
-  private static validPortrait(name: string, key: unknown): boolean {
-    return dol.setup.NPCNameList.includes(name) && (key === 'none' || Portraits.choices(name).includes(key as string));
+  private static validPortrait(name: string, key: unknown, files: CanvasImage[] = []): boolean {
+    if (!dol.setup.NPCNameList.includes(name) || typeof key !== 'string') return false;
+    if (key === 'none' || Portraits.choices(name).includes(key)) return true;
+    return files.some(file => {
+      const entry = Portraits.parse(file.path);
+      return entry?.name === name && entry.key === key;
+    });
   }
 }

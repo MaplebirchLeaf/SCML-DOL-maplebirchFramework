@@ -77,19 +77,20 @@ class Variables {
         closeUp  : { type: 'fringe' as const, select: 'low-ombre', value: clone(gradients) },
       },
       npcsidebar: {
-        show         : false,
-        model        : false,
-        second_model : false,
-        primary_npc  : '',
-        secondary_npc: '',
-        position     : 'back' as const,
+        show           : false,
+        model          : false,
+        second_model   : false,
+        primary_npc    : '',
+        secondary_npc  : '',
+        primary_flip   : false,
+        secondary_flip : false,
+        position       : 'back' as const,
         ...Appearance.offsets,
-        fluid_minutes: 60,
-        mask         : 30,
-        rotation     : 0,
-        pet          : { enabled: false, mask: 25, rotation: 0, scale: 1 },
-        nnpc         : false,
-        display      : {}
+        fluid_minutes  : 60,
+        ...Appearance.mask,
+        pet            : { enabled: false, mask: 25, rotation: 0, scale: 1 },
+        nnpc           : false,
+        display        : {}
       },
       relationcount: 4,
       petLocked: false
@@ -135,7 +136,6 @@ class Variables {
   public clear(): void {
     const state = this.core.host.sugarcube.runtime?.State;
     if (!state) return;
-    // SugarCube 导出使用段落历史，当前 V 是单独的活动副本。
     for (const { variables } of [state.active, ...state.history]) {
       const vars = variables as DoLVariables;
       if (!vars.maplebirch && !vars.options?.maplebirch) continue;

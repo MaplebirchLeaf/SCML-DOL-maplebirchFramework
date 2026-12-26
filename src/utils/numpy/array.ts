@@ -128,7 +128,6 @@ export default class Arrays {
     );
   }
 
-  // 从末轴对齐。长度为 1 的轴重复取同一项，不复制整张表。
   private static broadcast<A extends Numeric, B extends Numeric>(a: A, b: B, op: (x: number, y: number) => number): Result<A | B> {
     const left = Arrays.shape(a),
       right = Arrays.shape(b);

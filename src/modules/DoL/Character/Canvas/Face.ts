@@ -1,15 +1,9 @@
-import { bytesToBase64 } from '../../../../utils/binary';
+import type { CanvasImage } from '../Canvas';
 import type Character from '../../Character';
 import dol from '../../Host';
 
-export interface FaceImage {
-  path: string;
-  image: Uint8Array;
-}
-
 export default class Face {
   private static readonly variants = ['aloof', 'catty', 'default', 'foxy', 'gloomy', 'sweet'];
-  private readonly images = new Map<string, { image: Uint8Array; url?: string }>();
   private readonly assets = new Set<string>();
   public readonly styles = new Map<string, string[]>([['default', ['default']]]);
 
@@ -56,20 +50,6 @@ export default class Face {
     };
   }
 
-  public async restore(): Promise<void> {
-    const files = await this.character.core.with('faces', 'readonly', tx => tx.objectStore('faces').getAll());
-    this.mount(files as FaceImage[]);
-  }
-
-  private mount(files: FaceImage[]): void {
-    for (const { path, image } of files) {
-      const old = this.images.get(path)?.url;
-      if (old) delete dol.renderer.ImageCaches[old];
-      this.images.set(path, { image });
-      this.index(path);
-    }
-  }
-
   private source(path: string): string {
     if (!this.assets.has(path)) {
       const [style, variant] = Face.part(path);
@@ -80,9 +60,7 @@ export default class Face {
       if (this.assets.has(fallback)) path = fallback;
       else path = (native ? path : fallback).replace(folder, 'img/face/default/');
     }
-    const file = this.images.get(path);
-    if (!file) return path;
-    return (file.url ??= 'data:image/png;base64,' + bytesToBase64(file.image));
+    return this.character.canvas.source(path);
   }
 
   private static part(path: string) {
@@ -91,15 +69,10 @@ export default class Face {
     return [style, variant];
   }
 
-  public async install(files: FaceImage[]): Promise<void> {
-    await this.character.core.with('faces', 'readwrite', tx => Promise.all(files.map(file => tx.objectStore('faces').put(file))));
-    this.mount(files);
-    this.options();
-  }
-
   public pictures(looks: { facestyle?: string; facevariant?: string }[]) {
     const images: Record<string, Uint8Array> = {};
-    for (const [path, { image }] of this.images) {
+    for (const [path, { image }] of this.character.canvas.images) {
+      if (!path.startsWith('img/face/')) continue;
       const [style, variant] = Face.part(path);
       if (looks.some(look => look.facestyle === style && (variant === 'default' || look.facevariant === variant))) images[path] = image;
     }
@@ -110,14 +83,15 @@ export default class Face {
     if (!/^img\/face\/[\p{L}\p{N}_-][\p{L}\p{N}_ -]*\/(?:[\p{L}\p{N}_-][\p{L}\p{N}_ -]*\/(?:makeup\/)?)?[a-zA-Z0-9_-]+\.png$/u.test(path)) return false;
     const [style, variant] = Face.part(path);
     if (style === 'default' && Face.variants.includes(variant)) return false;
-    if (this.assets.has(path) && !this.images.has(path)) return false;
+    if (this.assets.has(path) && !this.character.canvas.images.has(path)) return false;
     return !['masks', 'length', '__proto__', 'prototype', 'constructor'].includes(style) && !['__proto__', 'prototype', 'constructor'].includes(variant);
   }
 
-  public has(style: string, variant: string, files: FaceImage[] = []): boolean {
+  public has(style: string, variant: string, files: CanvasImage[] = []): boolean {
     return (
       this.styles.get(style)?.includes(variant) ||
       files.some(({ path }) => {
+        if (!path.startsWith('img/face/')) return false;
         const [face, mood] = Face.part(path);
         return face === style && (variant === 'default' || mood === variant);
       })
@@ -130,7 +104,7 @@ export default class Face {
     this.styles.set(style, variants);
   }
 
-  private index(path: string): void {
+  public index(path: string): void {
     const [style, variant] = Face.part(path);
     if (!style || style === 'masks') return;
     this.assets.add(path);
@@ -158,7 +132,7 @@ export default class Face {
     }
   }
 
-  private options() {
+  public options() {
     for (const style of Object.values(dol.setup.faceStyleOptions ?? {})) if (typeof style === 'string') this.add(style);
 
     for (const [style, variants] of Object.entries(dol.setup.faceVariantOptions ?? {})) {

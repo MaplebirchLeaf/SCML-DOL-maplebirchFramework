@@ -1,3 +1,4 @@
+import { bytesToBase64 } from '../../../utils/binary';
 import { clone, mergefn as mergeFn } from '../../../utils';
 import dol from '../Host';
 import type Character from '../Character';
@@ -6,12 +7,20 @@ import Face from './Canvas/Face';
 import Hair from './Canvas/Hair';
 import Mask from './Canvas/Mask';
 
+export interface CanvasImage {
+  path: string;
+  image: Uint8Array<ArrayBuffer>;
+}
+
 interface LayerEntry {
   target: ModelTarget<CanvasModelOptions>;
   layers: CanvasLayerMap;
 }
 
 export default class Canvas {
+  public static readonly STORE = 'images';
+  private static readonly formats: Record<number, string> = { 0x89: 'png', 0x52: 'webp', 0x47: 'gif', 0xff: 'jpeg' };
+  public readonly images = new Map<string, { image: Uint8Array; url?: string }>();
   public readonly face: Face;
   public readonly hair = new Hair(this);
   public readonly mask = new Mask();
@@ -20,6 +29,48 @@ export default class Canvas {
 
   public constructor(private readonly character: Character) {
     this.face = new Face(character);
+  }
+
+  public async restore(): Promise<void> {
+    const files = await this.character.core.with(Canvas.STORE, 'readonly', tx => tx.objectStore(Canvas.STORE).getAll());
+    this.mount(files as CanvasImage[]);
+  }
+
+  public async installImages(files: CanvasImage[]): Promise<void> {
+    for (const { path, image } of files) {
+      const type = Canvas.formats[image[0]];
+      if (!type || (path.startsWith('img/face/') && type !== 'png')) throw new Error('Invalid image: ' + path);
+      if (type === 'png') {
+        const header = new DataView(image.buffer, image.byteOffset, image.byteLength);
+        if (header.getUint32(0) !== 0x89504e47 || header.getUint32(4) !== 0x0d0a1a0a || header.getUint32(16) * header.getUint32(20) > 16777216) throw new Error('Invalid PNG: ' + path);
+      }
+      const bitmap = await createImageBitmap(new Blob([image], { type: 'image/' + type }));
+      const pixels = bitmap.width * bitmap.height;
+      bitmap.close();
+      if (pixels > 16777216) throw new Error('Image too large: ' + path);
+    }
+    await this.character.core.with(Canvas.STORE, 'readwrite', tx => {
+      const store = tx.objectStore(Canvas.STORE);
+      return Promise.all(files.map(file => store.put(file)));
+    });
+    this.mount(files);
+    if (files.some(file => file.path.startsWith('img/face/'))) this.face.options();
+  }
+
+  private mount(files: CanvasImage[]): void {
+    for (const { path, image } of files) {
+      const old = this.images.get(path)?.url;
+      if (old) delete dol.renderer.ImageCaches[old];
+      this.images.set(path, { image });
+      if (path.startsWith('img/face/')) this.face.index(path);
+    }
+  }
+
+  public source(path: string): string {
+    const file = this.images.get(path);
+    if (!file) return path;
+    const type = Canvas.formats[file.image[0]];
+    return (file.url ??= 'data:image/' + type + ';base64,' + bytesToBase64(file.image));
   }
 
   public init(): void {
