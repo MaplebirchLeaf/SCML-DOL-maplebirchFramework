@@ -1,3 +1,19 @@
+##### (v.5.7.5更新日志):
+
+- 修复部分画风下 NPC 全身立绘混入脸部特写的问题。两名 NPC 的侧栏立绘可分别水平翻转。
+- 支持直接导入只含 `img/` 的立绘 ZIP。没有立绘时也能导出具名 NPC 目录模板。
+- 补全「知识特质」标题的翻译，更新中英文制作指南与贡献指南。
+
+**升级提示**：此前手动导入的脸型和仪态需要重新导入。随模组安装的图片不受影响。
+
+**English**
+
+- Fix parts of the face close-up appearing on full-body NPC portraits with some art packs. You can now mirror each sidebar NPC independently.
+- Import portrait ZIPs containing only `img/`. Export a folder template for named NPCs even without any portraits installed.
+- Add the missing translation for the Knowledge Traits heading and update the modding and contributing guides in both languages.
+
+**Update note**: Reimport any face styles and demeanours you previously imported by hand. Images installed with mods are unaffected.
+
 ##### (v.5.7.4更新日志):
 
 - 修复部分存档缺少脸红、泪水或发长数据时，无法打开具名 NPC 设置的问题。
