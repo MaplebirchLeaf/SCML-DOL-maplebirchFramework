@@ -6,17 +6,21 @@
 
 正态分布等数值采样见[数值计算](numpy.md)。
 
-## 快速示例
+[随机工具选择](#随机工具选择) · [生成器接口](#生成器接口) · [回退与恢复](#回退与恢复) · [保存生成器状态](#保存生成器状态) · [随机遭遇示例](#随机遭遇示例)
 
-文件：`framework.js`（使用框架 addon 的 `script` 加载）。 这类计算走 JS，不用 `boot.json` 声明。
+## 从同一个种子复现点数
+
+在游戏控制台运行。重设种子会回到序列起点。要接着上次的结果抽取，保存生成器状态。
 
 ```javascript
 const rng = maplebirch.tool.rand.create();
 rng.seed = 12345;
-const die = rng.int(1, 6);
+const first = rng.int(1, 6);
+rng.seed = 12345;
+console.log(first === rng.int(1, 6)); // true
 ```
 
-## 常用配置与场景
+## 抽取与保存
 
 ### 随机工具选择
 

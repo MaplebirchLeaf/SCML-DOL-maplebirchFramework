@@ -4,7 +4,39 @@
 
 用三个文件创建一个可安装的模组。示例在 `Bedroom` 段落末尾显示上课提醒，在选项页添加开关，并将选择保存在存档中。
 
-## 快速示例
+## 准备三个文件
+
+`SchoolNote.mod.zip` 的根目录包含以下文件。
+
+```text
+SchoolNote.mod.zip
+├── boot.json
+├── framework.js
+└── widgets.twee
+```
+
+**`boot.json`**
+
+```json
+{
+  "name": "SchoolNote",
+  "version": "0.1.0",
+  "styleFileList": [],
+  "scriptFileList": [],
+  "tweeFileList": ["widgets.twee"],
+  "imgFileList": [],
+  "additionFile": ["framework.js"],
+  "dependenceInfo": [{ "modName": "maplebirch", "version": ">=5.7.0" }],
+  "addonPlugin": [
+    {
+      "modName": "maplebirch",
+      "addonName": "maplebirchAddon",
+      "modVersion": ">=5.7.0",
+      "params": { "script": ["framework.js"] }
+    }
+  ]
+}
+```
 
 **`framework.js`**
 
@@ -40,80 +72,14 @@ maplebirch.tool.addTo('Options', 'schoolNoteOptions');
 <</widget>>
 ```
 
-**`boot.json`**
-
-```json
-{
-  "name": "SchoolNote",
-  "version": "0.1.0",
-  "styleFileList": [],
-  "scriptFileList": [],
-  "tweeFileList": ["widgets.twee"],
-  "imgFileList": [],
-  "additionFile": ["framework.js"],
-  "dependenceInfo": [{ "modName": "maplebirch", "version": ">=5.7.0" }],
-  "addonPlugin": [
-    {
-      "modName": "maplebirch",
-      "addonName": "maplebirchAddon",
-      "modVersion": ">=5.7.0",
-      "params": { "script": ["framework.js"] }
-    }
-  ]
-}
-```
-
-## 常用配置与场景
-
-### 文件结构
-
-`SchoolNote.mod.zip` 的根目录包含以下文件。
-
-```text
-SchoolNote.mod.zip
-├── boot.json
-├── framework.js
-└── widgets.twee
-```
-
-```mermaid
-flowchart TD
-    A["boot.json"] --> B["params.script → framework.js"]
-    A --> C["tweeFileList → widgets.twee"]
-    B --> D["Options → schoolNoteOptions"]
-    C --> D
-    D -->|"勾选时保存 true"| E["$schoolNote.show"]
-    E -->|"进入 Bedroom 时读取"| F["Footer → schoolNote"]
-```
-
-### 修改提醒
-
-可选。用下列内容替换整个 `framework.js`，其余两个文件不变。
-
-```javascript
-// 初次安装时默认关闭。已经保存的选项保持原值。
-maplebirch.on(':variable', () => {
-  V.schoolNote ??= { show: false };
-});
-
-// 仍用同一个 widget，改在卧室和学校图书馆的段落开头显示。
-maplebirch.tool.addTo('Header', {
-  passage: ['Bedroom', 'School Library'],
-  widget: 'schoolNote'
-});
-maplebirch.tool.addTo('Options', 'schoolNoteOptions');
-```
-
-### 打包与加载
+## 打包与加载
 
 将三个文件压缩为 ZIP，通过 ModLoader 安装并启用。`tweeFileList` 列出 Twee 文件，`additionFile` 包含脚本，`params.script` 指定由框架执行的脚本。
 
 > [!IMPORTANT]
 > 加载列表中先放框架，再放 `SchoolNote`。本例需要框架 `5.7.0` 或更高版本。`dependenceInfo` 和 `modVersion` 应填写相同的版本范围。避免把同一脚本再写进 `scriptFileList`。
 
-## 配置与 API 速查
-
-### 验证显示与存档
+## 验证显示与存档
 
 使用第一版 `framework.js` 验证。开关在「选项」→「模组设置」底部。
 
@@ -136,14 +102,44 @@ console.log(Time.tomorrow, Time.isSchoolDay(Time.tomorrow));
 console.log(Time.schoolDay);
 ```
 
-## 常见问题与排错
+```mermaid
+flowchart TD
+    A["boot.json"] --> B["params.script → framework.js"]
+    A --> C["tweeFileList → widgets.twee"]
+    B --> D["Options → schoolNoteOptions"]
+    C --> D
+    D -->|"勾选时保存 true"| E["$schoolNote.show"]
+    E -->|"进入 Bedroom 时读取"| F["Footer → schoolNote"]
+```
 
-### 相关接口
+## 排查加载问题
+
+| 现象                    | 先查这里                                                                      |
+| ----------------------- | ----------------------------------------------------------------------------- |
+| 加载器找不到模组        | 打开 ZIP，第一层应直接看到 `boot.json`。检查框架版本和加载顺序                |
+| 有开关，卧室里没有提醒  | 确认 `V.schoolNote.show` 为 `true`，离开卧室再回来。`Footer` 在进入段落时渲染 |
+| 提示找不到 `schoolNote` | 核对 `tweeFileList`、`widgets.twee` 的文件名和段落的 `[widget]` 标签          |
+
+## 修改提醒
+
+可选。用下列内容替换整个 `framework.js`，其余两个文件不变。
+
+```javascript
+// 初次安装时默认关闭。已经保存的选项保持原值。
+maplebirch.on(':variable', () => {
+  V.schoolNote ??= { show: false };
+});
+
+// 仍用同一个 widget，改在卧室和学校图书馆的段落开头显示。
+maplebirch.tool.addTo('Header', {
+  passage: ['Bedroom', 'School Library'],
+  widget: 'schoolNote'
+});
+maplebirch.tool.addTo('Options', 'schoolNoteOptions');
+```
+
+## 下一步
 
 下一篇 [综合示例](walkthrough.md) 使用同一模组演示日程条件、人物记忆和一次性提醒。
 
 [页面区域](../ui/zones.md) · [时间事件](../gameplay/events-time.md) · [双语文本](../ui/macros.md) · [模组加载](../core/boot.md)
-
-- 无显示时先检查段落内部名。
-- 开关读档后被重置时，检查初始化是否覆盖旧值。
-- 依赖不满足时，先加载框架再加载示例。

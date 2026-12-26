@@ -4,6 +4,8 @@
 
 `maplebirch.tool.patch.bodywriting` 向原版 `setup.bodywriting` 添加文字或图案。登记后使用固定键查询，显示名称可以单独翻译。
 
+[配置字段](#配置字段) · [文字涂鸦](#文字涂鸦) · [图案涂鸦](#图案涂鸦) · [显示条件与特殊内容](#显示条件与特殊内容) · [boot.json 配置](#bootjson-配置)
+
 ## 快速示例
 
 **`framework.js`**
@@ -18,7 +20,7 @@ maplebirch.tool.patch.bodywriting.add('my_mod_mark', {
 
 `writing` 是文字，`writ_cn` 提供中文显示。`my_mod_mark` 在两种语言中保持一致。
 
-## 常用配置与场景
+## 文字与图案涂鸦
 
 静态配置写入 `addonPlugin[].params.framework`。参见[完整 JSON 与 YAML 示例](overview.md)。
 

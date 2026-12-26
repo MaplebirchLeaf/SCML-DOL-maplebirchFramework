@@ -4,6 +4,8 @@
 
 Register locations and housing with `tool.patch.location.add` and configure location images with `location.configure`. Use `tool.patch.antiques` for antiques.
 
+[Locations and housing](#locations-and-housing) · [Location images](#location-images) · [Antiques](#antiques)
+
 ## Quick example
 
 **`framework.js`**
@@ -21,7 +23,7 @@ flowchart TD
     D --> E["Visit balcony → sublocation = my_balcony"]
 ```
 
-## Common configurations and scenarios
+## Location and antique configuration
 
 Put static data in `addonPlugin[].params.framework`. See the [JSON and YAML example](overview.md).
 

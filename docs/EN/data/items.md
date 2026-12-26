@@ -4,6 +4,8 @@
 
 Ingredients, recipes, shop goods and catches share the game's food inventory. Define static data in `params.framework` in `boot.json` or register it through `maplebirch.tool.patch`.
 
+[Ingredients and recipes](#ingredients-and-recipes) · [Buying and consuming items](#buying-and-consuming-items) · [Fish and bait](#fish-and-bait) · [Medicine Drawer](#medicine-drawer)
+
 ## Quick example
 
 **`framework.js`**
@@ -12,7 +14,7 @@ Ingredients, recipes, shop goods and catches share the game's food inventory. De
 maplebirch.tool.patch.foodstuff.add('my_mod_berry', { name: 'strange berry', category: 'fruit' });
 ```
 
-## Common configurations and scenarios
+## Item configuration
 
 Put static data in `addonPlugin[].params.framework`. See the [JSON and YAML example](overview.md).
 

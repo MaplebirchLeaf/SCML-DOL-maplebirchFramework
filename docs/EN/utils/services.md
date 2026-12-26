@@ -4,26 +4,22 @@
 
 Configure cloud saves separately from encrypted mod access; local saves require neither. For game-data extensions, see [Data extensions](../data/overview.md).
 
-## Quick example
+| Task                                  | Start here                                                                      |
+| ------------------------------------- | ------------------------------------------------------------------------------- |
+| Connect to an existing cloud service  | [In-game controls](#in-game-controls) · [Save codes](#text-importexport)        |
+| Set up your own cloud storage         | [Deploy the Worker](#deploying-the-worker) · [Limitations](#limitations)        |
+| Unlock or distribute an encrypted mod | [Player access](#player-access) · [Author configuration](#author-configuration) |
 
-Run in `cloudflare/` after configuring the Worker secret and private R2 binding.
-
-```bash
-bunx wrangler deploy
-```
-
-## Common configurations and scenarios
-
-### Cloud saves
+## Cloud saves
 
 > [!NOTE]
-> Clearing local framework data removes saved connection settings and credentials. Remote saves remain intact. See [local data removal](../core/lifecycle.md).
+> Clearing local framework data removes saved connection settings and credentials. Remote saves remain intact. See [local data removal](../core/resources-and-diagnostics.md#clear-local-framework-data).
 
 Cloud saves sync local DoL slots to your own Cloudflare Worker and R2 bucket. Verify upload and restore with a test slot first.
 
 Keep the access token out of public examples.
 
-#### Save codes and storage
+### Save codes and storage
 
 ```mermaid
 flowchart LR
@@ -39,7 +35,7 @@ The **Cloud Save** tab appears in the **Saves** window. The panel uploads local 
 > [!IMPORTANT]
 > Uploaded records contain `slot`/`details`/`save`/`exportedAt`/`gameId` and are **plain JSON** — there is no application-level encryption. Use HTTPS, a strong random token, and keep the R2 bucket private; implement end-to-end encryption in the Worker yourself if needed.
 
-#### Deploying the Worker
+### Deploying the Worker
 
 The `cloudflare/` directory at the repo root ships a deployable Worker (`worker.ts` + `wrangler.jsonc`):
 
@@ -69,7 +65,7 @@ The `cloudflare/` directory at the repo root ships a deployable Worker (`worker.
 
 After deployment, `https://<worker-name>.<your-subdomain>.workers.dev/health` should return `{ "ok": true }`.
 
-##### Worker endpoints
+#### Worker endpoints
 
 All endpoints except `/health` require the `Authorization: Bearer <MAPLEBIRCH_TOKEN>` header:
 
@@ -80,7 +76,7 @@ All endpoints except `/health` require the `Authorization: Bearer <MAPLEBIRCH_TO
 | `/saves/:slot` | PUT / GET / DELETE | Upload / download / delete a slot |
 | `/save-code`   | GET / PUT          | Read / write the save code        |
 
-#### In-game controls
+### In-game controls
 
 Open **Saves** → **Cloud Save**. Enter your Worker's HTTPS address and the access token matching `MAPLEBIRCH_TOKEN`.
 
@@ -93,7 +89,7 @@ Select **Connect and Refresh** to list your cloud saves.
 > [!NOTE]
 > Empty slots need no confirmation. When overwriting a save, the framework asks once if the two `saveId` values differ or cannot be compared. Matching saves use the game's save confirmation setting. Deleting a cloud save uses the game's delete confirmation setting.
 
-#### Text Import/Export
+### Text Import/Export
 
 | Action           | Source and destination                                                                 |
 | ---------------- | -------------------------------------------------------------------------------------- |
@@ -105,7 +101,7 @@ Select **Connect and Refresh** to list your cloud saves.
 
 Uploading and loading follow the game's save and load confirmation settings.
 
-#### Save descriptions and Worker updates
+### Save descriptions and Worker updates
 
 The list shows the save name, description and save time. It uses `saveId` for unnamed saves and the upload time when the save time is unavailable.
 
@@ -120,7 +116,7 @@ The `/saves` list reads these summaries without downloading full game states and
 
 No new bucket or access token is required.
 
-#### Limitations
+### Limitations
 
 > [!WARNING]
 > Deleting a remote slot **cannot be undone**. Checking "Remember token on this device" stores the token in browser `localStorage` — avoid enabling it on shared devices.
@@ -129,7 +125,7 @@ No new bucket or access token is required.
 - The game accepts HTTPS Worker addresses only. Requests time out after 15 seconds.
 - The example Worker accepts JSON request bodies up to 32 MiB and rejects malformed saves or payloads whose slot does not match the URL.
 
-#### Listing cloud slots from a script
+### Listing cloud slots from a script
 
 For a custom save panel, take the endpoint and token from the player. This example reads only the slot list. `configure` changes the connection for this session, so use the server the player selected.
 
@@ -155,9 +151,9 @@ async function listCloudSlots(endpoint, token) {
 > [!WARNING]
 > Direct writes skip panel confirmation. Use `listRemote()` for status only. Keep tokens out of distributed packages and avoid bulk reuploads to add descriptions.
 
-### Encrypted mod access
+## Encrypted mod access
 
-#### Player access
+### Player access
 
 Add the `.modpack` to ModLoader and check that the framework is enabled and includes `CredentialVault`. If prompted, paste the complete credential supplied by the author.
 
@@ -178,7 +174,7 @@ flowchart TD
 - **Prompted again after a previous success?** The framework clears invalid cached credentials. Check the validity period and mod version, then ask the author for a new credential if needed.
 - **No prompt?** The framework caches valid credentials in encrypted form in the local IndexedDB `credentials` store. For packages that skip the prompt, the loader uses the password included in the package.
 
-#### Author configuration
+### Author configuration
 
 Use [DoL Mod Protection Tools](https://github.com/MaplebirchLeaf/Dol-Mod-Protection-Tools) 1.1.0. Run `bun install --frozen-lockfile` in the tools repository, then `bun start`.
 
@@ -193,7 +189,7 @@ In this example, the original ZIP contains a top-level `boot.json` with `name` s
 > [!CAUTION]
 > `MyMod.keys.json` contains the private key and password. Back it up separately and keep it out of the source ZIP and release package. Choosing 无需凭证 includes the password in the package so anyone with a copy can open it.
 
-#### Custom loading scripts
+### Custom loading scripts
 
 Skip this call if the packaging tool has generated your loader. For a custom loader, pass the existing decryptor to the framework. The result is a `Promise<boolean>`.
 
@@ -217,7 +213,7 @@ function loadProtectedMod(modName, key, decrypt) {
 | `auth`                       | Embedded configuration requires `key` and `publicKey`. Optional fields are `subject`, `name`, `prompt`, `date.period`, `date.timezone` and `date.graceDays`                                                        |
 | `password` / `lazyOptions`   | Optional. The first supplies a bundled password. The second passes options to ModLoader’s lazy loader                                                                                                              |
 
-#### Expiry and invalid credentials
+### Expiry and invalid credentials
 
 To customize the prompt or validity period, generate a public `auth.json` with the tool. A minimal configuration contains the key identifier and public key.
 

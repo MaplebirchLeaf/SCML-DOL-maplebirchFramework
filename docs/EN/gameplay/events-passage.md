@@ -8,6 +8,8 @@ Use [page zones](../ui/zones.md) for content that always appears.
 
 Use `boot.json` only to load the script. These events or actions are registered in JS; there is no corresponding static configuration.
 
+[Triggers and state changes](#triggers-and-state-changes) · [Event registration](#event-registration) · [Options](#options) · [Events before the passage](#events-before-the-passage) · [Events after the passage](#events-after-the-passage)
+
 ## Quick example
 
 **`framework.js`:** Load through [`params.script`](../core/boot.md) and include the file in `additionFile`.
@@ -19,7 +21,7 @@ maplebirch.dynamic.State.add('append', 'myMod:bedroomLog', {
 });
 ```
 
-## Common configurations and scenarios
+## Registration and conditions
 
 ### Triggers and state changes
 

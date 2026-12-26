@@ -9,15 +9,25 @@
 | 静态导入 | `params.audio`                             | 目录相对 ZIP 根；音频文件加入 `additionFile`            |
 | JS 导入  | `maplebirch.audio.import(modName, folder)` | 从已加载模组导入相对目录；音频文件仍加入 `additionFile` |
 
-## 快速示例
+[音频资源](#音频资源) · [音乐播放](#音乐播放) · [环境音](#环境音) · [音效与语音](#音效与语音) · [音乐事件](#音乐事件)
 
-**`framework.js`：** 用下面的方法试播 `audio/music/battle_theme.ogg`；先在 `boot.json` 导入音频，并在一次点击后调用。
+## 点击链接试播
 
-```javascript
-maplebirch.audio.playFromMod('myMod', 'music/battle_theme');
+使用自己的音频文件。以下示例假设 `boot.json` 的 `name` 是 `myMod`。
+
+1. 把 `audio/music/battle_theme.ogg` 放进模组，在顶层 `additionFile` 里写入这条路径。
+2. 在 `maplebirchAddon` 的 `params` 中加入 `"audio": ["audio"]`。保留已有的其他字段。
+3. 在可见的 Twee 段落里放入下面的链接。重新加载模组，检查游戏音量并点击「试听」。
+
+```twee
+<<link "试听">>
+  <<run maplebirch.audio.playFromMod('myMod', 'music/battle_theme')>>
+<</link>>
 ```
 
-## 常用配置与场景
+下文含 `await` 的代码在浏览器控制台或 `async` 回调中运行。可参阅[异步脚本](../core/boot.md#异步脚本)。
+
+## 资源与播放
 
 ### 音频资源
 

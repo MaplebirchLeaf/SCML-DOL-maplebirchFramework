@@ -4,6 +4,8 @@
 
 Use built-in macros for UI text and register your own only when needed. For placing UI in passages, see [zones](zones.md).
 
+[Built-in macros](#built-in-macros) · [maplebirchReplace](#maplebirchreplace) · [Custom macros](#custom-macros) · [Wrapping existing macros](#wrapping-existing-macros) · [Building and rendering text](#building-and-rendering-text)
+
 ## Quick example
 
 `twee/my-room.twee`
@@ -15,7 +17,7 @@ Use built-in macros for UI text and register your own only when needed. For plac
 <</lanButton>>
 ```
 
-## Common configurations and scenarios
+## Macros and text output
 
 ### Built-in macros
 

@@ -1,6 +1,6 @@
 # 秋枫白桦 · 模组制作指南
 
-[项目首页](../../README.md) · [English](../EN/README.md)
+[项目首页](../../README.md) · [English](../EN/README.md) · [参与框架开发](../../CONTRIBUTING.md)
 
 适用于 **DoL 0.5.14.x** 与 **秋枫白桦框架 5.7.x**。JS 示例以 `maplebirch` 为根对象。
 
@@ -18,12 +18,27 @@ flowchart TD
     C --> G["物品与地点 → tool.patch"]
 ```
 
-| 要改的内容                     | 按顺序查看                                                                                    |
-| ------------------------------ | --------------------------------------------------------------------------------------------- |
-| 在卧室显示一条可关闭的提醒     | [开关](guide/quickstart.md) → [显示区域](ui/zones.md) → [存档](core/storage.md)               |
-| 按日程显示对话，选择只生效一次 | [日程](npc/schedule.md) → [记忆](npc/memory-and-social.md) → [完整示例](guide/walkthrough.md) |
-| 给人物换装                     | [立绘模式](npc/appearance.md) → [衣柜规则](npc/clothes.md)                                    |
-| 用配置文件加食材或古董         | [配置格式](data/overview.md) → [食材](data/items.md) / [古董](data/places.md)                 |
+| 要改的内容                     | 按顺序查看                                                                                                                                                                   |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 在卧室显示一条可关闭的提醒     | [开关](guide/quickstart.md) → [显示区域](ui/zones.md) → [存档](core/storage.md)                                                                                              |
+| 按日程显示对话，选择只生效一次 | [日程](npc/schedule.md) → [记忆](npc/memory-and-social.md) → [完整示例](guide/walkthrough.md)                                                                                |
+| 给人物换装                     | [立绘模式](npc/appearance.md) → [衣柜规则](npc/clothes.md)                                                                                                                   |
+| 用配置文件加食材或古董         | [配置格式](data/overview.md) → [食材](data/items.md) / [古董](data/places.md)                                                                                                |
+| 在侧栏添加按钮                 | [按钮位置](ui/zones.md#侧栏) → [MenuBig 与 MenuSmall](ui/zone-config.md#侧栏按钮)                                                                                            |
+| 添加立绘或脸型图片             | [静态立绘](npc/appearance.md#静态立绘) · [脸型与仪态](char/model.md#脸型与仪态资源) · [游戏内导入](npc/appearance.md#导入与导出)                                             |
+| 处理加载报错                   | [读日志](core/resources-and-diagnostics.md#加载诊断) → [检查脚本和宏](core/resources-and-diagnostics.md#在游戏中检查脚本和宏) → [报告问题](../../CONTRIBUTING.md#复现与反馈) |
+
+## 示例约定
+
+| 写法                 | 放在哪里                                                                      |
+| -------------------- | ----------------------------------------------------------------------------- |
+| `framework.js`       | 把文件列入 `additionFile`，在 `params.script` 中声明执行顺序                  |
+| Twee                 | 将文件列入 `tweeFileList`；widget 使用带 `[widget]` 标签的段落                |
+| `V.myMod` / `$myMod` | JS / Twee 的存档变量；初始化只填补缺失字段                                    |
+| `T.value` / `_value` | JS / Twee 的当前段落临时变量                                                  |
+| `setup`              | 运行期配置；不要存放需要持久化的玩家进度                                      |
+| `await`              | 在控制台或 `async` 回调中使用。启动脚本见[异步脚本](core/boot.md#异步脚本)    |
+| `:variable`          | [新开局或读档时初始化](core/storage.md)存档字段。先登记回调，在回调中访问 `V` |
 
 ## 文件目录
 
@@ -128,13 +143,3 @@ flowchart TD
 | 指南                                  | 用途                     |
 | ------------------------------------- | ------------------------ |
 | [云存档与模组授权](utils/services.md) | 部署云存档与设置模组加密 |
-
-## 示例约定
-
-| 写法                 | 放在哪里                                                       |
-| -------------------- | -------------------------------------------------------------- |
-| JS                   | 例如 `framework.js`，由 `boot.json` 的 `script` 加载           |
-| Twee                 | 将文件列入 `tweeFileList`；widget 使用带 `[widget]` 标签的段落 |
-| `V.myMod` / `$myMod` | JS / Twee 的存档变量；初始化只填补缺失字段                     |
-| `T.value` / `_value` | JS / Twee 的当前段落临时变量                                   |
-| `setup`              | 运行期配置；不要存放需要持久化的玩家进度                       |

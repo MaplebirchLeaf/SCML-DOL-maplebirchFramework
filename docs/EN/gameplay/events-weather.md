@@ -6,6 +6,8 @@ React to entering or leaving a weather condition, or extend the weather renderer
 
 Use `boot.json` only to load the script. These events or actions are registered in JS; there is no corresponding static configuration.
 
+[Weather events](#weather-events) · [Weather rendering](#weather-rendering) · [Custom weather and date exceptions](#custom-weather-and-date-exceptions)
+
 ## Quick example
 
 **`framework.js`:** Load through [`params.script`](../core/boot.md) and include the file in `additionFile`.
@@ -18,7 +20,7 @@ maplebirch.dynamic.Weather.add('myMod:rain', {
 });
 ```
 
-## Common configurations and scenarios
+## Weather events and rendering
 
 ### Weather events
 

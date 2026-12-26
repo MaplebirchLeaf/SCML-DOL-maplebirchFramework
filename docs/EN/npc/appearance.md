@@ -4,6 +4,8 @@
 
 Choose a static portrait, artist layers, or the player model. To change outfits rather than rendering mode, see [NPC outfits](clothes.md).
 
+[Static portraits](#static-portraits) · [Layered artist models](#layered-artist-models) · [Appearance settings](#appearance-settings) · [Player model and wardrobe](#player-model-and-wardrobe) · [Display troubleshooting](#display-troubleshooting) · [NPC transformations](#npc-transformations)
+
 ## Overview
 
 ```mermaid
@@ -24,7 +26,7 @@ flowchart TD
 <<updatesidebarimg>>
 ```
 
-## Common configurations and scenarios
+## Portrait modes and character settings
 
 ### Display modes
 
@@ -32,7 +34,7 @@ flowchart TD
 
 | Method                   | Resources                                                   | Settings                                                 |
 | :----------------------- | :---------------------------------------------------------- | :------------------------------------------------------- |
-| Complete static portrait | `img/ui/nnpc/<npc>/` and `Sidebar.image`                    | Uncheck “Use Player Model” and select the NPC's image    |
+| Complete static portrait | `img/ui/nnpc/<npc>/` or in-game import                      | Uncheck “Use Player Model” and select the NPC's image    |
 | Artist layer model       | Image configuration loaded by `Sidebar.config`              | Uncheck “Use Player Model” and select that configuration |
 | PC model                 | Native body assets, NPC appearance and the sidebar wardrobe | Select “Use Player Model”                                |
 
@@ -76,7 +78,19 @@ flowchart TD
 
 #### Image directories
 
-Open the ZIP. You should see `boot.json` and `img/` immediately. After replacing the PNGs, zip the contents of the template folder together.
+**Give an existing NPC a portrait**
+
+1. In **Options → Mod Settings → Maplebirch Framework**, select **Export**. Even with no portraits installed, the ZIP has a folder for each named NPC in your game.
+2. Unzip it and add your image, for example `img/ui/nnpc/robin/default.png`. Use a different filename for each additional choice.
+3. Zip just the `img/` folder and select **Import** on the same page. This adds images and keeps your current settings. An image at the same path replaces the previous one.
+4. Enable **Show NPC Portraits**, disable **Use Player Model** and choose the image under **Portrait**. Visit a scene with Robin to see it.
+
+> [!TIP]
+> Use **Import** for an image-only ZIP. No `boot.json` is needed. Images stay in this browser. Export again to move them to another device.
+
+**Ship portraits with a mod**
+
+Use BeautySelectorAddon (BSA) for images distributed with a mod. Place `boot.json` and `img/` at the root of the mod ZIP.
 
 ```text
 MyMod.mod.zip
@@ -96,7 +110,18 @@ MyMod.mod.zip
 
 #### Asset declarations
 
-This is a framework entry inside `addonPlugin`:
+List both images in the top-level `additionBinaryFile` array in `boot.json`. Append the paths if the array already exists.
+
+```json
+{
+  "additionBinaryFile": [
+    "img/ui/nnpc/libraryclerk/default.png",
+    "img/ui/nnpc/libraryclerk/happy.png"
+  ]
+}
+```
+
+Add the following framework entry to `addonPlugin`. Use NPC names in `image`.
 
 ```json
 {
@@ -114,9 +139,9 @@ This is a framework entry inside `addonPlugin`:
 }
 ```
 
-`tweeFileList` remains a top-level `boot.json` field handled by ModLoader. `image` contains character names, not PNG paths.
+`tweeFileList` remains a top-level `boot.json` field handled by ModLoader.
 
-Scanning `img/ui/nnpc/` adds filenames without extensions to the graphic choices. `default.png` and `happy.png` are two choices; their names do not automatically detect mood.
+The framework lists the filenames in `img/ui/nnpc/` without their extensions. You can select `default` or `happy`. Changing the NPC’s mood does not switch images automatically.
 
 #### In-game settings
 
@@ -130,7 +155,7 @@ Scanning `img/ui/nnpc/` adds filenames without extensions to the graphic choices
 
 Automatic selection starts with the most recent named NPC. It skips anyone with no usable model or selected image.
 
-**Show a Second NPC** raises the limit to two.
+**Show a Second NPC** raises the limit to two. Select **Mirror** beside either NPC to flip that portrait horizontally without changing its offsets. The setting stays with the slot when the character changes.
 
 **Portrait Layer** places both NPCs in front of or behind the player. Where the two NPCs overlap, the first NPC appears in front of the second.
 
@@ -300,12 +325,10 @@ A preset bundles player face settings, shared display settings, and named NPC lo
 
 Use **Export** above **Portrait Layer**. The file records the player's face style and demeanour, shared portrait settings, named NPC appearances and portrait selections.
 
-If a selected look uses imported face images the download is a ZIP containing those PNGs. Otherwise it is JSON.
-
-**Import** accepts either file.
+The ZIP includes `appearance.json`, portrait folders, manually imported static portraits and the imported face images currently in use. **Import** also accepts a standalone JSON file.
 
 > [!NOTE]
-> A ZIP without `appearance.json` adds choices without changing anyone’s current selection. See [face images and a player-only example](../char/model.md#face-styles-and-demeanours). Scene NPCs, clothing, story state, the fluid interval and images from other mods are excluded. Install the original portrait packs separately.
+> A ZIP without `appearance.json` adds choices without changing anyone’s current selection. See [face images and a player-only example](../char/model.md#face-styles-and-demeanours). Scene NPCs, clothing, story state, the fluid interval and images bundled with mods are excluded. Install the original portrait packs separately.
 
 ```javascript
 const appearance = maplebirch.npc.Sidebar.appearance;

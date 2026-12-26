@@ -4,6 +4,8 @@
 
 Add layers, faces and palettes to the player’s main canvas. See also [Player clothing and equipment slots](clothes.md) and [NPC portraits and appearance](../npc/appearance.md).
 
+[Canvas layers](#canvas-layers) · [Render hooks](#render-hooks) · [Shared palettes](#shared-palettes) · [Floating player portrait](#floating-player-portrait) · [Face styles and demeanours](#face-styles-and-demeanours) · [Clothing and equipment slots](#clothing-and-equipment-slots)
+
 ## Quick example
 
 **framework.js (include `img/myMod/glow.png` in the ZIP)**
@@ -18,7 +20,7 @@ maplebirch.char.use({
 });
 ```
 
-## Common configurations and scenarios
+## Canvas and appearance assets
 
 ### Canvas layers
 
@@ -335,7 +337,7 @@ To select this combination immediately for the PC, add the following `appearance
 ```
 
 > [!IMPORTANT]
-> Import reads only the root `appearance.json` and PNGs under `img/face/`. The six built-in demeanours under the `default` face are reserved. Give new ones their own folder. Reuse a custom path to update an imported image. Leave out clothing, scripts and other mods' assets. Each import accepts up to 32 MiB of selected uncompressed files and 16,777,216 pixels per image.
+> Import accepts a root `appearance.json`, PNGs under `img/face/` and [static portraits under `img/ui/nnpc/`](../npc/appearance.md#static-portraits). The six built-in demeanours under the `default` face are reserved. Give new ones their own folder. Reuse a custom path to update an imported image. Leave out clothing, scripts and other mods' assets. Each import accepts up to 32 MiB of selected uncompressed files and 16,777,216 pixels per image.
 
 | Location                       | Examples                                                                          | Purpose                            |
 | ------------------------------ | --------------------------------------------------------------------------------- | ---------------------------------- |

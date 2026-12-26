@@ -4,17 +4,21 @@
 
 `maplebirch.tool.rand` produces repeatable random sequences. Save the result of a single draw or the generator state for a sequence.
 
-## Quick example
+[Choosing a random function](#choosing-a-random-function) · [Generator API](#generator-api) · [Rewinding and restoring](#rewinding-and-restoring) · [Saving generator state](#saving-generator-state) · [Random encounter example](#random-encounter-example)
 
-File: `framework.js` (load through the framework add-on’s `script`). Call these helpers from JavaScript; there is no `boot.json` registration.
+## Repeat a roll from the same seed
+
+Run this in the game console. Resetting the seed restarts the sequence. To continue where you left off, save the generator state.
 
 ```javascript
 const rng = maplebirch.tool.rand.create();
 rng.seed = 12345;
-const die = rng.int(1, 6);
+const first = rng.int(1, 6);
+rng.seed = 12345;
+console.log(first === rng.int(1, 6)); // true
 ```
 
-## Common configurations and scenarios
+## Drawing and saving results
 
 ### Choosing a random function
 

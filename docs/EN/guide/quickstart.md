@@ -4,7 +4,39 @@
 
 Create an installable mod with three files. The example displays a school reminder at the end of `Bedroom`, adds a toggle to Options and saves the player's choice.
 
-## Quick example
+## Create three files
+
+Place these files at the root of `SchoolNote.mod.zip`.
+
+```text
+SchoolNote.mod.zip
+├── boot.json
+├── framework.js
+└── widgets.twee
+```
+
+**`boot.json`**
+
+```json
+{
+  "name": "SchoolNote",
+  "version": "0.1.0",
+  "styleFileList": [],
+  "scriptFileList": [],
+  "tweeFileList": ["widgets.twee"],
+  "imgFileList": [],
+  "additionFile": ["framework.js"],
+  "dependenceInfo": [{ "modName": "maplebirch", "version": ">=5.7.0" }],
+  "addonPlugin": [
+    {
+      "modName": "maplebirch",
+      "addonName": "maplebirchAddon",
+      "modVersion": ">=5.7.0",
+      "params": { "script": ["framework.js"] }
+    }
+  ]
+}
+```
 
 **`framework.js`**
 
@@ -40,80 +72,14 @@ maplebirch.tool.addTo('Options', 'schoolNoteOptions');
 <</widget>>
 ```
 
-**`boot.json`**
-
-```json
-{
-  "name": "SchoolNote",
-  "version": "0.1.0",
-  "styleFileList": [],
-  "scriptFileList": [],
-  "tweeFileList": ["widgets.twee"],
-  "imgFileList": [],
-  "additionFile": ["framework.js"],
-  "dependenceInfo": [{ "modName": "maplebirch", "version": ">=5.7.0" }],
-  "addonPlugin": [
-    {
-      "modName": "maplebirch",
-      "addonName": "maplebirchAddon",
-      "modVersion": ">=5.7.0",
-      "params": { "script": ["framework.js"] }
-    }
-  ]
-}
-```
-
-## Common configurations and scenarios
-
-### Files
-
-Place these files at the root of `SchoolNote.mod.zip`.
-
-```text
-SchoolNote.mod.zip
-├── boot.json
-├── framework.js
-└── widgets.twee
-```
-
-```mermaid
-flowchart TD
-    A["boot.json"] --> B["params.script → framework.js"]
-    A --> C["tweeFileList → widgets.twee"]
-    B --> D["Options → schoolNoteOptions"]
-    C --> D
-    D -->|"Checked saves true"| E["$schoolNote.show"]
-    E -->|"Read on entering Bedroom"| F["Footer → schoolNote"]
-```
-
-### Change the reminder
-
-Optional. Replace all of `framework.js` with this version and keep the other two files unchanged.
-
-```javascript
-// Default to off on first use. Keep the saved choice.
-maplebirch.on(':variable', () => {
-  V.schoolNote ??= { show: false };
-});
-
-// Show the same widget at the top of the bedroom and school library.
-maplebirch.tool.addTo('Header', {
-  passage: ['Bedroom', 'School Library'],
-  widget: 'schoolNote'
-});
-maplebirch.tool.addTo('Options', 'schoolNoteOptions');
-```
-
-### Packaging and loading
+## Packaging and loading
 
 Zip the three files, then install and enable the ZIP in ModLoader. List Twee files in `tweeFileList`, include the script in `additionFile` and load it through `params.script`.
 
 > [!IMPORTANT]
 > Load the framework before `SchoolNote`. This example requires framework `5.7.0` or later. Use the same version range in `dependenceInfo` and `modVersion`. Keep the same script out of `scriptFileList` to avoid running it twice.
 
-## Configuration and API reference
-
-### Verify the reminder and saved option
+## Verify the reminder and saved option
 
 Use the first version of `framework.js` for these checks. Scroll to the bottom of **Options → Mod Settings** to find the checkbox.
 
@@ -136,14 +102,44 @@ console.log(Time.tomorrow, Time.isSchoolDay(Time.tomorrow));
 console.log(Time.schoolDay);
 ```
 
-## Troubleshooting
+```mermaid
+flowchart TD
+    A["boot.json"] --> B["params.script → framework.js"]
+    A --> C["tweeFileList → widgets.twee"]
+    B --> D["Options → schoolNoteOptions"]
+    C --> D
+    D -->|"Checked saves true"| E["$schoolNote.show"]
+    E -->|"Read on entering Bedroom"| F["Footer → schoolNote"]
+```
 
-### Related APIs
+## Troubleshoot loading
+
+| Symptom                                        | Check first                                                                                                      |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| ModLoader cannot find the mod                  | Open the ZIP. `boot.json` should be at the root. Check the framework version and load order                      |
+| The toggle appears but the reminder is missing | Check that `V.schoolNote.show` is `true`, then leave and re-enter the bedroom. `Footer` renders on passage entry |
+| Unknown widget `schoolNote`                    | Check `tweeFileList`, the spelling of `widgets.twee` and the `[widget]` tag on the passage                       |
+
+## Change the reminder
+
+Optional. Replace all of `framework.js` with this version and keep the other two files unchanged.
+
+```javascript
+// Default to off on first use. Keep the saved choice.
+maplebirch.on(':variable', () => {
+  V.schoolNote ??= { show: false };
+});
+
+// Show the same widget at the top of the bedroom and school library.
+maplebirch.tool.addTo('Header', {
+  passage: ['Bedroom', 'School Library'],
+  widget: 'schoolNote'
+});
+maplebirch.tool.addTo('Options', 'schoolNoteOptions');
+```
+
+## Next steps
 
 The [worked example](walkthrough.md) adds a schedule condition, NPC memory and one-time reminder to the same mod.
 
 [Page zones](../ui/zones.md) · [Time events](../gameplay/events-time.md) · [Bilingual text](../ui/macros.md) · [Mod loading](../core/boot.md)
-
-- If nothing appears, check the internal passage name.
-- If a saved toggle resets, check initialization for overwrites.
-- If dependencies fail, load the framework first.

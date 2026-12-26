@@ -1,6 +1,6 @@
 # Maplebirch modding guide
 
-[Project home](../../README.EN.md) · [中文](../CN/README.md)
+[Project home](../../README.EN.md) · [中文](../CN/README.md) · [Contribute to the framework](../../CONTRIBUTING.EN.md)
 
 For **DoL 0.5.14.x** and **Maplebirch 5.7.x**. JavaScript examples use the root object `maplebirch`.
 
@@ -18,12 +18,27 @@ flowchart TD
     C --> G["Items and places → tool.patch"]
 ```
 
-| Task                                     | Examples in order                                                                                      |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Add a bedroom reminder with a toggle     | [Toggle](guide/quickstart.md) → [Zone](ui/zones.md) → [Save data](core/storage.md)                     |
-| Offer a choice once during a shift       | [Schedule](npc/schedule.md) → [Memory](npc/memory-and-social.md) → [Walkthrough](guide/walkthrough.md) |
-| Dress a character                        | [Portrait mode](npc/appearance.md) → [Wardrobe rules](npc/clothes.md)                                  |
-| Load ingredients or antiques from a file | [File format](data/overview.md) → [Ingredients](data/items.md) / [Antiques](data/places.md)            |
+| Task                                     | Examples in order                                                                                                                                                                                                                            |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Add a bedroom reminder with a toggle     | [Toggle](guide/quickstart.md) → [Zone](ui/zones.md) → [Save data](core/storage.md)                                                                                                                                                           |
+| Offer a choice once during a shift       | [Schedule](npc/schedule.md) → [Memory](npc/memory-and-social.md) → [Walkthrough](guide/walkthrough.md)                                                                                                                                       |
+| Dress a character                        | [Portrait mode](npc/appearance.md) → [Wardrobe rules](npc/clothes.md)                                                                                                                                                                        |
+| Load ingredients or antiques from a file | [File format](data/overview.md) → [Ingredients](data/items.md) / [Antiques](data/places.md)                                                                                                                                                  |
+| Add buttons to the sidebar               | [Positions](ui/zones.md#sidebar) → [MenuBig and MenuSmall](ui/zone-config.md#sidebar-buttons)                                                                                                                                                |
+| Add portrait or face images              | [Static portraits](npc/appearance.md#static-portraits) · [Faces and demeanours](char/model.md#face-styles-and-demeanours) · [Import in game](npc/appearance.md#import-and-export)                                                            |
+| Diagnose a loading error                 | [Read the log](core/resources-and-diagnostics.md#loading-diagnostics) → [Check scripts and macros](core/resources-and-diagnostics.md#check-scripts-and-macros-in-the-game) → [Report an issue](../../CONTRIBUTING.EN.md#reproduce-the-issue) |
+
+## Example conventions
+
+| Syntax               | Where it belongs                                                                                                  |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `framework.js`       | Include it in `additionFile` and specify its order in `params.script`                                             |
+| Twee                 | List its file in `tweeFileList`; put widgets in a passage tagged `[widget]`                                       |
+| `V.myMod` / `$myMod` | JS / Twee save variables; initialise only missing data                                                            |
+| `T.value` / `_value` | JS / Twee temporary variables for the current passage                                                             |
+| `setup`              | Runtime settings; do not store player progress here                                                               |
+| `await`              | Use the console or an `async` callback. See [async scripts](core/boot.md#async-scripts) for startup files         |
+| `:variable`          | [Initialize save fields on start and load](core/storage.md). Register the callback first and access `V` inside it |
 
 ## Guide folders
 
@@ -128,13 +143,3 @@ flowchart TD
 | Guide                                           | Use it to                                             |
 | ----------------------------------------------- | ----------------------------------------------------- |
 | [Cloud saves and mod access](utils/services.md) | Deploy cloud saves and configure encrypted mod access |
-
-## Example conventions
-
-| Syntax               | Where it belongs                                                            |
-| -------------------- | --------------------------------------------------------------------------- |
-| JS                   | For example, `framework.js`, loaded by the `script` entry in `boot.json`    |
-| Twee                 | List its file in `tweeFileList`; put widgets in a passage tagged `[widget]` |
-| `V.myMod` / `$myMod` | JS / Twee save variables; initialise only missing data                      |
-| `T.value` / `_value` | JS / Twee temporary variables for the current passage                       |
-| `setup`              | Runtime settings; do not store player progress here                         |

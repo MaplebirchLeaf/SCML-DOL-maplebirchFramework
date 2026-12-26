@@ -6,6 +6,8 @@ Use the game clock for resets, interval settlement, and duration changes. Use [w
 
 Use `boot.json` only to load the script. These events or actions are registered in JS; there is no corresponding static configuration.
 
+[Time events](#time-events) · [Calendar and recurrence rules](#calendar-and-recurrence-rules) · [Changing the duration of an action](#changing-the-duration-of-an-action) · [Time travel](#time-travel) · [Time event parameters](#time-event-parameters)
+
 ## Quick example
 
 **`framework.js`:** Load through [`params.script`](../core/boot.md) and include the file in `additionFile`.
@@ -17,7 +19,7 @@ maplebirch.dynamic.Time.add('onDay', 'myMod:newDay', {
 });
 ```
 
-## Common configurations and scenarios
+## Clock events and elapsed time
 
 ### Time events
 

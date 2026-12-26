@@ -9,15 +9,25 @@
 | Static import | `params.audio`                             | Folder relative to ZIP root; list audio files in `additionFile`                      |
 | JS import     | `maplebirch.audio.import(modName, folder)` | Import a relative folder from a loaded mod; still list audio files in `additionFile` |
 
-## Quick example
+[Audio assets](#audio-assets) · [Music playback](#music-playback) · [Ambience](#ambience) · [Effects and voices](#effects-and-voices) · [Music events](#music-events)
 
-**`framework.js`:** Import `audio/music/battle_theme.ogg` in `boot.json` first, then call this from a click.
+## Play a track on click
 
-```javascript
-maplebirch.audio.playFromMod('myMod', 'music/battle_theme');
+Use your own audio file. The example assumes the `name` in `boot.json` is `myMod`.
+
+1. Include `audio/music/battle_theme.ogg` in the mod and list that path in the top-level `additionFile` array.
+2. Add `"audio": ["audio"]` to the existing `params` for `maplebirchAddon`.
+3. Place this link in a visible Twee passage. Reload the mod, check the game volume and click **Preview**.
+
+```twee
+<<link "Preview">>
+  <<run maplebirch.audio.playFromMod('myMod', 'music/battle_theme')>>
+<</link>>
 ```
 
-## Common configurations and scenarios
+Run the `await` examples below in the browser console or an `async` callback. See [asynchronous scripts](../core/boot.md#async-scripts).
+
+## Assets and playback
 
 ### Audio assets
 

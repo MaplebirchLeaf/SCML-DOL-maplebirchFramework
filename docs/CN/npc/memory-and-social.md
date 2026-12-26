@@ -4,6 +4,8 @@
 
 用记忆记录事件，用社交接口管理关系和数值。人物登记见 [具名 NPC](named-npc.md)。
 
+[原版标记与模组记录](#原版标记与模组记录) · [已保存的普通 NPC](#已保存的普通-npc) · [记忆宏](#记忆宏) · [人物关系](#人物关系) · [自定义社交数值](#自定义社交数值)
+
 ## 快速示例
 
 **场景 JavaScript（交易成功后）**
@@ -30,7 +32,7 @@ const loan = maplebirch.npc.memory('Sydney').recall('library:loan');
 if (loan) console.log(loan.data?.shelf, loan.count);
 ```
 
-## 常用配置与场景
+## 记忆与关系
 
 ### 原版标记与模组记录
 

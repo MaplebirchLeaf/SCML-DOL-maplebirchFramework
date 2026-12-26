@@ -4,6 +4,8 @@
 
 Register a stable `nam`, then introduce the character in a scene. For ordinary NPCs, see [NPC overview](overview.md).
 
+[Registering and introducing named NPCs](#registering-and-introducing-named-npcs) · [Profile fields](#profile-fields) · [Pregnancy and cycles](#pregnancy-and-cycles) · [Translations](#translations) · [Initialization and loading](#initialization-and-loading)
+
 ## Quick example
 
 **framework.js**
@@ -14,7 +16,7 @@ maplebirch.npc.add({ nam: 'LibraryClerk', gender: 'f', adult: 1, teen: 0 });
 
 In the relevant passage in `twee/library.twee`, use `<<npc "LibraryClerk">>` to introduce the character.
 
-## Common configurations and scenarios
+## Creating and configuring named NPCs
 
 ### Registering and introducing named NPCs
 

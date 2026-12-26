@@ -4,24 +4,20 @@
 
 云存档和模组加密分别配置，本地存档不依赖任何一项。要扩展游戏数据请看[数据扩展](../data/overview.md)。
 
-## 快速示例
+| 想做什么                     | 从这里开始                                            |
+| ---------------------------- | ----------------------------------------------------- |
+| 连接已部署的云存档           | [游戏内操作](#游戏内操作) · [存档码](#存档码导入导出) |
+| 搭建自己的云存档服务         | [部署 Worker](#部署-worker) · [使用限制](#使用限制)   |
+| 使用加密模组或为模组配置授权 | [玩家授权](#玩家授权) · [作者配置](#作者配置)         |
 
-在 `cloudflare/` 中执行；先准备 Worker 密钥和私有 R2 绑定。
-
-```bash
-bunx wrangler deploy
-```
-
-## 常用配置与场景
-
-### 云存档
+## 云存档
 
 > [!NOTE]
-> 清除框架本地数据会移除保存的云端连接信息和凭证，保留云端存档。详见[本地数据清理](../core/lifecycle.md)。
+> 清除框架本地数据会移除保存的云端连接信息和凭证，保留云端存档。详见[本地数据清理](../core/resources-and-diagnostics.md#清除框架本地数据)。
 
 云存档把 DoL 的本地存档同步到你部署的 Cloudflare Worker 和 R2 桶。首次配置请用测试槽位验证上传和恢复，别把访问令牌写进公开示例。
 
-#### 存档码与数据存储
+### 存档码与数据存储
 
 ```mermaid
 flowchart LR
@@ -39,7 +35,7 @@ Worker 校验请求头 `Authorization: Bearer <token>` 通过后写入 R2：
 > [!IMPORTANT]
 > 上传内容为导出记录（含 `slot`/`details`/`save`/`exportedAt`/`gameId`），是**明文 JSON**，框架不做业务层加密。请使用 HTTPS、足够随机的令牌并保持 R2 桶私有；需要端到端加密时请在 Worker 层自行实现。
 
-#### 部署 Worker
+### 部署 Worker
 
 仓库根 `cloudflare/` 目录已提供可部署的 Worker（`worker.ts` + `wrangler.jsonc`）：
 
@@ -69,7 +65,7 @@ Worker 校验请求头 `Authorization: Bearer <token>` 通过后写入 R2：
 
 部署完成后访问 `https://<worker名>.<你的子域>.workers.dev/health` 应返回 `{ "ok": true }`。
 
-##### Worker 端点
+#### Worker 端点
 
 除 `/health` 外均要求请求头 `Authorization: Bearer <MAPLEBIRCH_TOKEN>`：
 
@@ -80,7 +76,7 @@ Worker 校验请求头 `Authorization: Bearer <token>` 通过后写入 R2：
 | `/saves/:slot` | PUT / GET / DELETE | 上传 / 下载 / 删除指定槽位 |
 | `/save-code`   | GET / PUT          | 读取 / 写入存档码          |
 
-#### 游戏内操作
+### 游戏内操作
 
 打开「存档」→「云存档」，填写 Worker 的 HTTPS 地址和与 `MAPLEBIRCH_TOKEN` 一致的访问令牌。点击「连接并刷新」查看云端列表。
 
@@ -91,7 +87,7 @@ Worker 校验请求头 `Authorization: Bearer <token>` 通过后写入 R2：
 > [!NOTE]
 > 空槽位直接写入。覆盖已有存档时，如果两边的 `saveId` 不同或无法核对，框架会询问一次。相同存档按原版「保存时确认」设置处理。删除云端存档沿用「删除时确认」。
 
-#### 存档码导入/导出
+### 存档码导入/导出
 
 | 操作       | 数据来源与去向                                     |
 | ---------- | -------------------------------------------------- |
@@ -103,7 +99,7 @@ Worker 校验请求头 `Authorization: Bearer <token>` 通过后写入 R2：
 
 上传和加载分别沿用原版的保存和读档确认设置。
 
-#### 存档描述与 Worker 更新
+### 存档描述与 Worker 更新
 
 云端列表显示存档名、描述和时间。未命名时显示 `saveId`。
 
@@ -118,7 +114,7 @@ Worker 校验请求头 `Authorization: Bearer <token>` 通过后写入 R2：
 
 参考 [R2 Workers API](https://developers.cloudflare.com/r2/api/workers/workers-api-reference/)。不需要创建新桶或更换访问令牌。
 
-#### 使用限制
+### 使用限制
 
 > [!WARNING]
 > 删除远端槽位**不可恢复**。若勾选「在此设备上记住令牌」，令牌会保存在当前浏览器的 `localStorage` 中，请勿在公共设备上勾选。
@@ -127,7 +123,7 @@ Worker 校验请求头 `Authorization: Bearer <token>` 通过后写入 R2：
 - 游戏内仅接受 HTTPS Worker 地址。请求超过 15 秒会自动超时。
 - 示例 Worker 接受的单次 JSON 请求最大为 32 MiB，并会拒绝格式错误或槽位不匹配的存档。
 
-#### 脚本查询云端槽位
+### 脚本查询云端槽位
 
 开发自己的存档面板时，可由玩家提供地址和令牌。下例只读取槽位清单，不下载存档正文。`configure` 会更改本次运行使用的连接，调用前使用玩家选定的服务器。
 
@@ -153,9 +149,9 @@ async function listCloudSlots(endpoint, token) {
 > [!WARNING]
 > 直接调用写入接口会跳过面板确认。只查进度使用 `listRemote()`。不要把令牌写进发布包，也不要为补摘要批量上传存档。
 
-### 模组加密
+## 模组加密
 
-#### 玩家授权
+### 玩家授权
 
 把 `.modpack` 加入 ModLoader，确保框架已启用且包含 `CredentialVault`。如果出现授权窗口，粘贴作者提供的完整凭证，格式为 `maplebirch-auth.<payload>.<signature>`。
 
@@ -176,7 +172,7 @@ flowchart TD
 - **以前能用，现在又要求输入**　框架会清除失效的缓存。检查凭证周期和模组版本，需要时向作者索取新凭证。
 - **没有出现弹窗**　有效凭证会加密缓存在本地 IndexedDB 的 `credentials` 存储区。作者选择「无需凭证」时，加载脚本会直接使用随包提供的密码。
 
-#### 作者配置
+### 作者配置
 
 使用 [DoL Mod Protection Tools](https://github.com/MaplebirchLeaf/Dol-Mod-Protection-Tools) 1.1.0。在工具仓库运行 `bun install --frozen-lockfile`，再运行 `bun start`。
 
@@ -191,7 +187,7 @@ flowchart TD
 > [!CAUTION]
 > `MyMod.keys.json` 包含私钥和密码，请单独备份，切勿放进原始 ZIP 或发布包。「无需凭证」会把密码随包分发，任何持有者都能打开。
 
-#### 自定义加载脚本
+### 自定义加载脚本
 
 打包工具已经生成加载脚本时，无需再次调用。自行维护加载器时，可以把已有的解密函数传给框架，返回值为 `Promise<boolean>`。
 
@@ -215,7 +211,7 @@ function loadProtectedMod(modName, key, decrypt) {
 | `auth`                       | 包内配置包含 `key` 和 `publicKey`。可选 `subject`、`name`、`prompt`，以及 `date.period`、`date.timezone`、`date.graceDays`                   |
 | `password` / `lazyOptions`   | 可选。前者是随包提供的密码，后者传给 ModLoader 的延迟加载接口                                                                                |
 
-#### 有效期与失效处理
+### 有效期与失效处理
 
 需要自定义提示或凭证周期时，使用工具生成公开配置 `auth.json`。最小配置只需要授权标识和公钥。
 

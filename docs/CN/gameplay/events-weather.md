@@ -6,6 +6,8 @@
 
 在 `boot.json` 里只声明脚本加载路径；此处的事件或动作由 JS 注册，没有对应的静态配置。
 
+[天气事件](#天气事件) · [天气渲染](#天气渲染) · [自定义天气与日期例外](#自定义天气与日期例外)
+
 ## 快速示例
 
 **`framework.js`：** 通过 [`params.script`](../core/boot.md) 加载，并将此文件加入 `additionFile`。
@@ -18,7 +20,7 @@ maplebirch.dynamic.Weather.add('myMod:rain', {
 });
 ```
 
-## 常用配置与场景
+## 天气事件与显示
 
 ### 天气事件
 

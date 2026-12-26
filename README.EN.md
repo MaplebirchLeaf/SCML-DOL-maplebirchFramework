@@ -59,38 +59,37 @@ Use this framework when your mod needs to:
 
 Download the framework from [**Releases**](https://github.com/MaplebirchLeaf/SCML-DOL-maplebirchFramework/releases/latest) and load it as a **ModLoader mod**.
 
-Mods depending on this framework should declare the dependency:
-
-```json
-"dependenceInfo": [
-  {
-    "modName": "maplebirch",
-    "version": ">=required framework version"
-  }
-]
-```
+Declare the framework dependency in `dependenceInfo` and specify the scripts to run in `addonPlugin`. Use the same minimum version in both places. Choose the oldest version you have tested.
 
 > [!IMPORTANT]
-> The `@scml-dol-maplebirch/types` package provides editor completions only; players still need the framework mod. Set the dependency range to the oldest framework version you actually tested.
+> `@scml-dol-maplebirch/types` provides editor completions only. Players still need to install the framework and load it before dependent mods.
 
 ## Script Loading
 
-Use **`maplebirchAddon`** to load JavaScript files that depend on the framework:
+Place two files at the ZIP root. Save the manifest below as **`boot.json`**, then create **`framework.js`** using the [script example](#recommended-structure).
 
 ```json
-"addonPlugin": [
-  {
-    "modName": "maplebirch",
-    "addonName": "maplebirchAddon",
-    "modVersion": "^required framework version",
-    "params": {
-      "script": ["framework.js"]
+{
+  "name": "MyMod",
+  "version": "0.1.0",
+  "styleFileList": [],
+  "scriptFileList": [],
+  "tweeFileList": [],
+  "imgFileList": [],
+  "additionFile": ["framework.js"],
+  "dependenceInfo": [{ "modName": "maplebirch", "version": ">=5.7.0" }],
+  "addonPlugin": [
+    {
+      "modName": "maplebirch",
+      "addonName": "maplebirchAddon",
+      "modVersion": ">=5.7.0",
+      "params": { "script": ["framework.js"] }
     }
-  }
-]
+  ]
+}
 ```
 
-**Most mods need only `script`.** Use `module` only when you intentionally need the earlier framework-module extension stage. When loading via `params.script`, list the file in `additionFile` and leave it out of `scriptFileList` so it runs once (see [Quick start](docs/EN/guide/quickstart.md) for a full `boot.json`).
+`additionFile` packages the script and `params.script` runs it. Leave `scriptFileList` empty to avoid running the same file twice. Reserve `params.module` for early [module definitions](docs/EN/core/lifecycle.md).
 
 ## Framework Services
 
@@ -109,47 +108,21 @@ Cloud Save syncs DoL's local IndexedDB slots and save export codes to a **player
 
 ## Recommended Structure
 
-Upgrading from 5.6.x? See the [5.7 API changes](docs/EN/guide/upgrade-5.7.md).
-
-For a small mod:
-
-```text
-framework.js
-```
-
-For a larger mod:
-
-```text
-framework.js
-modules/options.js
-modules/events.js
-modules/npc.js
-modules/combat.js
-modules/sidebar.js
-```
-
-Example:
+Save this as **`framework.js`**. Start a game or load a save and look for `[MyMod]` in the browser console. Each log entry shows the vanilla macro that triggered initialization and the current setting.
 
 ```javascript
-// Define MyModOptions in Twee. It renders when the player opens mod settings.
-maplebirch.tool.addTo('Options', 'MyModOptions');
-
-maplebirch.dynamic.Time.add('onDay', 'myMod:dailyCheck', {
-  // Read the active save when the day changes. Run the daily action only if enabled.
-  cond: () => V.myMod?.enabled,
-  action: () => setup.myMod?.dailyCheck?.()
-});
-
-// Define the starting value and limits here. Award trust when the story action resolves.
-maplebirch.npc.addStats({
-  myModTrust: {
-    min: 0,
-    max: 100,
-    default: 0,
-    position: 1
-  }
+maplebirch.on(':variable', source => {
+  V.myMod ??= {};
+  V.myMod.enabled ??= true;
+  console.log('[MyMod]', source, V.myMod.enabled);
 });
 ```
+
+Register callbacks when the script loads. Read or write the active save in `:variable`. The `??=` operator preserves a saved `false`. Use `:storyinit` for runtime configuration in `setup`.
+
+- [Add a bedroom reminder with a toggle](docs/EN/guide/quickstart.md) · [Schedule a time event](docs/EN/gameplay/events-time.md) · [Add NPC stats](docs/EN/npc/memory-and-social.md)
+- For multiple scripts, list every file in both `additionFile` and `params.script`. Order the scripts by dependency. Each runs in its own scope.
+- Upgrading from 5.6.x? See the [5.7 API changes](docs/EN/guide/upgrade-5.7.md).
 
 ## Type Package
 
@@ -227,20 +200,7 @@ Complete Chinese docs:
 
 ## boot.json Quick Reference
 
-Start with one script, then add only the fields your mod uses. For field details and multi-file translations, see the [Mod loading and boot.json](docs/EN/core/boot.md).
-
-```json
-"addonPlugin": [
-  {
-    "modName": "maplebirch",
-    "addonName": "maplebirchAddon",
-    "modVersion": "^required framework version",
-    "params": {
-      "script": ["framework.js"]
-    }
-  }
-]
-```
+Add these fields as needed to `params` in the `addonPlugin` entry. See [Mod loading and boot.json](docs/EN/core/boot.md) for file paths, examples and multi-file translations.
 
 | Optional field | Purpose                                                                             |
 | :------------- | :---------------------------------------------------------------------------------- |
@@ -249,12 +209,14 @@ Start with one script, then add only the fields your mod uses. For field details
 | `framework`    | Add zone widgets and register DoL content extensions.                               |
 | `npc`          | Register NPCs, stats, sidebar assets, transformations, and pregnancy configuration. |
 | `module`       | Load early scripts for framework-module extensions.                                 |
+| `script`       | Run ordinary mod scripts in the listed order.                                       |
 
 > [!NOTE]
 > Audio files must also be listed in the mod's `boot.json` `additionFile`; `params.audio` alone does not package them.
 
 ## Feedback and Updates
 
+- [Contributing and reporting issues](CONTRIBUTING.EN.md)
 - [Issue tracker](https://github.com/MaplebirchLeaf/SCML-DOL-maplebirchFramework/issues)
 - [Changelog](CHANGELOG.md)
 - [Discord](https://discord.com/channels/1103864219620884560/1433136946032410674)

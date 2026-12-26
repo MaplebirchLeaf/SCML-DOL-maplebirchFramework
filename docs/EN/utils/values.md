@@ -4,16 +4,20 @@
 
 `maplebirch.utils` provides copying, comparison, merging, lookup and conversion functions. Merge operations modify their target.
 
-## Quick example
+[Function index](#function-index) · [clone](#clone) · [fill](#fill) · [loadImage](#loadimage) · [SelectCase](#selectcase) · [Global functions](#global-functions)
 
-File: `framework.js` (load through the framework add-on’s `script`). Call these helpers from JavaScript; there is no `boot.json` registration.
+## Edit a copy of a list
+
+Run this in the game console. Only the copy gains a second location.
 
 ```javascript
-const copy = maplebirch.utils.clone({ labels: ['forest'] });
+const template = { labels: ['forest'] };
+const copy = maplebirch.utils.clone(template);
 copy.labels.push('beach');
+console.log(template.labels.length, copy.labels.length); // 1 2
 ```
 
-## Common configurations and scenarios
+## Functions by task
 
 ### Calling conventions
 

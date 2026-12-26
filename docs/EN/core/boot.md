@@ -39,12 +39,15 @@ maplebirch.on(':storyinit', () => console.log('MyMod ready'));
 
 Use ZIP-relative paths with `/` and match the case of each filename.
 
-| File               | Manifest field                     | Purpose                                        |
-| ------------------ | ---------------------------------- | ---------------------------------------------- |
-| `widgets.twee`     | `tweeFileList`                     | Define widgets                                 |
-| `framework.js`     | `additionFile` and `params.script` | Bundle and execute once                        |
-| `data/tips.yaml`   | `params.framework.tips`            | Load tips by path                              |
-| `img/face/…/*.png` | `imgFileList`                      | [Face styles and demeanours](../char/model.md) |
+| File                  | Manifest field                                                      | Purpose                                                             |
+| --------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `widgets.twee`        | `tweeFileList`                                                      | Define widgets                                                      |
+| `framework.js`        | `additionFile` and `params.script`                                  | Bundle and execute once                                             |
+| `data/tips.yaml`      | `params.framework.tips`                                             | Load tips by path                                                   |
+| `img/face/…/*.png`    | `additionBinaryFile` and BeautySelectorAddon's `params.imgFileList` | [Faces and demeanours](../char/model.md#face-styles-and-demeanours) |
+| `img/ui/nnpc/…/*.png` | `additionBinaryFile` and the framework's `params.npc.Sidebar.image` | [Static portraits](../npc/appearance.md#static-portraits)           |
+
+List the image paths to package in `additionBinaryFile`. BeautySelectorAddon (BSA) loads face assets by path. For static portraits, put NPC names in `image`. The framework finds the matching files and passes them to BSA. For personal use, [import a ZIP in game](../npc/appearance.md#import-and-export).
 
 ### Add tips to the quick start
 
@@ -94,19 +97,20 @@ Paths below start at `addonPlugin[].params`. Use a single object or an array of 
 
 ## Configuration and API reference
 
-| Field                                                            | Type              | Required | Default | Notes                                                                 |
-| ---------------------------------------------------------------- | ----------------- | -------- | ------- | --------------------------------------------------------------------- |
-| `name`, `version`                                                | string            | Yes      | —       | ModLoader identity and version                                        |
-| `styleFileList`, `scriptFileList`, `tweeFileList`, `imgFileList` | string[]          | Yes      | —       | Standard ModLoader assets; use empty arrays when unused               |
-| `additionFile`                                                   | string[]          | No       | —       | Extra plugin-readable files                                           |
-| `dependenceInfo`                                                 | object[]          | No       | —       | Declare the framework dependency                                      |
-| `addonPlugin`                                                    | object[]          | No       | —       | Addon descriptor: `modName`, `addonName`, `modVersion`, `params`      |
-| `params.module`                                                  | string[]          | No       | —       | Early [module registration](lifecycle.md)                             |
-| `params.script`                                                  | string[]          | No       | —       | Regular JS in listed order                                            |
-| `params.language`                                                | string[] / object | No       | —       | [Translation ingestion](../ui/i18n.md)                                |
-| `params.audio`                                                   | string[]          | No       | —       | [Audio folders](../gameplay/audio.md)                                 |
-| `params.framework`                                               | object / object[] | No       | —       | [Zones, clothing and game data](#find-a-guide-by-configuration-field) |
-| `params.npc`                                                     | object            | No       | —       | [NPC configuration](../npc/overview.md#manifest-fields)               |
+| Field                                                            | Type              | Required | Default | Notes                                                                                            |
+| ---------------------------------------------------------------- | ----------------- | -------- | ------- | ------------------------------------------------------------------------------------------------ |
+| `name`, `version`                                                | string            | Yes      | —       | ModLoader identity and version                                                                   |
+| `styleFileList`, `scriptFileList`, `tweeFileList`, `imgFileList` | string[]          | Yes      | —       | Standard ModLoader assets; use empty arrays when unused                                          |
+| `additionFile`                                                   | string[]          | No       | —       | Extra plugin-readable files                                                                      |
+| `additionBinaryFile`                                             | string[]          | No       | —       | Package binary files such as images by path. See [file entries](#match-files-to-manifest-fields) |
+| `dependenceInfo`                                                 | object[]          | No       | —       | Declare the framework dependency                                                                 |
+| `addonPlugin`                                                    | object[]          | No       | —       | Addon descriptor: `modName`, `addonName`, `modVersion`, `params`                                 |
+| `params.module`                                                  | string[]          | No       | —       | Early [module registration](lifecycle.md)                                                        |
+| `params.script`                                                  | string[]          | No       | —       | Regular JS in listed order                                                                       |
+| `params.language`                                                | string[] / object | No       | —       | [Translation ingestion](../ui/i18n.md)                                                           |
+| `params.audio`                                                   | string[]          | No       | —       | [Audio folders](../gameplay/audio.md)                                                            |
+| `params.framework`                                               | object / object[] | No       | —       | [Zones, clothing and game data](#find-a-guide-by-configuration-field)                            |
+| `params.npc`                                                     | object            | No       | —       | [NPC configuration](../npc/overview.md#manifest-fields)                                          |
 
 ### Loading scripts alongside data
 

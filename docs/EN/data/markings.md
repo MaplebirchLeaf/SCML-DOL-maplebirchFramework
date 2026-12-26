@@ -4,6 +4,8 @@
 
 `maplebirch.tool.patch.bodywriting` adds text and designs to `setup.bodywriting`. Keep the registration key stable and translate the display name separately.
 
+[Configuration fields](#configuration-fields) · [Text designs](#text-designs) · [Image designs](#image-designs) · [Conditions and custom content](#conditions-and-custom-content) · [boot.json configuration](#bootjson-configuration)
+
 ## Quick example
 
 **`framework.js`**
@@ -18,7 +20,7 @@ maplebirch.tool.patch.bodywriting.add('my_mod_mark', {
 
 Use `writing` for the text and `writ_cn` for its Chinese label. Keep `my_mod_mark` the same in both languages.
 
-## Common configurations and scenarios
+## Text and image designs
 
 Put static data in `addonPlugin[].params.framework`. See the [JSON and YAML example](overview.md).
 

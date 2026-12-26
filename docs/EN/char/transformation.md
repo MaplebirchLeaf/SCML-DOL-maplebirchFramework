@@ -4,6 +4,8 @@
 
 Configure player transformation progression, parts, and previews. Named NPC transformations use a separate API; see [NPC transformations](../npc/appearance.md#npc-transformations).
 
+[Transformation rules](#transformation-rules) · [Custom transformations](#custom-transformations) · [Configuration fields](#configuration-fields) · [Examples](#examples) · [Choice previews](#choice-previews)
+
 ## Quick example
 
 **framework.js**
@@ -40,7 +42,7 @@ console.table(V.maplebirch.transformation['myMod:fairy']);
 > [!NOTE]
 > `build: 100` caps points and `level: 1` caps the level. Level 1 requires at least `update[0]` points at the game’s next check. To draw unlocked wings, [supply a layer](#fairy-transformation).
 
-## Common configurations and scenarios
+## Transformation setup
 
 ### Transformation rules
 

@@ -4,16 +4,18 @@
 
 Look up packaged resources and inspect patch reports. For how to register source edits, see [source patches](../ui/source-patch.md).
 
-## Quick example
+[Image assets](#image-assets) · [Conflict reports](#conflict-reports) · [Patch reports](#patch-reports) · [Loading diagnostics](#loading-diagnostics) · [Clear local framework data](#clear-local-framework-data)
 
-`framework.js`
+## Inspect the current load
+
+Run this in the browser console after the start screen appears. The framework applies patches after `framework.js` runs.
 
 ```javascript
 console.table(maplebirch.infra.diagnostics.patches);
 console.table(maplebirch.infra.diagnostics.conflicts);
 ```
 
-## Common configurations and scenarios
+## Assets, conflicts and patches
 
 ### Modifying game content
 
@@ -107,7 +109,7 @@ The latest result is retained for each kind/target/index. Reads return copies; `
 
 Third-party patches executed directly are outside this record, and reports do not replace game behavior validation.
 
-## Configuration and API reference
+## In-game checks and cleanup
 
 | Field                    | Type                     | Required | Default   | Notes                   |
 | ------------------------ | ------------------------ | -------- | --------- | ----------------------- |

@@ -4,6 +4,8 @@
 
 Traits describe a character's current state. Feats record completed goals.
 
+[Traits](#traits) · [Feats](#feats) · [Feat Boosts](#feat-boosts)
+
 ## Quick example
 
 **`framework.js`**
@@ -25,7 +27,7 @@ flowchart TD
     A -->|"Buy a starting bonus"| D["Feat boosts · featBoosts"]
 ```
 
-## Common configurations and scenarios
+## Reward configuration
 
 Put static data in `addonPlugin[].params.framework`. See the [JSON and YAML example](overview.md).
 

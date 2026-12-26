@@ -6,21 +6,22 @@
 
 示例中的 `np` 是局部变量。
 
-## 快速示例
+[数组与坐标轴](#数组与坐标轴) · [统计与曲线](#统计与曲线) · [矩阵](#矩阵) · [随机分布与读档](#随机分布与读档)
 
-文件：`framework.js`（使用框架 addon 的 `script` 加载）。 这类计算走 JS，不用 `boot.json` 声明。
+## 比较行合计与列合计
+
+在游戏控制台运行。每行代表一天，两列分别记录上午和下午的人次。
 
 ```javascript
-const totals = maplebirch.numpy.sum(
-  [
-    [12, 8],
-    [9, 14]
-  ],
-  1
-); // [20, 23]
+const visits = [
+  [12, 8],
+  [9, 14]
+];
+console.log(maplebirch.numpy.sum(visits, 1)); // [20, 23]
+console.log(maplebirch.numpy.sum(visits, 0)); // [21, 22]
 ```
 
-## 常用配置与场景
+## 数组、统计与采样
 
 ### 按行统计示例
 

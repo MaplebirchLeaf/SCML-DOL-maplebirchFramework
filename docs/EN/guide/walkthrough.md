@@ -6,9 +6,18 @@ Extend `SchoolNote` from the [quick start](quickstart.md). A schedule controls w
 
 An NPC memory records the choice, and a separate save field controls a one-time reminder.
 
-## Quick example
+## Extend SchoolNote
 
-Finish the quick start, then append these blocks to their files.
+Keep `boot.json`. Append the script and Twee examples to the corresponding files, then rebuild the ZIP.
+
+Replace any earlier definitions of the same events or widgets.
+
+```text
+SchoolNote.mod.zip
+├── boot.json       Keep the dependencies and paths from the first lesson
+├── framework.js    Add the library hook and bedroom event
+└── widgets.twee    Add the conversation and reminder
+```
 
 **`framework.js`**
 
@@ -56,22 +65,7 @@ maplebirch.dynamic.State.add('append', 'schoolNote:reading', {
 <</widget>>
 ```
 
-## Common configurations and scenarios
-
-### Files
-
-Keep `boot.json`. Append the script and Twee examples to the corresponding files, then rebuild the ZIP.
-
-Replace any earlier definitions of the same events or widgets.
-
-```text
-SchoolNote.mod.zip
-├── boot.json       Keep the dependencies and paths from the first lesson
-├── framework.js    Add the library hook and bedroom event
-└── widgets.twee    Add the conversation and reminder
-```
-
-### Passage, area and schedule location
+## Passage, area and schedule location
 
 After the school library passage renders, inspect the three values in the console.
 
@@ -93,7 +87,7 @@ console.table({
 > [!TIP]
 > On the opening Sunday, Sydney may be at the temple. Check again at 3 pm on a Monday in term. Special events can change the result. Use the [actual schedule](../npc/schedule.md).
 
-### What happens on click
+## What happens on click
 
 ```mermaid
 flowchart TD
@@ -110,9 +104,10 @@ flowchart TD
 > [!IMPORTANT]
 > Let `bookReminder` display its text unconditionally. Since `action` has already set `readLater` to `false`, checking that flag again in the widget would hide the reminder.
 
-## Configuration and API reference
+## Checking the trigger conditions
 
-### Checking the trigger conditions
+> [!IMPORTANT]
+> After asking for a book, enter `Hallways` before exporting. Exporting on the same page restores the choice as it was before the click. Compare the four save points below.
 
 | Action                                          | Sydney remembers | Reminder | What you see                            |
 | ----------------------------------------------- | ---------------- | -------- | --------------------------------------- |
@@ -124,19 +119,16 @@ flowchart TD
 | Enter the bedroom again                         | Yes              | Shown    | No reading reminder                     |
 | Visit Sydney on duty again                      | Yes              | Shown    | The follow-up replaces the choice       |
 
-#### Saving before and after passage navigation
+### Saving before and after passage navigation
 
-Tested with DoL 0.5.14.4 and Maplebirch 5.7.2. Export at each step with `SugarCube.Save.serialize()` and load each export with `SugarCube.Save.deserialize()`.
+Verified on DoL Thalia 0.5.14.7 with Maplebirch 5.7.5. Export at each step with `SugarCube.Save.serialize()` and load each export with `SugarCube.Save.deserialize()`.
 
-| When you export                                            | What you see on load                             | Next entry to the bedroom |
-| ---------------------------------------------------------- | ------------------------------------------------ | ------------------------- |
-| Just after the click, still in the library                 | The choice is available again                    | No reading reminder       |
-| After using “Leave the library (0:01)” to reach `Hallways` | Sydney remembers and the reminder is pending     | One reminder              |
-| The first time the reminder appears in the bedroom         | This visit renders again, including the reminder | No further reminder       |
-| After leaving and entering the bedroom a second time       | Sydney remembers and the reminder is gone        | No further reminder       |
-
-> [!WARNING]
-> `<<linkreplace>>` updates the current link in place. Loading this kind of export restores the state at the start of the passage and renders it again. To test the saved conversation, leave for the hallway before exporting. To check that the reminder fires once, look at the next visit.
+| When you export                                      | What you see on load                             | Next entry to the bedroom |
+| ---------------------------------------------------- | ------------------------------------------------ | ------------------------- |
+| Just after the click, still in the library           | The choice is available again                    | No reading reminder       |
+| After leaving the library for `Hallways`             | Sydney remembers and the reminder is pending     | One reminder              |
+| The first time the reminder appears in the bedroom   | This visit renders again, including the reminder | No further reminder       |
+| After leaving and entering the bedroom a second time | Sydney remembers and the reminder is gone        | No further reminder       |
 
 Visit the school library again when Sydney’s location is `library`. Check `maplebirch.npc.memory('Sydney').history('library:asked').length` in the console.
 
@@ -144,7 +136,7 @@ It should return `1`. Rendering the follow-up adds no new record.
 
 ## Troubleshooting
 
-- **No choice**　Inspect `SugarCube.State.passage`, `T.sydney_location` and `V.combat`. Then check the [passage filter](../ui/zones.md).
+- **No choice**　Inspect `SugarCube.State.passage`, `maplebirch.npc.Schedule.get('Sydney').location` and `V.combat`. Then check the [passage filter](../ui/zones.md).
 - **Just visiting creates a memory**　Check that `<<npcRemember>>` is inside the link body. Viewing a choice should leave [NPC memories](../npc/memory-and-social.md) unchanged.
 - **Every visit gives the reminder**　Check that `action` and `cond` refer to the same field. Review [execution order](../gameplay/events-passage.md#execution-order).
 - **Loading loses progress**　Look for initialization that replaces the entire `V.schoolNote` object. See [save and load](../core/storage.md).

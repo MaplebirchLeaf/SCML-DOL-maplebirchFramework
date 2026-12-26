@@ -4,6 +4,8 @@
 
 先登记稳定的 `nam`，再通过场景引入人物。普通 NPC 见 [NPC 概览](overview.md)。
 
+[具名 NPC 的登记与出场](#具名-npc-的登记与出场) · [人物资料字段](#人物资料字段) · [怀孕与周期](#怀孕与周期) · [翻译数据](#翻译数据) · [初始化与读档](#初始化与读档)
+
 ## 快速示例
 
 **framework.js**
@@ -14,7 +16,7 @@ maplebirch.npc.add({ nam: 'LibraryClerk', gender: 'f', adult: 1, teen: 0 });
 
 在对应的 `twee/library.twee` 段落中写 `<<npc "LibraryClerk">>` 让角色出场。
 
-## 常用配置与场景
+## 创建与配置具名 NPC
 
 ### 具名 NPC 的登记与出场
 

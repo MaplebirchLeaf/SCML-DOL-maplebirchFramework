@@ -6,6 +6,8 @@
 
 同一条目只需配置一次。
 
+[食材与食谱](#食材与食谱) · [购买与消耗](#购买与消耗) · [渔获与鱼饵](#渔获与鱼饵) · [药柜](#药柜)
+
 ## 快速示例
 
 **`framework.js`**
@@ -14,7 +16,7 @@
 maplebirch.tool.patch.foodstuff.add('my_mod_berry', { name: 'strange berry', category: 'fruit' });
 ```
 
-## 常用配置与场景
+## 物品配置
 
 静态配置写入 `addonPlugin[].params.framework`。参见[完整 JSON 与 YAML 示例](overview.md)。
 

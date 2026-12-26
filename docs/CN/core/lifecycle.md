@@ -4,6 +4,8 @@
 
 在这里查初始化顺序与事件监听。存档字段及迁移见[存档与迁移](storage.md)。
 
+[注册模块](#注册模块) · [模块查询](#模块查询) · [生命周期方法](#生命周期方法) · [事件监听](#事件监听) · [自定义事件](#自定义事件) · [框架事件表](#框架事件表)
+
 ## 启动与存读档时序
 
 ```mermaid
@@ -29,25 +31,36 @@ flowchart TD
 
 ModLoader 先读清单再执行两批脚本；boot **配置处理**在普通脚本之后清空队列。`:variable` 由原版路径触发，在页面切换中没有固定位置，也不会在每次渲染时执行。
 
-## 快速示例
+## 注册第一个模块
 
-`modules/register.js`
+从[快速开始](../guide/quickstart.md)的 ZIP 出发。新增 `modules/register.js`，在 `boot.json` 中修改以下两处，保留已有的 `framework.js`。
+
+| 位置                    | 新值                                                                |
+| ----------------------- | ------------------------------------------------------------------- |
+| `additionFile`          | `["modules/register.js", "framework.js"]`                           |
+| `addonPlugin[0].params` | `{ "module": ["modules/register.js"], "script": ["framework.js"] }` |
+
+**`modules/register.js`**
 
 ```javascript
-class MyModule {
+class MyModFeature {
   preInit() {
-    maplebirch.on(':storyinit', () => {
+    maplebirch.once(':storyinit', () => {
       setup.myMod ??= {};
+      setup.myMod.ready = true;
     });
   }
 }
 
-maplebirch.define('MyModFeature', MyModule);
+maplebirch.define('MyModFeature', new MyModFeature(), ['tool']);
 ```
 
-将 `modules/register.js` 加入 `additionFile` 与 `params.module`。
+重载后，在开局页的控制台检查 `setup.myMod.ready`，应为 `true`。`maplebirch.dependencyGraph.MyModFeature.lifecycle` 也应为 `true`。
 
-## 常用配置与场景
+> [!IMPORTANT]
+> `define` 接收对象。使用类时传入 `new MyModFeature()`。直接传类名也可能登记成功，但框架找不到实例上的 `preInit()`。下文的登记示例各自独立，同名模块只登记一次。
+
+## 模块与监听器
 
 ### 注册模块
 
@@ -198,11 +211,11 @@ maplebirch.myApi.hello();
 ### 模块查询
 
 ```javascript
-const npcModule = maplebirch.get('npc');
-console.log(maplebirch.dependencyGraph.npc);
+const feature = maplebirch.get('MyModFeature');
+console.log(feature, maplebirch.dependencyGraph.MyModFeature);
 ```
 
-如果 `npcModule` 是 `undefined`，先在模块面板确认 NPC 是否启用。再查 `dependencyGraph.npc`，用 `dependencies` 看它在等谁，用 `dependents` 看停用它会影响哪些模块。
+`get` 返回 `undefined` 时，先在依赖图里找同名记录。没有记录时核对脚本路径和加载顺序。有记录时查看 `state` 和 `dependencies`，确认模块及其依赖是否启用。`npc` 等内置模块受保护，面板中没有停用开关。
 
 常见字段：
 
@@ -435,12 +448,12 @@ maplebirch.on('myMod:refresh', data => {
   console.log(data);
 });
 
-await maplebirch.trigger('myMod:refresh', {
+void maplebirch.trigger('myMod:refresh', {
   source: 'options'
 });
 ```
 
-`trigger()` 按注册顺序执行并等待异步回调。自定义事件建议使用 `myMod:eventName` 这样的模组名前缀，避免和其它模组冲突。
+自定义事件按登记顺序执行回调。示例用 `void` 发出事件后继续运行。如果后续代码依赖回调结果，在 `async` 函数中使用 `await maplebirch.trigger(...)`。自定义事件建议使用 `myMod:eventName` 这样的模组名前缀，避免和其它模组冲突。
 
 ### 初始化
 

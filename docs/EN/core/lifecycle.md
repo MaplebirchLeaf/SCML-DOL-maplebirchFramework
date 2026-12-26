@@ -4,6 +4,8 @@
 
 Use this page for initialization order and event subscriptions. For save fields and migrations, see [storage](storage.md).
 
+[Module registration](#module-registration) · [Module lookup](#module-lookup) · [Lifecycle methods](#lifecycle-methods) · [Subscriptions](#subscriptions) · [Custom events](#custom-events) · [Framework events](#framework-events)
+
 ## Lifecycle at a glance
 
 ```mermaid
@@ -29,25 +31,36 @@ flowchart TD
 
 ModLoader reads manifests before either script group; boot **handlers** process queued data after ordinary scripts. The position of `:variable` within a passage transition depends on the vanilla path, so it is not a fixed step of every render.
 
-## Quick example
+## Register your first module
 
-`modules/register.js`
+Start with the [quick start](../guide/quickstart.md) ZIP. Add `modules/register.js`, then update these two fields in `boot.json`. Keep the existing `framework.js`.
+
+| Field                   | New value                                                           |
+| ----------------------- | ------------------------------------------------------------------- |
+| `additionFile`          | `["modules/register.js", "framework.js"]`                           |
+| `addonPlugin[0].params` | `{ "module": ["modules/register.js"], "script": ["framework.js"] }` |
+
+**`modules/register.js`**
 
 ```javascript
-class MyModule {
+class MyModFeature {
   preInit() {
-    maplebirch.on(':storyinit', () => {
+    maplebirch.once(':storyinit', () => {
       setup.myMod ??= {};
+      setup.myMod.ready = true;
     });
   }
 }
 
-maplebirch.define('MyModFeature', MyModule);
+maplebirch.define('MyModFeature', new MyModFeature(), ['tool']);
 ```
 
-List `modules/register.js` in `additionFile` and `params.module`.
+Reload and inspect `setup.myMod.ready` on the start screen. Both it and `maplebirch.dependencyGraph.MyModFeature.lifecycle` should be `true`.
 
-## Common configurations and scenarios
+> [!IMPORTANT]
+> `define` takes an object. For a class, pass `new MyModFeature()`. Passing the class itself can register the name while leaving the instance method `preInit()` out of reach. Run the registration examples below separately. Each name can be registered once.
+
+## Modules and listeners
 
 ### Module registration
 
@@ -200,11 +213,11 @@ Use protected dependencies for this entry point so it can initialize even when p
 ### Module lookup
 
 ```javascript
-const npcModule = maplebirch.get('npc');
-console.log(maplebirch.dependencyGraph.npc);
+const feature = maplebirch.get('MyModFeature');
+console.log(feature, maplebirch.dependencyGraph.MyModFeature);
 ```
 
-If `npcModule` is `undefined`, check whether NPC is enabled in the modules panel. In `dependencyGraph.npc`, read `dependencies` to see which modules it needs and `dependents` to see which ones you would affect by disabling it.
+If `get` returns `undefined`, look up the name in the dependency graph. A missing record points to the script path or load order. For an existing record, inspect `state` and `dependencies` to see which modules are enabled. Protected built-ins such as `npc` have no disable switch.
 
 | Field             | Description                                          |
 | :---------------- | :--------------------------------------------------- |
@@ -425,7 +438,7 @@ The listener can be collected with the old content instead of remaining on `docu
 
 ### Custom events
 
-`trigger()` runs listeners in registration order and waits for asynchronous callbacks. Use a mod prefix such as `myMod:eventName`.
+`trigger()` runs listeners in registration order and waits for asynchronous callbacks. The example uses `void` to continue immediately. When the next step depends on completion, use `await maplebirch.trigger(...)` inside an `async` function. Prefix custom events with the mod name, as in `myMod:eventName`.
 
 Reusing the same listener for one event returns `false`.
 
@@ -434,7 +447,7 @@ maplebirch.on('myMod:refresh', data => {
   console.log(data);
 });
 
-await maplebirch.trigger('myMod:refresh', {
+void maplebirch.trigger('myMod:refresh', {
   source: 'options'
 });
 ```

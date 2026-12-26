@@ -67,51 +67,37 @@
 
 请从仓库 [**Releases**](https://github.com/MaplebirchLeaf/SCML-DOL-maplebirchFramework/releases/latest) 下载框架文件，并作为 **ModLoader 模组**加载。
 
-其它模组如果调用了 `maplebirch` 的接口，建议显式声明对本框架的依赖。这样玩家在加载模组时能更容易发现缺少前置的问题，也方便模组加载器按依赖关系安排加载顺序。
-
-依赖本框架的模组可在 `boot.json` 中声明：
-
-```json
-"dependenceInfo": [
-  {
-    "modName": "maplebirch",
-    "version": ">=需要的框架版本"
-  }
-]
-```
-
-版本范围请按你的模组实际使用的框架功能填写。README 中不固定写死某个版本，是为了避免框架更新后示例变成过期信息。
+给自己的模组接入框架时，在 `dependenceInfo` 声明加载顺序，在 `addonPlugin` 里指定由框架执行的脚本。下例使用相同的最低版本。发布时请按实际测试的版本填写。
 
 > [!IMPORTANT]
-> `@scml-dol-maplebirch/types` 只提供编辑器补全，玩家仍须加载框架本体。依赖版本请以你实际测试的最低版本为准。
+> `@scml-dol-maplebirch/types` 只提供编辑器补全。玩家仍需安装框架，并将它排在依赖它的模组之前。
 
 ## 脚本加载
 
-推荐使用 **`maplebirchAddon`** 加载依赖框架的 JavaScript 文件：
+在 ZIP 根目录放两个文件。将下列内容保存为 **`boot.json`**，再按[推荐写法](#推荐写法)创建 **`framework.js`**。
 
 ```json
-"addonPlugin": [
-  {
-    "modName": "maplebirch",
-    "addonName": "maplebirchAddon",
-    "modVersion": "^需要的框架版本",
-    "params": {
-      "script": ["framework.js"]
+{
+  "name": "MyMod",
+  "version": "0.1.0",
+  "styleFileList": [],
+  "scriptFileList": [],
+  "tweeFileList": [],
+  "imgFileList": [],
+  "additionFile": ["framework.js"],
+  "dependenceInfo": [{ "modName": "maplebirch", "version": ">=5.7.0" }],
+  "addonPlugin": [
+    {
+      "modName": "maplebirch",
+      "addonName": "maplebirchAddon",
+      "modVersion": ">=5.7.0",
+      "params": { "script": ["framework.js"] }
     }
-  }
-]
-```
-
-**大多数模组只需 `script`。** 只有需要在框架模块注册阶段执行的代码，才放入 `module`。通过 `params.script` 加载时，记得把对应文件放进 `additionFile` 并从 `scriptFileList` 留空，避免重复执行（完整 `boot.json` 模板见[快速开始](docs/CN/guide/quickstart.md)）。
-
-**`script`** 的定位是普通模组脚本入口，适合注册 NPC、事件、区域 widget、战斗按钮、角色图层等内容。**`module`** 的执行时机更早，主要给需要扩展框架模块系统的代码使用，_如果你不确定是否需要它，通常就是不需要_。
-
-```json
-"params": {
-  "module": ["module.js"],
-  "script": ["framework.js"]
+  ]
 }
 ```
+
+`additionFile` 把脚本放进 ZIP，`params.script` 让框架运行它。`scriptFileList` 保持为空，避免执行两次。只有需要提前声明[框架模块](docs/CN/core/lifecycle.md)时才使用 `params.module`。
 
 ## 框架服务
 
@@ -130,65 +116,21 @@
 
 ## 推荐写法
 
-从 5.6.x 升级时，先查阅 [5.7 接口变更](docs/CN/guide/upgrade-5.7.md)。
-
-框架大多数功能都通过全局对象 **`maplebirch`** 访问。建议把注册代码集中放在一个入口脚本中，例如 **`framework.js`**：
+把以下代码保存为 **`framework.js`**。新开局或读档后，在浏览器控制台查找 `[MyMod]`。日志会显示触发初始化的原版宏名和当前开关值。
 
 ```javascript
-// MyModOptions 是模组在 Twee 中定义的 widget，打开模组选项页时才会渲染。
-maplebirch.tool.addTo('Options', 'MyModOptions');
-
-maplebirch.dynamic.Time.add('onDay', 'myMod:dailyCheck', {
-  // 跨日时读当前存档的开关。只有开启后才执行下方的每日逻辑。
-  cond: () => V.myMod?.enabled,
-  action: () => setup.myMod?.dailyCheck?.()
-});
-
-// 这里只定义信任值的初始值和范围。实际加点放在剧情结算时。
-maplebirch.npc.addStats({
-  myModTrust: {
-    min: 0,
-    max: 100,
-    default: 0,
-    position: 1
-  }
+maplebirch.on(':variable', source => {
+  V.myMod ??= {};
+  V.myMod.enabled ??= true;
+  console.log('[MyMod]', source, V.myMod.enabled);
 });
 ```
 
-上面的示例展示了三类常见注册：向选项页插入 widget、注册每日时间事件、给 NPC 添加状态。实际制作模组时，可以把这些内容继续拆到不同文件中，让每个文件只负责一种功能。
+脚本加载时先登记回调。等 `:variable` 再读写当前存档，`??=` 会保留玩家选过的 `false`。要初始化 `setup` 中的运行期配置，可以用 `:storyinit`。
 
-如果功能较多，可以按用途拆分文件，例如：
-
-```text
-framework.js
-modules/npc.js
-modules/combat.js
-modules/events.js
-modules/options.js
-```
-
-再在 `boot.json` 中按顺序写入 `script`。
-
-推荐的入口文件可以只负责组织加载顺序和调用各模块初始化函数：
-
-```javascript
-setup.myMod ??= {};
-
-setup.myMod.initOptions?.();
-setup.myMod.initEvents?.();
-setup.myMod.initNPC?.();
-setup.myMod.initCombat?.();
-```
-
-也可以让每个文件在被加载时直接完成注册。两种方式都可以，选择更适合你模组规模的写法即可。
-
-**一般建议：**
-
-- 配置类内容优先写入 `boot.json`，如语言、音频、区域 widget、基础 NPC 资源。
-- 需要条件判断、函数逻辑、复杂注册时写入 JavaScript 文件。
-- 普通模组脚本使用 `script`，确实需要更早执行并参与框架模块扩展时再使用 `module`。
-- 命名时尽量带上模组前缀，例如 `myMod:dailyCheck`、`myModTrust`，减少与其它模组冲突。
-- 文本、按钮和选项说明尽量使用语言文件或语言宏管理，避免以后补多语言时到处查找硬编码文本。
+- [给卧室提醒加开关](docs/CN/guide/quickstart.md) · [按日期触发事件](docs/CN/gameplay/events-time.md) · [给 NPC 添加状态](docs/CN/npc/memory-and-social.md)
+- 拆分脚本时，把每个文件写入 `additionFile` 和 `params.script`。按依赖顺序排列，每个文件有独立作用域。
+- 从 5.6.x 升级时，查阅 [5.7 接口变更](docs/CN/guide/upgrade-5.7.md)。
 
 ## 类型包
 
@@ -269,22 +211,7 @@ npm install -D @scml-dol-maplebirch/types
 
 ## boot.json 配置
 
-**`maplebirchAddon`** 可通过配置处理常见资源和功能。此处是配置速览，字段细节与多语言文件拆分方式请查[boot.json 配置][BootJson]。
-
-最小配置只需要声明脚本。按需增加其它字段，不必复制空的 `npc`、`framework` 等配置：
-
-```json
-"addonPlugin": [
-  {
-    "modName": "maplebirch",
-    "addonName": "maplebirchAddon",
-    "modVersion": "^需要的框架版本",
-    "params": {
-      "script": ["framework.js"]
-    }
-  }
-]
-```
+在 `addonPlugin` 的 `params` 中按需添加以下字段。文件路径、示例和多语言配置见 [boot.json 配置][BootJson]。
 
 | 参数        | 用途                                                |
 | :---------- | :-------------------------------------------------- |
@@ -295,13 +222,12 @@ npm install -D @scml-dol-maplebirch/types
 | `module`    | 早期脚本，适合框架模块扩展                          |
 | `script`    | 常规模组脚本，推荐多数情况下使用                    |
 
-更完整的配置说明见 [boot.json 配置][BootJson]。
-
 > [!NOTE]
 > 音频文件还须在模组 `boot.json` 的 `additionFile` 中列出，只设置 `params.audio` 不会把文件打进模组包。
 
 ## 反馈与讨论
 
+- [参与开发与问题复现](CONTRIBUTING.md)
 - [Discord](https://discord.com/channels/1103864219620884560/1433136946032410674)
 - [反馈交流群(1087715891)](https://qm.qq.com/q/B4p8vaj1yo) **_[maplebirchFrameworks]_**
 - [百度贴吧](https://tieba.baidu.com/p/10049233469?pid=152986348799&cid=152989487455#152986348799)

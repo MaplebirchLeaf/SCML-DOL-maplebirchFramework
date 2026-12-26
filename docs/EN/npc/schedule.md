@@ -4,6 +4,8 @@
 
 Query or override a character’s location and activity at a game time. Scenes still control presence; see [NPC outfits](clothes.md) for wardrobe rules.
 
+[Passage and location lookup](#passage-and-location-lookup) · [Ordinary NPC schedules](#ordinary-npc-schedules) · [Named NPC schedules](#named-npc-schedules) · [Overriding the game schedule](#overriding-the-game-schedule) · [Custom schedules](#custom-schedules)
+
 ## Quick example
 
 **Passage JavaScript (after entering the game)**
@@ -21,7 +23,7 @@ flowchart TD
     D -->|"No"| F["Use the game schedule if available"]
 ```
 
-## Common configurations and scenarios
+## Looking up and setting schedules
 
 ### Passage and location lookup
 

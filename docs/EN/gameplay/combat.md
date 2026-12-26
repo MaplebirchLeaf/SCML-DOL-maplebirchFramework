@@ -6,6 +6,8 @@
 
 Use `boot.json` only to load the script. These events or actions are registered in JS; there is no corresponding static configuration.
 
+[Action options](#action-options) · [Complete action example](#complete-action-example) · [Companion turns](#companion-turns) · [Companion API](#companion-api)
+
 ## Quick example
 
 **`framework.js`:** Load through [`params.script`](../core/boot.md) and include the file in `additionFile`.
@@ -24,7 +26,7 @@ maplebirch.combat.actions.reg({
 > [!NOTE]
 > The action appears with at least 20 control and 2 pain. In combat, `<<combatcontrol -2>>` normally costs 20 control. In `<<pain -2 1>>` the second argument replaces the default multiplier of 4 with 1. Body temperature still affects relief. Check again at resolution to avoid charging the player if conditions change.
 
-## Common configurations and scenarios
+## Actions and companions
 
 ### Combat actions
 

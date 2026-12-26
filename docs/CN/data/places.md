@@ -4,6 +4,8 @@
 
 `tool.patch.location.add` 登记地点和住房，`location.configure` 配置地点图片。古董由 `tool.patch.antiques` 管理。
 
+[地点与住房](#地点与住房) · [地点图片](#地点图片) · [古董](#古董)
+
 ## 快速示例
 
 **`framework.js`**
@@ -21,7 +23,7 @@ flowchart TD
     D --> E["进入阳台 → sublocation = my_balcony"]
 ```
 
-## 常用配置与场景
+## 地点与古董配置
 
 静态配置写入 `addonPlugin[].params.framework`。参见[完整 JSON 与 YAML 示例](overview.md)。
 

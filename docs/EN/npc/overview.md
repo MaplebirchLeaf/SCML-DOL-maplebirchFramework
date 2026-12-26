@@ -4,6 +4,8 @@
 
 Resolve scene actors, saved ordinary NPCs, and named NPCs. To register a character, see [Named NPCs](named-npc.md).
 
+[Character lookup](#character-lookup) · [Saving and loading ordinary NPCs](#saving-and-loading-ordinary-npcs) · [Types and defaults](#types-and-defaults)
+
 ## Overview
 
 ```mermaid
@@ -59,7 +61,7 @@ This complete `params` value defines a species and a hidden counter. `Stats` app
 
 Once in the game, check `C.npc.LibraryClerk.type` and `C.npc.LibraryClerk.booksLent`. Expect `"dryad"` and `0` respectively. Use `maplebirch.npc.add` when a schedule or romance condition requires a function.
 
-## Common configurations and scenarios
+## Lookups, persistence and defaults
 
 ### Character lookup
 

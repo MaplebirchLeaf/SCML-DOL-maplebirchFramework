@@ -4,6 +4,8 @@
 
 Record events with memories and manage relationships or stats through the social APIs. For registration, see [Named NPCs](named-npc.md).
 
+[Game flags and mod records](#game-flags-and-mod-records) · [Saved ordinary NPCs](#saved-ordinary-npcs) · [Memory macros](#memory-macros) · [Relationships](#relationships) · [Custom social stats](#custom-social-stats)
+
 ## Quick example
 
 **Passage JavaScript (after a successful transaction)**
@@ -30,7 +32,7 @@ const loan = maplebirch.npc.memory('Sydney').recall('library:loan');
 if (loan) console.log(loan.data?.shelf, loan.count);
 ```
 
-## Common configurations and scenarios
+## Memories and relationships
 
 ### Game flags and mod records
 

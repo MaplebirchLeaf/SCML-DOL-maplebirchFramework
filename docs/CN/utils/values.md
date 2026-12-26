@@ -6,16 +6,20 @@
 
 需要保留模板时，先用 `clone` 复制。
 
-## 快速示例
+[函数索引](#函数索引) · [clone](#clone) · [fill](#fill) · [loadImage](#loadimage) · [SelectCase](#selectcase) · [全局函数](#全局函数)
 
-文件：`framework.js`（使用框架 addon 的 `script` 加载）。 这类计算走 JS，不用 `boot.json` 声明。
+## 复制后修改列表
+
+在游戏控制台查看两份数据。副本多一个地点，原模板保持不变。
 
 ```javascript
-const copy = maplebirch.utils.clone({ labels: ['forest'] });
+const template = { labels: ['forest'] };
+const copy = maplebirch.utils.clone(template);
 copy.labels.push('beach');
+console.log(template.labels.length, copy.labels.length); // 1 2
 ```
 
-## 常用配置与场景
+## 按用途查函数
 
 ### 调用方式
 

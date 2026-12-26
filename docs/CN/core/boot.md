@@ -39,12 +39,15 @@ maplebirch.on(':storyinit', () => console.log('MyMod ready'));
 
 路径从 ZIP 根目录开始，使用 `/`，大小写要与文件名一致。
 
-| 文件               | 写入字段                          | 用途                           |
-| ------------------ | --------------------------------- | ------------------------------ |
-| `widgets.twee`     | `tweeFileList`                    | 定义 widget                    |
-| `framework.js`     | `additionFile` 和 `params.script` | 打包并运行一次                 |
-| `data/tips.yaml`   | `params.framework.tips`           | 框架按路径读取提示             |
-| `img/face/…/*.png` | `imgFileList`                     | [脸型与仪态](../char/model.md) |
+| 文件                  | 写入字段                                                            | 用途                                          |
+| --------------------- | ------------------------------------------------------------------- | --------------------------------------------- |
+| `widgets.twee`        | `tweeFileList`                                                      | 定义 widget                                   |
+| `framework.js`        | `additionFile` 和 `params.script`                                   | 打包并运行一次                                |
+| `data/tips.yaml`      | `params.framework.tips`                                             | 框架按路径读取提示                            |
+| `img/face/…/*.png`    | `additionBinaryFile` 和 BeautySelectorAddon 的 `params.imgFileList` | [脸型与仪态](../char/model.md#脸型与仪态资源) |
+| `img/ui/nnpc/…/*.png` | `additionBinaryFile` 和框架的 `params.npc.Sidebar.image`            | [静态立绘](../npc/appearance.md#静态立绘)     |
+
+`additionBinaryFile` 列出要打包的图片路径。脸型由 BeautySelectorAddon（BSA）按路径加载。静态立绘在 `image` 中填人物名，框架按目录查图并交给 BSA。仅供自己使用的图片可直接从游戏内[导入 ZIP](../npc/appearance.md#导入与导出)。
 
 ### 在快速开始的基础上加一组提示
 
@@ -94,19 +97,20 @@ return (async () => {
 
 ## 配置与 API 速查
 
-| 字段                                                             | 类型              | 必填 | 默认值 | 说明/示例                                                |
-| ---------------------------------------------------------------- | ----------------- | ---- | ------ | -------------------------------------------------------- |
-| `name`, `version`                                                | string            | 是   | —      | ModLoader 标识与版本                                     |
-| `styleFileList`, `scriptFileList`, `tweeFileList`, `imgFileList` | string[]          | 是   | —      | 原生资源列表；无内容时写空数组                           |
-| `additionFile`                                                   | string[]          | 否   | —      | 额外文件，由插件按配置读取                               |
-| `dependenceInfo`                                                 | object[]          | 否   | —      | 声明框架依赖                                             |
-| `addonPlugin`                                                    | object[]          | 否   | —      | 插件描述：`modName`、`addonName`、`modVersion`、`params` |
-| `params.module`                                                  | string[]          | 否   | —      | 提前[注册模块](lifecycle.md)                             |
-| `params.script`                                                  | string[]          | 否   | —      | 按列表顺序运行普通 JS                                    |
-| `params.language`                                                | string[] / object | 否   | —      | [翻译导入](../ui/i18n.md)                                |
-| `params.audio`                                                   | string[]          | 否   | —      | [音频目录](../gameplay/audio.md)                         |
-| `params.framework`                                               | object / object[] | 否   | —      | [区域、服装和游戏数据](#按配置字段查指南)                |
-| `params.npc`                                                     | object            | 否   | —      | [NPC 配置字段](../npc/overview.md#清单配置)              |
+| 字段                                                             | 类型              | 必填 | 默认值 | 说明/示例                                                   |
+| ---------------------------------------------------------------- | ----------------- | ---- | ------ | ----------------------------------------------------------- |
+| `name`, `version`                                                | string            | 是   | —      | ModLoader 标识与版本                                        |
+| `styleFileList`, `scriptFileList`, `tweeFileList`, `imgFileList` | string[]          | 是   | —      | 原生资源列表；无内容时写空数组                              |
+| `additionFile`                                                   | string[]          | 否   | —      | 额外文件，由插件按配置读取                                  |
+| `additionBinaryFile`                                             | string[]          | 否   | —      | 按路径打包图片等二进制文件，示例见[按文件配置](#按文件配置) |
+| `dependenceInfo`                                                 | object[]          | 否   | —      | 声明框架依赖                                                |
+| `addonPlugin`                                                    | object[]          | 否   | —      | 插件描述：`modName`、`addonName`、`modVersion`、`params`    |
+| `params.module`                                                  | string[]          | 否   | —      | 提前[注册模块](lifecycle.md)                                |
+| `params.script`                                                  | string[]          | 否   | —      | 按列表顺序运行普通 JS                                       |
+| `params.language`                                                | string[] / object | 否   | —      | [翻译导入](../ui/i18n.md)                                   |
+| `params.audio`                                                   | string[]          | 否   | —      | [音频目录](../gameplay/audio.md)                            |
+| `params.framework`                                               | object / object[] | 否   | —      | [区域、服装和游戏数据](#按配置字段查指南)                   |
+| `params.npc`                                                     | object            | 否   | —      | [NPC 配置字段](../npc/overview.md#清单配置)                 |
 
 ### 同时加载脚本和数据
 

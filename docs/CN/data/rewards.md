@@ -4,6 +4,8 @@
 
 特质描述人物当前状态，成就记录已达成的条件，「成就加成」在新游戏开始时生效。三个入口都在 `maplebirch.tool.patch` 下。
 
+[特质](#特质) · [成就](#成就) · [成就加成](#成就加成)
+
 ## 快速示例
 
 **`framework.js`**
@@ -25,7 +27,7 @@ flowchart TD
     A -->|"新游戏购买加成"| D["成就加成 · featBoosts"]
 ```
 
-## 常用配置与场景
+## 奖励配置
 
 静态配置写入 `addonPlugin[].params.framework`。参见[完整 JSON 与 YAML 示例](overview.md)。
 

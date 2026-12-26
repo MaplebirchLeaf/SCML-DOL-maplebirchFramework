@@ -4,6 +4,8 @@
 
 区分场景 NPC、存档 NPC 与具名 NPC；登记新人物见 [具名 NPC](named-npc.md)。
 
+[人物查询](#人物查询) · [普通 NPC 的保存与读取](#普通-npc-的保存与读取) · [种族与默认属性](#种族与默认属性)
+
 ## 概览
 
 ```mermaid
@@ -59,7 +61,7 @@ console.log(maplebirch.npc.profile('Sydney'));
 
 进入游戏后检查 `C.npc.LibraryClerk.type` 和 `C.npc.LibraryClerk.booksLent`，预期分别为 `"dryad"` 和 `0`。需要日程条件或恋爱判定函数时，改用 `maplebirch.npc.add`。
 
-## 常用配置与场景
+## 查询、保存与默认属性
 
 ### 人物查询
 

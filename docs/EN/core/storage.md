@@ -4,7 +4,9 @@
 
 Keep player progress in `V`, not in `setup`. For hook order see [lifecycle](lifecycle.md).
 
-## Quick example
+[Save and load](#save-and-load) · [Moving a field](#moving-a-field) · [Migration helpers](#migration-helpers) · [Filling defaults](#filling-defaults)
+
+## Set a default for a save field
 
 `framework.js`
 
@@ -15,12 +17,12 @@ maplebirch.on(':variable', () => {
 });
 ```
 
-## Common configurations and scenarios
+## Save hooks and field changes
 
 ### Save and load
 
 > [!NOTE]
-> `:variable` runs for new games and loads. Use `??=` to preserve `0`, `false` and empty strings. See [save migrations](../core/storage.md) for renamed fields or type changes.
+> `:variable` runs for new games and loads. Use `??=` to preserve `0`, `false` and empty strings. See [save migrations](#moving-a-field) for renamed fields or type changes.
 
 > [!IMPORTANT]
 > `:onSave`, `:onLoad` and `:variable` callbacks must run synchronously. SugarCube does not wait for promises.

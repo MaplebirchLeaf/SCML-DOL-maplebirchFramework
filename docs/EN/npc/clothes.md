@@ -4,6 +4,8 @@
 
 Configure interaction outfits and the player-model wardrobe separately from artist layers. See [NPC portraits and appearance](appearance.md) for rendering modes. For shop sets and the off-hand slot, see [Player clothing](../char/clothes.md).
 
+[Interaction outfits](#interaction-outfits) · [Player-model wardrobe](#player-model-wardrobe) · [Rule selection and current outfit](#rule-selection-and-current-outfit) · [Location and outfit conditions](#location-and-outfit-conditions) · [Artist models](#artist-models)
+
 ## Quick example
 
 **Passage JavaScript (after entering the game)**
@@ -12,7 +14,7 @@ Configure interaction outfits and the player-model wardrobe separately from arti
 console.log(maplebirch.npc.Clothes.wardrobe.worn('Robin'));
 ```
 
-## Common configurations and scenarios
+## Outfits and clothing rules
 
 ### Outfit APIs
 

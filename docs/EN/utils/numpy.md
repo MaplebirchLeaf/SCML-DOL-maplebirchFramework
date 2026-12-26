@@ -4,21 +4,22 @@
 
 `maplebirch.numpy` provides array, matrix, statistics and probability functions. Inputs and outputs use numbers and ordinary arrays.
 
-## Quick example
+[Arrays and axes](#arrays-and-axes) · [Statistics and curves](#statistics-and-curves) · [Matrices](#matrices) · [Random distributions and saves](#random-distributions-and-saves)
 
-File: `framework.js` (load through the framework add-on’s `script`). Call these helpers from JavaScript; there is no `boot.json` registration.
+## Compare row and column totals
+
+Run this in the game console. Each row represents a day, with morning and afternoon visits in separate columns.
 
 ```javascript
-const totals = maplebirch.numpy.sum(
-  [
-    [12, 8],
-    [9, 14]
-  ],
-  1
-); // [20, 23]
+const visits = [
+  [12, 8],
+  [9, 14]
+];
+console.log(maplebirch.numpy.sum(visits, 1)); // [20, 23]
+console.log(maplebirch.numpy.sum(visits, 0)); // [21, 22]
 ```
 
-## Common configurations and scenarios
+## Arrays, statistics and sampling
 
 ### Row-wise totals
 
