@@ -116,7 +116,6 @@ const widgetPassage = {
     { src: '<br>\n<</widget>>', applybefore: '<br><hr>\n\t<<maplebirchJournal>>\n' },
   ],
   'Widgets Mirror': [
-    { srcmatch: /(<<widget ["']mirrorTransformation["']>>(?:(?!<<\/widget>>)[\s\S])*?)(<div class="settingsToggleItemWide no-numberify">)/, to: '$1\n\t<<maplebirchTransformationMirror>>\n$2', expected: 1 },
     { srcmatch: /!\[[^\]]+\]\.every\(\s*transform\s*=>\s*T\[transform\]\.(horns|tail|wings|ears)\s+is\s+"disabled"\s*\)/g, to: "maplebirch.char.transformation.part('$1')" },
     { src: '<<tficon $_icon>>', to: '<<= maplebirch.char.transformation.icon>>' },
   ],

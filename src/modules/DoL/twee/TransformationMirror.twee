@@ -21,8 +21,9 @@
 <<widget 'maplebirchChimeraMirror'>>
   <<set $_chimera_options to maplebirch.char.transformation.chimeraOptions>>
   <<if Object.values($_chimera_options).some(Boolean)>>
-  <div class='settingsToggleItemWide'>
-    <span class='gold bold'><<lanSwitch 'Mods: Chimera' '模组：奇美拉'>></span>
+  <div class='chimera'>
+    <<if !_animal and _divine>><<tficon _divine>><</if>>
+    <span class='gold bold'><<lanSwitch 'Chimera' '奇美拉'>></span>
     <<for $_chimera range maplebirch.char.transformation.chimeras>>
       <<if $_chimera_options[$_chimera.name + '_' + $_chimera.part]>>
         <div class='tf-part-item'>

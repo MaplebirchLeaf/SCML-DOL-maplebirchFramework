@@ -143,6 +143,53 @@ class Transformation {
       },
       'storyinit'
     );
+    macro.after(
+      'mirrorTransformation',
+      function () {
+        if (!manager.transformation.config.size) return;
+        const grid = $(this.output).find('.settingsGrid');
+        const menu = $('<div>').wiki('<<maplebirchTransformationMirror>>');
+        const forms = menu.children('.settingsToggleItem');
+        const extra = menu.children('.chimera');
+        if (extra.length) {
+          const native = grid.find('.chimera').first();
+          if (native.length) native.removeClass('hide').append(extra.children('.tf-part-item'));
+          else forms.first().append(extra);
+        }
+        const layers = grid.children('.no-numberify').first();
+        if (layers.length) layers.before(forms);
+        else grid.append(forms);
+        if (manager.core.SugarCube.Engine.isRendering()) grid.on('change', 'select.macro-listbox', () => $.wiki('<<updatesidebarimg true>>'));
+      },
+      'storyinit'
+    );
+    for (const [name] of Object.values(this.animalMacros)) {
+      macro.after(
+        name,
+        function () {
+          if (this.args[0] !== 99) return;
+          const tf = manager.transformation;
+          if (!tf.customAnimals) return;
+          dol.variables.physicalTransform = Number(dol.setup.transformations.some((form: NativeTransformation) => form.type === 'physicalTransform' && form.level > 0));
+          tf.traits();
+        },
+        'storyinit'
+      );
+    }
+    macro.wrap(
+      'revealTransformations',
+      next => {
+        if (!this.spareWings) return next();
+        const result = next();
+        const { tfPartsHidden, transformationParts } = dol.variables;
+        for (const name of Object.keys(tfPartsHidden)) {
+          if (tfPartsHidden[name].wings === 'hideLater') tfPartsHidden[name].wings = transformationParts[name].wings = 'hidden';
+        }
+        dol.temporary.unhidden = Object.keys(tfPartsHidden).some(name => Object.values(tfPartsHidden[name]).includes('hideLater'));
+        return result;
+      },
+      'storyinit'
+    );
     macro.wrap('transformationStateUpdate', next => this.daily(next), 'storyinit');
     macro.wrap('transformationAlteration', next => this.alter(next), 'storyinit');
     manager.core.tool.defineS('transform-hint', (name: string, colour: string) => {
@@ -411,13 +458,18 @@ class Transformation {
     if (this.config.size) this.traits();
     if (daily) {
       this.hooks.update.execute('after', this);
-      const vars = dol.variables;
-      if (vars.harpy >= 6 && vars.transformationParts.bird?.wings !== 'hidden') {
-        for (const [name, entry] of this.config) {
-          const wings = entry.parts.find(part => part.name === 'wings');
-          if (wings && vars.maplebirch.transformation[name]?.level >= wings.tfRequired && vars.transformationParts[name]?.wings !== 'hidden') dol.temporary.excludeWings = true;
-        }
-      }
+      const spare = this.spareWings;
+      if (spare !== undefined) dol.temporary.excludeWings = spare;
+    }
+  }
+
+  private get spareWings(): boolean | undefined {
+    const parts: Record<string, { wings?: string }> = dol.variables.transformationParts;
+    for (const name of this.config.keys()) {
+      const wings = parts[name]?.wings;
+      if (!wings || wings === 'disabled') continue;
+      const pairs = Object.values(parts).filter(part => part.wings && part.wings !== 'disabled');
+      return pairs.length > 1 && pairs.some(part => part.wings !== 'hidden');
     }
   }
 
