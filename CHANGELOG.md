@@ -1,3 +1,11 @@
+##### (v.5.7.7更新日志):
+
+- 导入的立绘和脸型图片改为按需加载，减少启动时的内存占用。已导入的图片无需重新导入。
+
+**English**
+
+- Load imported portraits and face images on demand to reduce memory use at startup. Previously imported images still work.
+
 ##### (v.5.7.6更新日志):
 
 - 修复 DoLX 载入未使用框架的存档后，无法打开「模组设置」的问题。
