@@ -1,3 +1,15 @@
+##### (v.5.7.6更新日志):
+
+- 修复 DoLX 载入未使用框架的存档后，无法打开「模组设置」的问题。
+- 修复回退或前进到旧进度时缺少框架设置的问题。重置或恢复设置后，立绘立即刷新。
+- 修复 DoLX 的 NPC 立绘缺少嘴型的问题。导入其他脸型或清除框架数据时，保留 DoLX 自带的仪态。
+
+**English**
+
+- Fix Mod Settings failing to open after loading a DoLX save made without the framework.
+- Restore missing framework settings when going back or forward through history. Refresh portraits immediately after resetting or restoring settings.
+- Fix missing mouths on NPC portraits in DoLX. Keep built-in DoLX demeanours when importing another face style or clearing framework data.
+
 ##### (v.5.7.5更新日志):
 
 - 镜子里的「奇美拉」选项按转化分组。修复部分选项缺失、立绘未及时刷新的问题。
