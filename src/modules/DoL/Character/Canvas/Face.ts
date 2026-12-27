@@ -77,14 +77,9 @@ export default class Face {
     return [style, variant];
   }
 
-  public pictures(looks: { facestyle?: string; facevariant?: string }[]) {
-    const images: Record<string, Uint8Array> = {};
-    for (const [path, { image }] of this.character.canvas.images) {
-      if (!path.startsWith('img/face/')) continue;
-      const [style, variant] = Face.part(path);
-      if (looks.some(look => look.facestyle === style && (variant === 'default' || look.facevariant === variant))) images[path] = image;
-    }
-    return images;
+  public matches(path: string, looks: { facestyle?: string; facevariant?: string }[]): boolean {
+    const [style, variant] = Face.part(path);
+    return looks.some(look => look.facestyle === style && (variant === 'default' || look.facevariant === variant));
   }
 
   public accepts(path: string) {

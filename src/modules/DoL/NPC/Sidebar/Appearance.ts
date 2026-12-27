@@ -189,19 +189,19 @@ export default class Appearance {
     Appearance.prepare(text)();
   }
 
-  public static download(): void {
+  public static async download(): Promise<void> {
     const vars = dol.variables;
     const { canvas } = maplebirch.char;
-    const images = canvas.face.pictures([vars, ...vars.NPCName]);
+    const looks = [vars, ...vars.NPCName];
+    const paths = [...canvas.images.keys()].filter(path => path.startsWith('img/ui/nnpc/') || canvas.face.matches(path, looks));
+    const images: Record<string, Uint8Array> = { 'appearance.json': strToU8(Appearance.export()) };
     images['img/ui/nnpc/'] = new Uint8Array();
     for (const name of dol.setup.NPCNameList) {
       const folder = name.toLowerCase().replaceAll(' ', '_');
       images['img/ui/nnpc/' + folder + '/'] = new Uint8Array();
     }
-    for (const [path, file] of canvas.images) {
-      if (path.startsWith('img/ui/nnpc/')) images[path] = file.image;
-    }
-    const zip = zipSync({ 'appearance.json': strToU8(Appearance.export()), ...images }, { level: 0 });
+    for (const { path, image } of await canvas.read(paths)) images[path] = image;
+    const zip = zipSync(images, { level: 0 });
     saveAs(new Blob([zip], { type: 'application/zip' }), 'maplebirch-appearance.zip');
   }
 
