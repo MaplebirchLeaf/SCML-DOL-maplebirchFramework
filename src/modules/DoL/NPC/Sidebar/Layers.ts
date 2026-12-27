@@ -158,17 +158,26 @@ export default class Layers {
     for (let frame = 0; frame < source.width; frame += width) {
       path.rect(frame + face, 0, width - face, height);
       const data = source.getContext('2d')!.getImageData(frame + right + 1, 0, size, height).data;
-      const queue: number[] = [];
-      for (let i = size - 1; i < size * height; i += size) queue.push(i);
-      while (queue.length) {
-        const i = queue.pop()!;
-        if (!data[i * 4 + 3]) continue;
-        data[i * 4 + 3] = 0;
-        const x = i % size;
-        path.rect(frame + right + 1 + x, Math.floor(i / size), 1, 1);
-        queue.push(i - size, i + size);
-        if (x) queue.push(i - 1, i - 1 - size, i - 1 + size);
-        if (x + 1 < size) queue.push(i + 1, i + 1 - size, i + 1 + size);
+      const spans: number[] = [];
+      const scan = (y: number, from: number, to: number) => {
+        const row = y * size;
+        for (let x = from; x <= to; x++) {
+          if (!data[(row + x) * 4 + 3]) continue;
+          let start = x;
+          while (start > 0 && data[(row + start - 1) * 4 + 3]) start--;
+          while (x + 1 < size && data[(row + x + 1) * 4 + 3]) x++;
+          data.fill(0, (row + start) * 4, (row + x + 1) * 4);
+          path.rect(frame + right + 1 + start, y, x - start + 1, 1);
+          spans.push(y, Math.max(0, start - 1), Math.min(size - 1, x + 1));
+        }
+      };
+      for (let y = 0; y < height; y++) scan(y, size - 1, size - 1);
+      while (spans.length) {
+        const to = spans.pop()!;
+        const from = spans.pop()!;
+        const y = spans.pop()!;
+        if (y > 0) scan(y - 1, from, to);
+        if (y + 1 < height) scan(y + 1, from, to);
       }
     }
     Layers.masks.set(source, path);

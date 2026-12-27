@@ -1,4 +1,3 @@
-import { bytesToBase64 } from '../../../utils/binary';
 import { clone, mergefn as mergeFn } from '../../../utils';
 import dol from '../Host';
 import type Character from '../Character';
@@ -20,7 +19,9 @@ interface LayerEntry {
 export default class Canvas {
   public static readonly STORE = 'images';
   private static readonly formats: Record<number, string> = { 0x89: 'png', 0x52: 'webp', 0x47: 'gif', 0xff: 'jpeg' };
-  public readonly images = new Map<string, { image: Uint8Array; url?: string }>();
+  public readonly images = new Map<string, string>();
+  private readonly pending = new Map<string, Promise<HTMLCanvasElement>>();
+  private revision = 0;
   public readonly face: Face;
   public readonly hair = new Hair(this);
   public readonly mask = new Mask();
@@ -32,8 +33,15 @@ export default class Canvas {
   }
 
   public async restore(): Promise<void> {
-    const files = await this.character.core.with(Canvas.STORE, 'readonly', tx => tx.objectStore(Canvas.STORE).getAll());
-    this.mount(files as CanvasImage[]);
+    const paths = await this.character.core.with(Canvas.STORE, 'readonly', tx => tx.objectStore(Canvas.STORE).getAllKeys());
+    this.mount(paths as string[]);
+  }
+
+  public read(paths: string[]): Promise<CanvasImage[]> {
+    return this.character.core.with(Canvas.STORE, 'readonly', tx => {
+      const store = tx.objectStore(Canvas.STORE);
+      return Promise.all(paths.map(path => store.get(path)));
+    });
   }
 
   public async installImages(files: CanvasImage[]): Promise<void> {
@@ -53,24 +61,62 @@ export default class Canvas {
       const store = tx.objectStore(Canvas.STORE);
       return Promise.all(files.map(file => store.put(file)));
     });
-    this.mount(files);
+    this.mount(files.map(file => file.path));
     if (files.some(file => file.path.startsWith('img/face/'))) this.face.options();
   }
 
-  private mount(files: CanvasImage[]): void {
-    for (const { path, image } of files) {
-      const old = this.images.get(path)?.url;
-      if (old) delete dol.renderer.ImageCaches[old];
-      this.images.set(path, { image });
+  private mount(paths: string[]): void {
+    if (!paths.length) return;
+    if (!this.revision) this.character.core.after(':storyinit', () => this.bindImages());
+    const prefix = `maplebirch:${++this.revision}/`;
+    for (const path of paths) {
+      const old = this.images.get(path);
+      if (old) {
+        delete dol.renderer.ImageCaches[old];
+        delete dol.renderer.ImageErrors[old];
+      }
+      this.images.set(path, prefix + path);
       if (path.startsWith('img/face/')) this.face.index(path);
     }
   }
 
   public source(path: string): string {
-    const file = this.images.get(path);
-    if (!file) return path;
-    const type = Canvas.formats[file.image[0]];
-    return (file.url ??= 'data:image/' + type + ';base64,' + bytesToBase64(file.image));
+    return this.images.get(path) ?? path;
+  }
+
+  private bindImages(): void {
+    const renderer = dol.renderer;
+    const loader = renderer.ImageLoader;
+    type Loaded = (src: string, layer: LayerConfig, image: HTMLCanvasElement) => void;
+    type Failed = (src: string, layer: LayerConfig, error: unknown) => void;
+    renderer.ImageLoader = {
+      loadImage: (src: string, layer: LayerConfig, loaded: Loaded, failed: Failed) => {
+        if (typeof src !== 'string' || !src.startsWith('maplebirch:')) return loader.loadImage(src, layer, loaded, failed);
+        let task = this.pending.get(src);
+        if (!task) {
+          task = this.decode(src.slice(src.indexOf('/') + 1), layer).finally(() => this.pending.delete(src));
+          this.pending.set(src, task);
+        }
+        task.then(
+          image => loaded(src, layer, image),
+          error => failed(src, layer, error)
+        );
+      }
+    };
+  }
+
+  private async decode(path: string, layer: LayerConfig): Promise<HTMLCanvasElement> {
+    const [{ image }] = await this.read([path]);
+    const bitmap = await createImageBitmap(new Blob([image], { type: 'image/' + Canvas.formats[image[0]] }));
+    try {
+      const height = layer.scale ? layer.model!.height : bitmap.height;
+      const ctx = dol.renderer.createCanvas((bitmap.width * height) / bitmap.height, height);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(bitmap, 0, 0, ctx.canvas.width, height);
+      return ctx.canvas;
+    } finally {
+      bitmap.close();
+    }
   }
 
   public init(): void {
