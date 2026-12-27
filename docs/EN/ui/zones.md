@@ -92,12 +92,12 @@ All three link zones require a visible `.macro-link` in the passage body. For a 
 
 ## Initialization and NPCs
 
-| Zone ID     | When it runs                                                                                   | How to use it                                                                             |
-| ----------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `Init`      | End of `StoryInit`, after the framework fires `:storyinit`                                     | Run a setup widget once. New-game variables may be unavailable                            |
-| `State`     | After `gameStartOnly`, `variablesStart2` or `backComp` and the corresponding `:variable` event | Fill missing save defaults. It can run more than once during startup. Output is discarded |
-| `NPCinit`   | After `<<initnpc>>` initializes a named NPC whose `init` was `0` on entry                      | Handle first-time setup. Listen to `:npcInit` for the name                                |
-| `NPCinject` | After `<<npc>>` puts a named NPC in the active scene slot                                      | Handle each appearance. Listen to `:npcInject` for name and slot                          |
+| Zone ID     | When it runs                                                              | How to use it                                                                             |
+| ----------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `Init`      | End of `StoryInit`, after the framework fires `:storyinit`                | Run a setup widget once. New-game variables may be unavailable                            |
+| `State`     | After [`:variable`](../core/storage.md) fires on startup or load          | Fill missing save defaults. It can run more than once during startup. Output is discarded |
+| `NPCinit`   | After `<<initnpc>>` initializes a named NPC whose `init` was `0` on entry | Handle first-time setup. Listen to `:npcInit` for the name                                |
+| `NPCinject` | After `<<npc>>` puts a named NPC in the active scene slot                 | Handle each appearance. Listen to `:npcInject` for name and slot                          |
 
 [Initialization examples](zone-config.md#initialization-and-callbacks) · [Lifecycle](../core/lifecycle.md) · [Named NPCs](../npc/named-npc.md)
 

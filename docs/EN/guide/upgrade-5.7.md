@@ -2,7 +2,17 @@
 
 [Guide index](../README.md) · [中文](../../CN/guide/upgrade-5.7.md)
 
-Look up a 5.6.x name to find its 5.7 replacement. The tables cover call signatures, timing and save fields.
+For an existing 5.7.x mod, start with the checks below. If you are upgrading from 5.6.x, look up the old API name in the following sections.
+
+## 5.7.6
+
+| Goal                                          | API                                                                                      | Check                                                                                                        |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Fill missing fields in new and existing saves | Use `??=` in [`:variable`](../core/storage.md)                                           | Load a save without those fields, then one with custom values                                                |
+| Run once per load                             | Check `source === 'backComp'` in `:variable`                                             | Same-version DoLX loads also pass this value. No extra macro hook is needed                                  |
+| Track back and forward navigation             | Read `State.length` and `State.size` in [`:historyupdate`](../core/lifecycle.md#history) | The position decreases on back and increases on forward. New moments and loads also fire the event           |
+| React to settings changes                     | Listen for `reset` or `restore` on `:options`                                            | Saving settings does not fire this event. The framework refreshes the sidebar automatically                  |
+| Support vanilla and DoLX with one face pack   | Include both [face image paths](../char/model.md#face-styles-and-demeanours)             | [Display two NPCs together](../npc/appearance.md#preview-two-portraits) and change each demeanour separately |
 
 ## Character and event IDs
 

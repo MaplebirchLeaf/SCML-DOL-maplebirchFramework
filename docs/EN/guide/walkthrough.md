@@ -121,7 +121,7 @@ flowchart TD
 
 ### Saving before and after passage navigation
 
-Verified on DoL Thalia 0.5.14.7 with Maplebirch 5.7.5. Export at each step with `SugarCube.Save.serialize()` and load each export with `SugarCube.Save.deserialize()`.
+Verified on DoL Thalia 0.5.14.7 with Maplebirch 5.7.6. Export at each step with `SugarCube.Save.serialize()` and load each export with `SugarCube.Save.deserialize()`.
 
 | When you export                                      | What you see on load                             | Next entry to the bedroom |
 | ---------------------------------------------------- | ------------------------------------------------ | ------------------------- |

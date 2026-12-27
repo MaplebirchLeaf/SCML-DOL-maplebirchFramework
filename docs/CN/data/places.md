@@ -65,11 +65,11 @@ location.add('my_balcony', { parent: 'my_loft', location: false, outside: true }
 ```twee
 :: My Loft
 <<location "my_loft">>
-[[Balcony|My Balcony]]
+<<link [[去阳台|My Balcony]]>><</link>>
 
 :: My Balcony
 <<location "my_balcony">>
-[[Loft|My Loft]]
+<<link [[回阁楼|My Loft]]>><</link>>
 ```
 
 在自制地图或回家菜单里列出当前可用的住房。每次调用都会重新检查 `available`。

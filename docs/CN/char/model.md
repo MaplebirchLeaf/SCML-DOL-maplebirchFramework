@@ -243,7 +243,7 @@ maplebirch.once(':passageinit', () => pet.unmount());
 
 ### 脸型与仪态资源
 
-PC 和使用玩家模型的 NPC 共用 `img/face/`。脸型 `facestyle` 决定头部底图、嘴型、耳朵等共用图片，仪态 `facevariant` 决定眼睛、眉毛和眼妆。
+PC 和使用玩家模型的 NPC 共用 `img/face/`。脸型 `facestyle` 决定头部底图和耳朵，仪态 `facevariant` 决定眼睛、眉毛和眼妆。
 
 画师立绘的 `head`、`face` 另有[分层配置](../npc/appearance.md#画师分层模型)。
 
@@ -352,6 +352,9 @@ appearance.json
 | 仪态的 `makeup/`            | `mascara.png`、`eyeshadow.png`                                                    | 睫毛膏和眼影                       |
 
 上表是常用文件名。模板请对照同版本原版的 `img/face/default/`，保留尺寸、透明背景和动画帧排列。
+
+> [!NOTE]
+> DoLX 0.22.7 把嘴型、口红、泪水和脸红放在仪态目录。以 `Willow` 的 `Quiet` 为例，原版读取 `img/face/willow/mouth-smile.png`，DoLX 读取 `img/face/willow/quiet/mouth-smile.png`。同一个包兼顾两者时，请保留两种路径。
 
 `blush`、`blush-freckles` 是共用图层目录，`img/face/masks/` 是遮罩目录，均不会作为新仪态列出。
 

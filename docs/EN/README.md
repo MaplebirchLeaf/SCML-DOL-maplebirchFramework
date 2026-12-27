@@ -4,7 +4,7 @@
 
 For **DoL 0.5.14.x** and **Maplebirch 5.7.x**. JavaScript examples use the root object `maplebirch`.
 
-[Quick start](guide/quickstart.md) · [Find a field](core/boot.md#find-a-guide-by-configuration-field) · [Zone directory](ui/zones.md) · [Zone examples](ui/zone-config.md) · [5.7 API changes](guide/upgrade-5.7.md)
+[Quick start](guide/quickstart.md) · [Find a field](core/boot.md#find-a-guide-by-configuration-field) · [Zone directory](ui/zones.md) · [Zone examples](ui/zone-config.md) · [5.7.6 highlights](guide/upgrade-5.7.md#576)
 
 ## Choose an entry point
 

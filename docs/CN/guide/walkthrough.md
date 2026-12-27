@@ -119,7 +119,7 @@ flowchart TD
 
 ### 点击与换页后的存档差异
 
-在 DoL Thalia 0.5.14.7 和框架 5.7.5 上复核。分别用 `SugarCube.Save.serialize()` 导出四份进度，再用 `SugarCube.Save.deserialize()` 逐份载入。
+在 DoL Thalia 0.5.14.7 和框架 5.7.6 上复核。分别用 `SugarCube.Save.serialize()` 导出四份进度，再用 `SugarCube.Save.deserialize()` 逐份载入。
 
 | 导出时机                   | 载入时看见什么                       | 下一次进入卧室 |
 | -------------------------- | ------------------------------------ | -------------- |

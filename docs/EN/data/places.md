@@ -65,11 +65,11 @@ The parent supplies the area and street.
 ```twee
 :: My Loft
 <<location "my_loft">>
-[[Balcony|My Balcony]]
+<<link [[Balcony|My Balcony]]>><</link>>
 
 :: My Balcony
 <<location "my_balcony">>
-[[Loft|My Loft]]
+<<link [[Loft|My Loft]]>><</link>>
 ```
 
 List accessible homes on a custom map or return menu. Each call checks `available` again.

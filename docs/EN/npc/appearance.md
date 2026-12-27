@@ -4,7 +4,7 @@
 
 Choose a static portrait, artist layers, or the player model. To change outfits rather than rendering mode, see [NPC outfits](clothes.md).
 
-[Static portraits](#static-portraits) · [Layered artist models](#layered-artist-models) · [Appearance settings](#appearance-settings) · [Player model and wardrobe](#player-model-and-wardrobe) · [Display troubleshooting](#display-troubleshooting) · [NPC transformations](#npc-transformations)
+[Static portraits](#static-portraits) · [Layered artist models](#layered-artist-models) · [Appearance settings](#appearance-settings) · [Player model and wardrobe](#player-model-and-wardrobe) · [Preview two portraits](#preview-two-portraits) · [Display troubleshooting](#display-troubleshooting) · [NPC transformations](#npc-transformations)
 
 ## Overview
 
@@ -24,6 +24,7 @@ flowchart TD
 <<npc "Alex">>
 <<set C.npc.Alex.blush to 2>>
 <<updatesidebarimg>>
+<<link [[Return to the bedroom|Bedroom]]>><</link>>
 ```
 
 ## Portrait modes and character settings
@@ -470,6 +471,48 @@ Both amounts drop by 1 at each interval on the game clock, down to 0. At 30 minu
 Native drip animations keep their original speed.
 
 The content mod owns sources and timing. The framework does not infer scene fluid sources, and the two liquids share the same visual assets.
+
+### Preview two portraits
+
+Use a test mod to give Robin and Sydney a school outfit. The example applies everywhere. For a story mod, [limit the outfit by location or schedule](clothes.md).
+
+`framework.js`
+
+```javascript
+maplebirch.once(':storyready', () => {
+  const { wardrobe } = maplebirch.npc.Clothes;
+  wardrobe.set('preview:school', {
+    upper: { name: 'school shirt', variable: 'schoolshirt', colour: 'white' },
+    lower: { name: 'shorts', variable: 'shorts', colour: 'black' }
+  });
+  for (const name of ['Robin', 'Sydney']) {
+    wardrobe.wear(name, '*', 'preview:school');
+  }
+});
+```
+
+`widgets.twee`
+
+```twee
+:: Portrait Pair Preview
+<<npc "Robin" 0>>
+<<npc "Sydney" -1>>
+<<updatesidebarimg>>
+<<link [[Return to the bedroom|Bedroom]]>><</link>>
+```
+
+Once the mod is loaded, open the console in the bedroom on a test save and enter the preview.
+
+```javascript
+SugarCube.Engine.play('Portrait Pair Preview');
+```
+
+1. Enable **Show NPC Portraits**, **Use Player Model** and **Show a Second NPC**, then enter `Portrait Pair Preview`. Robin takes slot 0. The `-1` argument puts Sydney in the next free slot.
+2. Open **Mod Settings**. Set **First NPC** to Robin and **Second NPC** to Sydney. Picking the same person twice returns the other selector to **Automatic**.
+3. Tick **Mirror** for the second portrait only. Robin should still face the same way. In Named NPC Settings, choose different demeanours and check each character’s brows and mouth.
+
+> [!TIP]
+> DoLX 0.22.7 reserves `Modded 20` through `Modded 30` for art packs. The official image ZIP has no folders for them. Try `Gentle` and `Modded 1` first, then check the [demeanour image paths](../char/model.md#pairing-a-face-style-with-a-demeanour).
 
 ### Display troubleshooting
 

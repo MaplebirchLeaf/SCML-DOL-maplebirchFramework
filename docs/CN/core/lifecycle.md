@@ -14,12 +14,12 @@ flowchart TD
     B --> C[":addon:early → registerMod (配置入队)"]
     C --> D["普通脚本 → :addon:prepare → 处理配置"]
     D --> E[":import → :addon:zones → :addon:patch → :addon:patched → :addon:preload"]
-    E --> F[":modLoaderEnd → :sugarcube (安装存读档钩子)"]
+    E --> F[":modLoaderEnd → :sugarcube (接入历史记录与存读档)"]
     F --> G[":storyinit (StoryInit 完成)"]
     G --> H{"开局、读档还是普通页面？"}
     H --> N["Start / Start2: 原版初始化"]
-    H --> L[":onLoad (待载入的 save.V) → 已挂载模块 loadInit() → 原版 backComp"]
-    H --> P[":passageinit → :passagestart"]
+    H --> L[":onLoad (待载入的 save.V) → 已挂载模块 loadInit() → :historyupdate → 游戏读档初始化"]
+    H --> P[":passageinit → :historyupdate → :passagestart"]
     N --> V["Patch state() → :variable → State 区域控件（丢弃输出）"]
     L --> V
     V -. "在原版初始化或迁移中执行" .-> Q["页面渲染与显示"]
@@ -341,6 +341,20 @@ await maplebirch.trigger(eventName, ...args);
 maplebirch.after(eventName, callback);
 ```
 
+#### 历史记录
+
+框架从 5.7.6 开始转发 `:historyupdate`。仅用 `Engine.show()` 重绘当前段落不会触发它。
+
+切换到已有快照时，`:historyupdate` 先于 `:passageinit`。新建记录时顺序相反。读取段落名和位置用 SugarCube 的 `State`，访问新段落的页面元素请等 `:passagedisplay`。
+
+```javascript
+maplebirch.on(':historyupdate', () => {
+  const { State } = maplebirch.SugarCube;
+  // 回退时当前位置变小，记录总数不变。
+  console.log(State.passage, State.length, State.size);
+});
+```
+
 #### 注册与移除监听
 
 ```javascript
@@ -502,6 +516,7 @@ maplebirch.tool.onInit('MyModInitWidget');
 | `:sugarcube`      | —                  | 脚本运行完毕，已能访问 SugarCube                                                        |
 | `:storyinit`      | —                  | StoryInit 末尾，原版 widget 和静态目录已就绪                                            |
 | `:storyready`     | —                  | 首屏已显示                                                                              |
+| `:historyupdate`  | —                  | SugarCube 激活历史快照时触发，包括新建段落记录、回退、前进和读档                        |
 | `:passageinit`    | `passage`          | 框架记录当前段落                                                                        |
 | `:passagestart`   | `passage, content` | 渲染前初始化模块，跳过 Start 和降级等待页                                               |
 | `:passagerender`  | `passage, content` | 内容已渲染，可修改节点                                                                  |
@@ -509,7 +524,7 @@ maplebirch.tool.onInit('MyModInitWidget');
 | `:passageend`     | `passage, content` | 段落结束                                                                                |
 | `:onSave`         | `save`             | 写出存档前                                                                              |
 | `:onLoad`         | `save`             | 读取存档前                                                                              |
-| `:variable`       | `source`           | 原版宏执行后补值。`source` 为 `gameStartOnly`、`variablesStart2` 或 `backComp`          |
+| `:variable`       | `source`           | [初始化](storage.md)阶段为 `gameStartOnly`、`variablesStart2` 或 `backComp`             |
 | `:options`        | `action`           | 成功重置或恢复设置后收到 `reset` 或 `restore`                                           |
 | `:language`       | `language`         | 切换后的语言代码，重复选择当前语言不会通知                                              |
 | `:npcInit`        | `name`             | 完成该角色的首次初始化                                                                  |
@@ -524,7 +539,7 @@ maplebirch.tool.onInit('MyModInitWidget');
 
 自定义事件可直接使用模组自己的名称。
 
-`:sugarcube`、`:storyinit`、`:onSave`、`:onLoad`、`:variable`、`:npcInit`、`:npcInject`、`:modifyWeather` 和 `:options` 在原版调用栈内同步执行。返回 Promise 会记录错误，框架会继续执行后续回调。
+`:sugarcube`、`:storyinit`、`:historyupdate`、`:onSave`、`:onLoad`、`:variable`、`:npcInit`、`:npcInject`、`:modifyWeather` 和 `:options` 在原版调用栈内同步执行。返回 Promise 会记录错误，框架会继续执行后续回调。
 
 ### 检查加载结果
 

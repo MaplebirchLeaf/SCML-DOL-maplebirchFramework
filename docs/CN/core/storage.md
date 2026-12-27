@@ -39,6 +39,9 @@ maplebirch.on(':variable', () => {
 | 确认开局 `Start2`    | `variablesStart2`                | 沿用刚才的选项，补齐依赖玩家选择或游戏时间的字段                                  |
 | 读档、刷新或版本更新 | `doVersionCheck` 中的 `backComp` | 原版已迁移存档，框架已补齐设置，此时尚未设置 `_saveLoaded` 或调用 `Time.set()`    |
 
+> [!NOTE]
+> DoLX 0.22.7 同版本读档时会跳过 `backComp`。框架在 `xchange-loadinit` 执行后触发一次 `:variable`，此时 `Time.set()` 已执行。模组仍用 `source === 'backComp'` 判断读档。
+
 新档会先后触发两次。首屏需要的监听器应在启动脚本或模块的 `preInit()` 中登记，等到 `Init()` 会错过 `Start`。
 
 这里适合补默认值，发放物品或推进任务应放在玩家操作中。普通换页不会触发初始化。

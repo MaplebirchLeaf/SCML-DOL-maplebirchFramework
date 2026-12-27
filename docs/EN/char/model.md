@@ -243,7 +243,7 @@ Subsequent `render` and `configure` calls change only the supplied options. `ren
 
 ### Face styles and demeanours
 
-The PC and NPCs using the player model share `img/face/`. The style (`facestyle`) supplies the head, mouth and ears.
+The PC and NPCs using the player model share `img/face/`. The style (`facestyle`) supplies the head and ears.
 
 The demeanour (`facevariant`) supplies eyes, brows and eye makeup. Illustrated portraits use their own [artist slots](../npc/appearance.md#layered-artist-models).
 
@@ -348,6 +348,9 @@ To select this combination immediately for the PC, add the following `appearance
 | Demeanour's `makeup/`          | `mascara.png`, `eyeshadow.png`                                                    | Mascara and eyeshadow              |
 
 These are common filenames. Match the dimensions, transparency and animation frames of the game's `img/face/default/` for your version.
+
+> [!NOTE]
+> DoLX 0.22.7 reads mouths, lipstick, tears and blush from the demeanour folder. For the `Willow` style with the `Quiet` demeanour, vanilla uses `img/face/willow/mouth-smile.png` and DoLX uses `img/face/willow/quiet/mouth-smile.png`. Include both paths to support both games.
 
 The shared `blush` and `blush-freckles` folders and `img/face/masks/` do not create demeanours.
 

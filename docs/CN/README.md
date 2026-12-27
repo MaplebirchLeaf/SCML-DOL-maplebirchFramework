@@ -4,7 +4,7 @@
 
 适用于 **DoL 0.5.14.x** 与 **秋枫白桦框架 5.7.x**。JS 示例以 `maplebirch` 为根对象。
 
-[快速开始](guide/quickstart.md) · [按配置字段查](core/boot.md#按配置字段查指南) · [Zone 区域速查](ui/zones.md) · [Zone 配置示例](ui/zone-config.md) · [5.7 接口变更](guide/upgrade-5.7.md)
+[快速开始](guide/quickstart.md) · [按配置字段查](core/boot.md#按配置字段查指南) · [Zone 区域速查](ui/zones.md) · [Zone 配置示例](ui/zone-config.md) · [5.7.6 更新要点](guide/upgrade-5.7.md#576)
 
 ## 选择入口
 

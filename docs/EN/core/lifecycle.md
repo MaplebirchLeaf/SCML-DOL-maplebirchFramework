@@ -14,12 +14,12 @@ flowchart TD
     B --> C[":addon:early → registerMod (queue boot configuration)"]
     C --> D["script files → :addon:prepare → flush boot handlers"]
     D --> E[":import → :addon:zones → :addon:patch → :addon:patched → :addon:preload"]
-    E --> F[":modLoaderEnd → :sugarcube (install save hooks)"]
+    E --> F[":modLoaderEnd → :sugarcube (connect history and save events)"]
     F --> G[":storyinit (StoryInit completed)"]
     G --> H{"New game, restore, or regular passage?"}
     H --> N["Start / Start2: vanilla initialization"]
-    H --> L[":onLoad (incoming save.V) → loadInit() if mounted → vanilla backComp"]
-    H --> P[":passageinit → :passagestart"]
+    H --> L[":onLoad (incoming save.V) → loadInit() if mounted → :historyupdate → game load initialization"]
+    H --> P[":passageinit → :historyupdate → :passagestart"]
     N --> V["Patch state() → :variable → State widgets (outputs discarded)"]
     L --> V
     V -. "Runs inside vanilla initialization or migration" .-> Q["Passage render/display chain"]
@@ -339,6 +339,20 @@ await maplebirch.trigger(eventName, ...args);
 maplebirch.after(eventName, callback);
 ```
 
+#### History
+
+Maplebirch forwards `:historyupdate` from 5.7.6 onward. Redrawing the current passage with `Engine.show()` does not trigger it.
+
+When restoring a moment, SugarCube fires `:historyupdate` before `:passageinit`. On a new turn the order is reversed. Read the passage name and position from `State`. Wait for `:passagedisplay` to access the new passage’s DOM.
+
+```javascript
+maplebirch.on(':historyupdate', () => {
+  const { State } = maplebirch.SugarCube;
+  // Going back decreases the current position and keeps the total count.
+  console.log(State.passage, State.length, State.size);
+});
+```
+
 #### Adding and removing listeners
 
 ```javascript
@@ -499,6 +513,7 @@ Fill only missing fields because the widget runs on both `Start` and `Start2` an
 | `:sugarcube`      | —                  | Scripts loaded and SugarCube is available                                                                          |
 | `:storyinit`      | —                  | Vanilla widgets and static data are ready at the end of StoryInit                                                  |
 | `:storyready`     | —                  | First passage displayed                                                                                            |
+| `:historyupdate`  | —                  | SugarCube activates a history moment on a new turn, back, forward, load or session restore                         |
 | `:passageinit`    | `passage`          | Current passage set                                                                                                |
 | `:passagestart`   | `passage, content` | Modules initialized before rendering, except on Start and Downgrade Waiting Room                                   |
 | `:passagerender`  | `passage, content` | Content rendered and available for DOM edits                                                                       |
@@ -506,7 +521,7 @@ Fill only missing fields because the widget runs on both `Start` and `Start2` an
 | `:passageend`     | `passage, content` | Passage processing complete                                                                                        |
 | `:onSave`         | `save`             | Before writing a save                                                                                              |
 | `:onLoad`         | `save`             | Migrate an incoming save                                                                                           |
-| `:variable`       | `source`           | Fill missing values after `gameStartOnly`, `variablesStart2` or `backComp`. The macro name is `source`             |
+| `:variable`       | `source`           | [Fill missing fields](storage.md). The phase is `gameStartOnly`, `variablesStart2` or `backComp`                   |
 | `:options`        | `action`           | Successful settings reset or restore, with `reset` or `restore`                                                    |
 | `:language`       | `language`         | New language code, emitted only when the selected language changes                                                 |
 | `:npcInit`        | `name`             | First initialization of a named NPC completed                                                                      |
@@ -521,7 +536,7 @@ See [the startup and save/load flow](#lifecycle-at-a-glance) for addon phases. T
 
 Use your own names for custom events.
 
-`:sugarcube`, `:storyinit`, `:onSave`, `:onLoad`, `:variable`, `:npcInit`, `:npcInject`, `:modifyWeather` and `:options` run synchronously during the vanilla call. If a callback returns a promise, the framework reports an error and continues to the next listener.
+`:sugarcube`, `:storyinit`, `:historyupdate`, `:onSave`, `:onLoad`, `:variable`, `:npcInit`, `:npcInject`, `:modifyWeather` and `:options` run synchronously during the vanilla call. If a callback returns a promise, the framework reports an error and continues to the next listener.
 
 ### Inspecting registration
 

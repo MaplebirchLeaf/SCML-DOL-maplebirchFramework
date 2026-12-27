@@ -4,7 +4,7 @@
 
 按资源选静态立绘、画师分层或玩家模型。要改变穿着而非绘制模式，见 [NPC 服装](clothes.md)。
 
-[静态立绘](#静态立绘) · [画师分层模型](#画师分层模型) · [人物外观配置](#人物外观配置) · [玩家模型与衣柜](#玩家模型与衣柜) · [显示问题排查](#显示问题排查) · [NPC 转化](#npc-转化)
+[静态立绘](#静态立绘) · [画师分层模型](#画师分层模型) · [人物外观配置](#人物外观配置) · [玩家模型与衣柜](#玩家模型与衣柜) · [双人立绘预览](#双人立绘预览) · [显示问题排查](#显示问题排查) · [NPC 转化](#npc-转化)
 
 ## 概览
 
@@ -24,6 +24,7 @@ flowchart TD
 <<npc "Alex">>
 <<set C.npc.Alex.blush to 2>>
 <<updatesidebarimg>>
+<<link [[回到卧室|Bedroom]]>><</link>>
 ```
 
 ## 立绘模式与人物设置
@@ -462,6 +463,48 @@ maplebirch.npc.fluids.clear('LibraryClerk'); // 清除此 NPC 所有部位的两
 例如设置为 30 分钟，从 08:20 到 09:10 会跨过 08:30 和 09:00，共减 2。原版滴落动画的速度不变。
 
 来源与增加时机由内容模组决定，框架不会自动检测剧情中的液体来源，两种液体也不使用不同的外观素材。
+
+### 双人立绘预览
+
+在空白测试模组里给罗宾和悉尼各配一套校服。这条示例规则在所有地点生效，正式模组可按[地点与日程](clothes.md)限制穿着。
+
+`framework.js`
+
+```javascript
+maplebirch.once(':storyready', () => {
+  const { wardrobe } = maplebirch.npc.Clothes;
+  wardrobe.set('preview:school', {
+    upper: { name: 'school shirt', variable: 'schoolshirt', colour: 'white' },
+    lower: { name: 'shorts', variable: 'shorts', colour: 'black' }
+  });
+  for (const name of ['Robin', 'Sydney']) {
+    wardrobe.wear(name, '*', 'preview:school');
+  }
+});
+```
+
+`widgets.twee`
+
+```twee
+:: Portrait Pair Preview
+<<npc "Robin" 0>>
+<<npc "Sydney" -1>>
+<<updatesidebarimg>>
+<<link [[回到卧室|Bedroom]]>><</link>>
+```
+
+打包并加载后，在测试存档的卧室打开控制台，执行以下命令进入预览。
+
+```javascript
+SugarCube.Engine.play('Portrait Pair Preview');
+```
+
+1. 开启「显示 NPC 立绘」「使用玩家模型」和「显示第二名 NPC」，进入 `Portrait Pair Preview`。罗宾使用 0 号槽，`-1` 让悉尼使用下一个空槽。
+2. 打开「模组设置」，将「第一名 NPC」选为罗宾，「第二名 NPC」选为悉尼。两边选择同一人时，另一栏自动切回「自动」。
+3. 只勾选第二人的「水平翻转」，确认罗宾朝向不变。在具名 NPC 设置中给两人选择不同仪态，分别检查眉毛和嘴型。
+
+> [!TIP]
+> DoLX 0.22.7 的 `Modded 20` 到 `Modded 30` 是预留选项，官方图片包没有对应目录。排查缺图时先选 `Gentle` 与 `Modded 1`，再核对[仪态图片的存放位置](../char/model.md#关联脸型与仪态)。
 
 ### 显示问题排查
 

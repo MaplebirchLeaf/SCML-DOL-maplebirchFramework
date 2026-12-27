@@ -39,6 +39,9 @@ Save and load callbacks receive a `save` object with `saveObj`, `details`, `V` a
 | Confirming a new game (`Start2`) | `variablesStart2`                  | The same settings carry over. Fields that depend on character choices and game time can now be filled.                                     |
 | Load, refresh or version update  | `backComp` inside `doVersionCheck` | Vanilla has migrated the save and the framework has filled missing settings. The caller has yet to set `_saveLoaded` or call `Time.set()`. |
 
+> [!NOTE]
+> DoLX 0.22.7 skips `backComp` when the save matches the game version. The framework emits `:variable` once after `xchange-loadinit`, when `Time.set()` has already run. Use `source === 'backComp'` to identify a load in both games.
+
 A new game triggers both startup calls. To catch the first one, subscribe in your startup script or module’s `preInit()`.
 
 Waiting until `Init()` misses `Start`. Fill missing values here and grant items or advance quests in player actions.
