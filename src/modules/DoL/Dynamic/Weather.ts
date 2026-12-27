@@ -124,7 +124,6 @@ export class WeatherManager {
 
   public constructor(private readonly manager: DoLDynamic) {
     this.log = (...args) => manager.log(...args);
-    $(document).on(':onWeatherChange', (_, change) => void manager.core.trigger(':onWeather', change));
     manager.Time.add('onTimeTravel', 'maplebirch:refreshWeather', { action: () => void manager.core.trigger(':onWeather'), priority: 100 });
     manager.core.on(':onLoad', () => this.activeEvents.clear());
     manager.core.on(':onWeather', () => this.checkEvents(), 'weather change');

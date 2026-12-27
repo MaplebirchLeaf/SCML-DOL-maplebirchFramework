@@ -19,6 +19,7 @@ export interface EventMap extends MaplebirchEvents {
   ':sugarcube': [];
   ':storyinit': [];
   ':storyready': [];
+  ':historyupdate': [];
   ':passageinit': [passage: Passage];
   ':passagestart': [passage: Passage, content: HTMLDivElement];
   ':passagerender': [passage: Passage, content: HTMLDivElement];
@@ -42,7 +43,7 @@ class EventChannel {
 
 export class Emitter extends Diagnostics {
   private static readonly replay = new Set<string>([':indexedDB', ':idbReady', ':modLoaderEnd', ':sugarcube', ':storyinit', ':storyready', ':language'] satisfies (keyof EventMap)[]);
-  public readonly sync = new Set<string>([':sugarcube', ':storyinit', ':onSave', ':onLoad'] satisfies (keyof EventMap)[]);
+  public readonly sync = new Set<string>([':sugarcube', ':storyinit', ':historyupdate', ':onSave', ':onLoad'] satisfies (keyof EventMap)[]);
   private readonly events = new Map<string, EventChannel>();
 
   public on<Name extends string, Args extends unknown[]>(name: Name, callback: EventCallback<EventArgs<Name, Args>>, description = ''): boolean {

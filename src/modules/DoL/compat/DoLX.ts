@@ -48,6 +48,8 @@ class DoLX {
   public static readonly Transformations = DoLXTransformations;
 
   public static install(core: MaplebirchCore): void {
+    core.combat.climaxCondition = () => this.climax;
+    if (core.tool.macro.Macro.has('xchange-loadinit')) core.var.loadWidget = 'xchange-loadinit';
     this.Transformations.install(core.char.transformation);
     core.once(':storyready', () => core.char.use({ nnpc: Plus.nnpc }, 'main'));
   }

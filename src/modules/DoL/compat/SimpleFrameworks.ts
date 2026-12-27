@@ -98,5 +98,6 @@ class SimpleFrameworks {
   };
 }
 
+maplebirch.services.addonPlugin.excludedMods.add('Simple Frameworks');
 (window as any).simpleFrameworks = { addto: SimpleFrameworks.addto };
 (window as any).TimeEvent = SimpleFrameworks.TimeEvent;

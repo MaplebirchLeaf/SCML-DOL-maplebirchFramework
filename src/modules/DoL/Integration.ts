@@ -40,8 +40,8 @@ export default class DoLIntegration {
     Translations.EN.push(characterEN, noticeEN, traitsEN);
     const addon = this.core.services.addonPlugin;
     const { events } = this.core.infra;
+    addon.bridge(':onWeatherChange', ':onWeather');
     addon.styles.push(styles);
-    addon.excludedMods.add('Simple Frameworks');
     addon.blockedPassages.add('Start');
     addon.blockedPassages.add('Downgrade Waiting Room');
     events.once(':addon:zones', () => this.core.tool.zone.patchModToGame());

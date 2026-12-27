@@ -1,9 +1,11 @@
 import type { CanvasImage } from '../Canvas';
 import type Character from '../../Character';
 import dol from '../../Host';
+import ImagePacks from '../../compat/ImagePacks';
 
 export default class Face {
-  private static readonly variants = ['aloof', 'catty', 'default', 'foxy', 'gloomy', 'sweet'];
+  private static readonly reserved = ['aloof', 'catty', 'default', 'foxy', 'gloomy', 'sweet'];
+  private readonly native = new Map<string, string>();
   private readonly assets = new Set<string>();
   public readonly styles = new Map<string, string[]>([['default', ['default']]]);
 
@@ -11,9 +13,14 @@ export default class Face {
 
   public init(): void {
     const { core } = this.character;
-    core.once(':addon:preload', () => this.preloadFaceStyles());
+    core.once(':addon:preload', () => ImagePacks.scan(core, mod => this.scan(mod.zip.files)));
     core.on(':language', () => this.options(), 'face style setup options');
-    core.once(':storyready', () => this.options());
+    core.once(':storyready', () => {
+      for (const [label, variant] of Object.entries(dol.setup.faceVariantOptions.default)) {
+        if (typeof variant === 'string') this.native.set(variant, Face.reserved.includes(variant) ? variant : label);
+      }
+      this.options();
+    });
     this.character.use(
       'post',
       (options, model) => {
@@ -32,7 +39,7 @@ export default class Face {
     const { facestyle, facevariant } = vars;
     if (!this.styles.has(facestyle)) return;
     if (facestyle !== 'default') vars.facestyle = vars.facevariant = 'default';
-    else if (facevariant && !Face.variants.includes(facevariant) && this.styles.get(facestyle)?.includes(facevariant)) vars.facevariant = 'default';
+    else if (facevariant && !this.native.has(facevariant) && this.styles.get(facestyle)?.includes(facevariant)) vars.facevariant = 'default';
   }
 
   public apply(options: { facestyle: string; facevariant: string }): void {
@@ -40,20 +47,21 @@ export default class Face {
     if (!this.styles.get(options.facestyle)?.includes(options.facevariant)) options.facevariant = 'default';
   }
 
-  public parts(style: string, variant: string) {
-    const folder = `img/face/${style}/`;
-    const head = folder + 'base-head.png';
+  public parts(facestyle: string, facevariant: string) {
+    const head = `img/face/${facestyle}/base-head.png`;
+    const { mouth, brows } = dol.renderer.CanvasModels.main.layers;
+    const options = { facestyle, facevariant, mouth: 'smile', brows: 'top' };
     return {
       head: this.assets.has(head) ? head : 'img/body/base-head.png',
-      mouthImage: folder + 'mouth-smile.png',
-      brow: folder + variant + '/brow-top.png'
+      mouthImage: mouth.srcfn(options),
+      brow: brows.srcfn(options)
     };
   }
 
   private source(path: string): string {
     if (!this.assets.has(path)) {
       const [style, variant] = Face.part(path);
-      const native = Face.variants.includes(variant);
+      const native = this.native.has(variant);
       if (!this.styles.has(style) || (style === 'default' && native)) return path;
       const folder = `img/face/${style}/`;
       const fallback = path.replace(folder + variant + '/', folder + 'default/');
@@ -82,7 +90,7 @@ export default class Face {
   public accepts(path: string) {
     if (!/^img\/face\/[\p{L}\p{N}_-][\p{L}\p{N}_ -]*\/(?:[\p{L}\p{N}_-][\p{L}\p{N}_ -]*\/(?:makeup\/)?)?[a-zA-Z0-9_-]+\.png$/u.test(path)) return false;
     const [style, variant] = Face.part(path);
-    if (style === 'default' && Face.variants.includes(variant)) return false;
+    if (style === 'default' && Face.reserved.includes(variant)) return false;
     if (this.assets.has(path) && !this.character.canvas.images.has(path)) return false;
     return !['masks', 'length', '__proto__', 'prototype', 'constructor'].includes(style) && !['__proto__', 'prototype', 'constructor'].includes(variant);
   }
@@ -108,20 +116,7 @@ export default class Face {
     const [style, variant] = Face.part(path);
     if (!style || style === 'masks') return;
     this.assets.add(path);
-    if (style !== 'default' || !Face.variants.includes(variant)) this.add(style, variant);
-  }
-
-  private preloadFaceStyles(): void {
-    const modUtils = this.character.core.modUtils;
-    for (const modName of modUtils.getModListNameNoAlias()) {
-      if (modName === 'ModI18N') continue;
-      try {
-        const files = modUtils.getModZip(modName)?.zip?.files;
-        if (files) this.scan(files);
-      } catch (error) {
-        this.character.core.log(`读取 ${modName} 的人像文件失败`, 'WARN', error);
-      }
-    }
+    if (style !== 'default' || !Face.reserved.includes(variant)) this.add(style, variant);
   }
 
   public scan(files: Record<string, unknown>): void {
@@ -148,7 +143,7 @@ export default class Face {
       styleOptions[this.character.core.auto(styleKey).convert('title')] = style;
       variantOptions[style] = {};
       for (const variant of variants) {
-        const variantKey = variant === 'default' ? 'gentle' : variant;
+        const variantKey = variant === 'default' ? 'gentle' : (this.native.get(variant) ?? variant);
         variantOptions[style][this.character.core.auto(variantKey).convert('title')] = variant;
       }
     }

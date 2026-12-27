@@ -4,20 +4,15 @@ import dol from '../Host';
 class Menus {
   public constructor(private readonly core: MaplebirchCore) {}
 
-  public install(): void {
-    const { macro } = this.core.tool;
-    const chinese = this.core.modUtils.getModListNameNoAlias().includes('ModI18N');
-    const formats = {
-      'en-GB': chinese ? '英(日/月/年)' : 'GB(dd/mm/yyyy)',
-      'en-US': chinese ? '美(月/日/年)' : 'US(mm/dd/yyyy)',
-      'zh-CN': chinese ? '中(年/月/日)' : 'CN(yyyy/mm/dd)'
-    };
+  public install(formats: Record<string, string>): void {
+    const { core } = this;
+    const { macro } = core.tool;
     const menus = [
       ['titleOptions', 'mod settings', 'Options'],
       ['titleCheats', 'mod cheats', 'Cheats'],
       ['titleStats', 'mod statistics', 'Statistics']
     ];
-    if (this.core.tool.zone.data.CloudSave) menus.push(['titleSaves', 'cloud save', 'CloudSave']);
+    if (core.tool.zone.data.CloudSave) menus.push(['titleSaves', 'cloud save', 'CloudSave']);
     for (const [title, label, zone] of menus) {
       macro.after(title, function () {
         const tabs = this.output.querySelector('#overlayTabs');
@@ -37,16 +32,6 @@ class Menus {
     macro.after('optionsinformation', function () {
       $(this.output).wiki('<<maplebirchInformation>>');
     });
-    $(document).on(
-      'change',
-      [
-        'select[name="lanListbox-optionsmaplebirchnpcsidebarnnpc"]',
-        'select[name="lanListbox-optionsmaplebirchcharactercharartselect"]',
-        'select[name="lanListbox-optionsmaplebirchcharactercloseupselect"]'
-      ].join(', '),
-      () => this.refresh()
-    );
-    const { core } = this;
     macro.after('npcSettingsMenu', function () {
       const menu = $(this.output);
       menu.find('#listbox--npcid option').text((_, name) => core.auto(name));
@@ -61,64 +46,31 @@ class Menus {
         colours.remove();
       }
     });
-    $(document).on('change', 'select.maplebirch-npc-model-primary, select.maplebirch-npc-model-secondary', event => {
-      const select = event.currentTarget as HTMLSelectElement;
-      const sidebar = dol.variables.options.maplebirch.npcsidebar;
-      if (sidebar.primary_npc && sidebar.primary_npc === sidebar.secondary_npc) {
-        const primaryChanged = select.classList.contains('maplebirch-npc-model-primary');
-        if (primaryChanged) sidebar.secondary_npc = '';
-        else sidebar.primary_npc = '';
-        const previous = document.querySelector<HTMLSelectElement>(primaryChanged ? 'select.maplebirch-npc-model-secondary' : 'select.maplebirch-npc-model-primary');
-        if (previous) previous.selectedIndex = 0;
-      }
-      this.sidebar();
+    core.on(':options', () => $.wiki('<<updatesidebarimg>>'));
+    macro.after('maplebirchOptions', function () {
+      const panel = $(this.output).find('#maplebirch-options');
+      panel.on('change', 'input[type="checkbox"], select', event => {
+        const control = event.currentTarget as HTMLInputElement | HTMLSelectElement;
+        const { pet, slot } = control.closest('label')?.dataset ?? {};
+        if (pet) {
+          core.char.pet.sync();
+          if (pet === 'lock') core.npc.Sidebar.pet.sync();
+          return;
+        }
+        if (slot) {
+          const sidebar = dol.variables.options.maplebirch.npcsidebar;
+          if (sidebar.primary_npc && sidebar.primary_npc === sidebar.secondary_npc) {
+            const other = slot === 'primary' ? 'secondary' : 'primary';
+            sidebar[`${other}_npc`] = '';
+            panel.find(`[data-slot="${other}"] select`).prop('selectedIndex', 0);
+          }
+        } else if (control instanceof HTMLSelectElement) {
+          $.wiki('<<replace #customOverlayContent>><<maplebirchOptions>><</replace>>');
+          return;
+        }
+        $.wiki('<<updatesidebarimg>>');
+      });
     });
-    $(document).on('change', 'input[id^="checkbox-optionsmaplebirchnpcsidebar"]', () => this.sidebar());
-    $(document).on('change', 'input[name*="optionsmaplebirchcharacterpet"]', () => this.pet());
-    $(document).on('change', 'input[name*="optionsmaplebirchpetlocked"]', () => {
-      if (!this.ready) return;
-      this.pet();
-      try {
-        this.core.npc.Sidebar.pet.sync();
-      } catch (error) {
-        this.report('NPC pet canvas update error:', error);
-      }
-    });
-  }
-
-  private get ready(): boolean {
-    return this.core.services.modules.initPhase.preInitCompleted;
-  }
-
-  private report(message: string, error: unknown): void {
-    this.core.infra.diagnostics.write(message, 'ERROR', 'options', error);
-  }
-
-  private refresh(): void {
-    if (!this.ready) return;
-    try {
-      $.wiki('<<replace #customOverlayContent>><<maplebirchOptions>><</replace>>');
-    } catch (error) {
-      this.report('选项界面刷新错误:', error);
-    }
-  }
-
-  private sidebar(): void {
-    if (!this.ready) return;
-    try {
-      $.wiki('<<updatesidebarimg>>');
-    } catch (error) {
-      this.report('Sidebar canvas update error:', error);
-    }
-  }
-
-  private pet(): void {
-    if (!this.ready) return;
-    try {
-      this.core.char.pet.sync();
-    } catch (error) {
-      this.report('Pet canvas update error:', error);
-    }
   }
 }
 

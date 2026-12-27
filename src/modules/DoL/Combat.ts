@@ -5,7 +5,6 @@ import Actions, { actionTypes, combatTypes, type ActionType, type CombatType } f
 import Companions from './Combat/Companions';
 import Dispatch from './Combat/Dispatch';
 import dol from './Host';
-import DoLX from './compat/DoLX';
 
 export type { ActionType, ActionValue, CombatType, OptionType, OptionsTable } from './Combat/Actions';
 
@@ -13,13 +12,14 @@ class Combat {
   public readonly log!: ScopedLog;
   public readonly actions = new Actions();
   public readonly companions = new Companions(this);
+  public climaxCondition?: () => boolean;
 
   public constructor(readonly core: MaplebirchCore) {
     core.services.addonPlugin.bindings.push('combatListColor');
   }
 
   public get climax(): boolean {
-    if (DoLX.isDoLX) return DoLX.climax;
+    if (this.climaxCondition) return this.climaxCondition();
     const vars = dol.variables;
     return vars.enemyarousalmax > 0 && vars.enemyarousal >= vars.enemyarousalmax;
   }

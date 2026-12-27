@@ -27,14 +27,12 @@ class DoLToolCollection extends ToolCollection {
 
   private readonly widgets: Widgets;
   private readonly menus: Menus;
-  private readonly modI18N: ModI18N;
 
   public constructor(core: MaplebirchCore) {
     super(core, { zones, console: DoLConsole, macro: DoLMacros, label: (...args) => lanSwitch(...args) });
     this.inject({ specialWidget, defaultData, locationPassage, widgetPassage });
     this.widgets = new Widgets(core);
     this.menus = new Menus(core);
-    this.modI18N = new ModI18N(core.services.translator, core.host.modLoader);
     DoLPatches.install(this);
     const config = new Config(core, this.patch, this.zone);
     core.services.addonPlugin.hook<FrameworkConfig | FrameworkConfig[]>('framework', task => config.apply(task));
@@ -49,11 +47,11 @@ class DoLToolCollection extends ToolCollection {
       dol.setup.maplebirch ??= {};
       this.widgets.install();
     });
-    this.menus.install();
+    this.menus.install(ModI18N.dateFormats);
   }
 
   public Init(): void {
-    this.modI18N.install();
+    ModI18N.install();
   }
 }
 

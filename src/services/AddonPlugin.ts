@@ -76,6 +76,7 @@ export class AddonPlugin extends Hooks<[BootTask], void> {
     this.moduleFiles = this.files.modules;
     this.events.once(':sugarcube', () => {
       const { Save } = this.sugarcube.require();
+      this.bridge(':historyupdate');
       Save.onSave.add((saveObj, details) => void this.events.trigger(':onSave', this.sugarcube.save(saveObj, details)));
       Save.onLoad.add(saveObj => {
         const save = this.sugarcube.save(saveObj);
@@ -92,6 +93,10 @@ export class AddonPlugin extends Hooks<[BootTask], void> {
     if (!modInfo) return;
     modInfo.modRef = this;
     this.log('框架初始化流程结束', 'INFO');
+  }
+
+  public bridge(source: string, target = source): void {
+    $(document).on(source, (_, ...args) => void this.events.trigger(target, ...args));
   }
 
   public get SC2DataManager(): SC2DataManager {

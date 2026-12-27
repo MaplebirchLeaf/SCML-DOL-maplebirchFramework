@@ -3,7 +3,7 @@
 <<setupOptions>>
 <details open>
   <summary class='settingsHeader options'><span class='gold'><<lanSwitch 'settings.title'>></span></summary>
-  <div class='settingsGrid'>
+  <div id='maplebirch-options' class='settingsGrid'>
 
     <div class='settingsToggleItemWide maplebirch-options-actions'>
       <<lanButton 'settings.reset' 'title' 'class:gold'>><<run maplebirch.var.optionsStorage('reset')>><<replace #customOverlayContent>><<maplebirchOptions>><</replace>><</lanButton>>
@@ -16,9 +16,9 @@
       <<numberslider '$options.maplebirch.relationcount' $options.maplebirch.relationcount 2 10 2>>
     </label></div>
 
-    <div class='settingsToggleItem'><label><<checkbox '$options.maplebirch.petLocked' false true autocheck>><<lanSwitch 'pet.lock'>></label> <span class='tooltip-anchor linkBlue' tooltip-style='teal' tooltip="<<= maplebirch.t('pet.lock.hint')>>">(?)</span></div>
+    <div class='settingsToggleItem'><label data-pet='lock'><<checkbox '$options.maplebirch.petLocked' false true autocheck>><<lanSwitch 'pet.lock'>></label> <span class='tooltip-anchor linkBlue' tooltip-style='teal' tooltip="<<= maplebirch.t('pet.lock.hint')>>">(?)</span></div>
 
-    <div class='settingsToggleItem'><label><<checkbox '$options.maplebirch.character.pet.enabled' false true autocheck>><<lanSwitch 'pet.show'>></label> <span class='tooltip-anchor linkBlue' tooltip-style='teal' tooltip="<<= maplebirch.t('pet.show.hint')>>">(?)</span>
+    <div class='settingsToggleItem'><label data-pet='show'><<checkbox '$options.maplebirch.character.pet.enabled' false true autocheck>><<lanSwitch 'pet.show'>></label> <span class='tooltip-anchor linkBlue' tooltip-style='teal' tooltip="<<= maplebirch.t('pet.show.hint')>>">(?)</span>
       <<lanLink 'reset' 'capitalize' 'class:teal'>>
         <<set $options.maplebirch.character.pet.mask to 25>>
         <<set $options.maplebirch.character.pet.rotation to 0>>
@@ -115,12 +115,12 @@
     <<set _nearby_npcs to new Set(Array.isArray($npc) ? $npc.filter(name => setup.NPCNameList.includes(name)) : [])>>
 
     <div class='settingsToggleItem'>
-      <label><span class='gold'><<lanSwitch 'npc.primary'>> </span><<lanListbox '$options.maplebirch.npcsidebar.primary_npc' autoselect class:maplebirch-npc-model-primary>><<option 'npc.auto' ''>><<optionsfrom _nearby_npcs>><</lanListbox>></label>
+      <label data-slot='primary'><span class='gold'><<lanSwitch 'npc.primary'>> </span><<lanListbox '$options.maplebirch.npcsidebar.primary_npc' autoselect>><<option 'npc.auto' ''>><<optionsfrom _nearby_npcs>><</lanListbox>></label>
       <label><<checkbox '$options.maplebirch.npcsidebar.primary_flip' false true autocheck>> <<lanSwitch 'npc.flip'>></label>
     </div>
 
     <div class='settingsToggleItem'>
-      <label><span class='gold'><<lanSwitch 'npc.secondary'>> </span><<lanListbox '$options.maplebirch.npcsidebar.secondary_npc' autoselect class:maplebirch-npc-model-secondary>><<option 'npc.auto' ''>><<optionsfrom _nearby_npcs>><</lanListbox>></label>
+      <label data-slot='secondary'><span class='gold'><<lanSwitch 'npc.secondary'>> </span><<lanListbox '$options.maplebirch.npcsidebar.secondary_npc' autoselect>><<option 'npc.auto' ''>><<optionsfrom _nearby_npcs>><</lanListbox>></label>
       <label><<checkbox '$options.maplebirch.npcsidebar.secondary_flip' false true autocheck>> <<lanSwitch 'npc.flip'>></label>
     </div>
 

@@ -7,8 +7,8 @@ import Appearance from './NPC/Sidebar/Appearance';
 import Foodstuff from './ToolCollection/Patches/Foodstuff';
 import Antiques from './ToolCollection/Patches/Antiques';
 
-const variableSources = ['gameStartOnly', 'variablesStart2', 'backComp'] as const;
-export type VariableSource = (typeof variableSources)[number];
+const startWidgets = ['gameStartOnly', 'variablesStart2'] as const;
+export type VariableSource = (typeof startWidgets)[number] | 'backComp';
 
 type OptionsData = Record<string, any>;
 
@@ -99,10 +99,19 @@ class Variables {
 
   public readonly log!: ScopedLog;
   public readonly options = new Options();
+  public loadWidget = 'backComp';
 
   constructor(readonly core: MaplebirchCore) {
     const { macro } = core.tool;
-    for (const source of variableSources) macro.after(source, () => this.state(source), 'storyinit');
+    for (const source of startWidgets) macro.after(source, () => this.state(source), 'storyinit');
+    core.after(':storyinit', () => macro.after(this.loadWidget, () => this.state('backComp'), 'storyinit'));
+  }
+
+  public Init(): void {
+    const { Engine } = this.core.SugarCube;
+    this.core.on(':historyupdate', () => {
+      if (Engine.isIdle() && !window.onLoadUpdateCheck) this.check();
+    });
   }
 
   public readonly hairgradients = Variables.hairgradients;

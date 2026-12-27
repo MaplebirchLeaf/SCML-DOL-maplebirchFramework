@@ -1,6 +1,7 @@
 import type { ModZipReader } from '@scml/types/sugarcube-2-ModLoader/ModZipReader';
 import type NPCManager from '../../NPC';
 import dol from '../../Host';
+import ImagePacks from '../../compat/ImagePacks';
 
 export default class Portraits {
   private static readonly names = new Map<string, string>();
@@ -58,16 +59,7 @@ export default class Portraits {
   public static scan(manager: NPCManager): void {
     for (const name of dol.setup.NPCNameList) Portraits.declare(name);
     Portraits.index(manager.core.char.canvas.images.keys());
-    const { modUtils } = manager.core.host.modLoader;
-    for (const modName of modUtils.getModListNameNoAlias()) {
-      if (modName === 'ModI18N') continue;
-      try {
-        const modZip = modUtils.getModZip(modName);
-        if (modZip) Portraits.load(modZip);
-      } catch (error) {
-        manager.log(`读取 ${modName} 的 NPC 侧边栏图片失败`, 'WARN', error);
-      }
-    }
+    ImagePacks.scan(manager.core, mod => Portraits.load(mod));
   }
 
   public static resolve(name: string, key: string): string {

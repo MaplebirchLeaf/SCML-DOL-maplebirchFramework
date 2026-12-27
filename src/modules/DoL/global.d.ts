@@ -34,6 +34,7 @@ declare global {
   type DoLSaveDatabase = SaveDatabase;
 
   interface Window {
+    readonly onLoadUpdateCheck: boolean;
     readonly CombatRenderer: { readonly npcTypes: readonly string[] };
     idb?: DoLSaveDatabase;
     DoLSave?: SaveCompression;

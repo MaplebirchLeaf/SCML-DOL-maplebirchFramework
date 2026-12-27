@@ -53,9 +53,9 @@ export default class NPCSidebar {
   public static hairStyles(type: 'sides' | 'fringe') {
     const choices: Record<string, string> = {};
     const styles = type === 'sides' ? dol.setup.hairstyles.sides : dol.setup.hairstyles.fringe;
-    const localized = maplebirch.services.translator.language === 'CN' && maplebirch.host.modLoader.modUtils.getModListNameNoAlias().includes('ModI18N');
+    const localized = maplebirch.Language === 'CN';
     for (const style of styles) {
-      const name = localized ? style.name_cap : style.name;
+      const name = localized && style.name_cap ? style.name_cap : style.name;
       choices[name.convert('title')] = style.variable;
     }
     return choices;
