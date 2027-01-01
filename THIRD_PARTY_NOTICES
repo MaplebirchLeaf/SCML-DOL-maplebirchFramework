@@ -1,7 +1,7 @@
 Third-party notices for Maplebirch
 Generated from runtime dependencies; do not edit by hand.
 
-argparse@3.0.4 (PSF-2.0)
+argparse@3.0.5 (PSF-2.0)
 
 --- LICENSE ---
 PYTHON SOFTWARE FOUNDATION LICENSE VERSION 2
@@ -119,7 +119,7 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
 
 =====
 
-js-yaml@5.6.0 (MIT)
+js-yaml@5.6.2 (MIT)
 
 --- LICENSE ---
 (The MIT License)
@@ -146,7 +146,7 @@ THE SOFTWARE.
 
 =====
 
-marked@18.4.2 (MIT)
+marked@18.4.5 (MIT)
 
 --- LICENSE ---
 # License information

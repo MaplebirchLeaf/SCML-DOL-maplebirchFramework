@@ -32,12 +32,12 @@
     "fflate": "^0.8.4",
     "howler": "^2.2.4",
     "idb": "^8.0.4",
-    "js-yaml": "^5.6.0",
-    "marked": "^18.4.2"
+    "js-yaml": "^5.6.2",
+    "marked": "^18.4.5"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261214.1",
-    "@rslib/core": "^1.1.2",
+    "@cloudflare/workers-types": "^5.20261229.1",
+    "@rslib/core": "^1.1.5",
     "@rslint/core": "0.11.2",
     "@scml/sc2-verlnir": "^1.0.7",
     "@scml/types": "^1.0.7",
@@ -47,10 +47,10 @@
     "@types/node": "^26.6.12",
     "@types/twine-sugarcube": "^2.37.3",
     "acorn": "8.19.2",
-    "adm-zip": "^0.6.1",
+    "adm-zip": "^0.6.3",
     "bumpp": "^12.3.0",
     "oxfmt": "^0.83.0",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   },
   "packageManager": "bun@1.4.5",
   "lastModifiedBy": "楓樺葉",
