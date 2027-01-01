@@ -454,8 +454,8 @@ export class CloudSave {
       const text = await response.text();
       return text ? (JSON.parse(text) as T) : null;
     } catch (error) {
-      if (controller.signal.aborted) throw new Error(this.translate('cloud.save.error.timeout'));
-      if (error instanceof TypeError) throw new Error(this.translate('cloud.save.error.network'));
+      if (controller.signal.aborted) throw new Error(this.translate('cloud.save.error.timeout'), { cause: error });
+      if (error instanceof TypeError) throw new Error(this.translate('cloud.save.error.network'), { cause: error });
       if (error instanceof SyntaxError) this.invalidResponse();
       throw error;
     } finally {

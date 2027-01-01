@@ -522,7 +522,7 @@ declare global {
     compile(options?: any): LayerConfig[];
   }
 
-  interface JQuery<TElement = HTMLElement> {
+  interface JQuery {
     tooltip(action: 'show' | 'hide'): this;
   }
 

@@ -4,9 +4,7 @@
     "rootDir": "./src",
     "noEmit": false,
     "declaration": true,
-    "emitDeclarationOnly": true,
-    "declarationMap": false
+    "emitDeclarationOnly": true
   },
-  "include": ["src/**/*.ts", "types/**/*.d.ts"],
-  "exclude": ["node_modules", "dist", "scripts"]
+  "include": ["src/**/*.ts", "types/**/*.d.ts"]
 }

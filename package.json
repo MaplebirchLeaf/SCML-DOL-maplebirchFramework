@@ -10,7 +10,7 @@
   "scripts": {
     "prep": "bun run scripts/prep.ts",
     "build": "rslib",
-    "types": "rslib && bun run scripts/types.ts",
+    "types": "bun run build && bun run scripts/types.ts",
     "notices": "bun run scripts/notices.ts",
     "notices:check": "bun run scripts/notices.ts --check",
     "types:pack": "bun run types && npm pack ./dist --dry-run",
@@ -22,10 +22,10 @@
     "build:all": "bun run notices && bun run types && bun run package && bun run package:verify",
     "bump": "bumpp --no-push",
     "release": "bumpp --push --tag maplebirch-release-v%s",
-    "typecheck": "tsc --noEmit -p tsconfig.core.json && tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.worker.json",
+    "typecheck": "tsc -p tsconfig.core.json && tsc -p tsconfig.json && tsc -p tsconfig.worker.json",
     "verify": "bun run typecheck && bun run check && bun run notices:check",
-    "check": "oxlint && oxfmt --check && bun run docs:check",
-    "fix": "oxlint --fix && oxfmt",
+    "check": "rslint && oxfmt --check && bun run docs:check",
+    "fix": "rslint --fix && oxfmt",
     "docs:check": "bun run scripts/check-docs.ts"
   },
   "dependencies": {
@@ -38,6 +38,7 @@
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261214.1",
     "@rslib/core": "^1.1.2",
+    "@rslint/core": "0.11.2",
     "@scml/sc2-verlnir": "^1.0.7",
     "@scml/types": "^1.0.7",
     "@types/bun": "1.4.5",
@@ -49,8 +50,6 @@
     "adm-zip": "^0.6.1",
     "bumpp": "^12.3.0",
     "oxfmt": "^0.83.0",
-    "oxlint": "1.98.0",
-    "pkg-types": "^2.4.0",
     "typescript": "^7.0.2"
   },
   "packageManager": "bun@1.4.5",

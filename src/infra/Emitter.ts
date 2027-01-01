@@ -69,7 +69,7 @@ export class Emitter extends Diagnostics {
 
   public after<Name extends string, Args extends unknown[]>(name: Name, callback: EventCallback<EventArgs<Name, Args>>): void {
     const event = this.channel(name);
-    if (event.last && !event.active) this.invoke(name, callback as EventCallback, event.last);
+    if (event.last && !event.active) void this.invoke(name, callback as EventCallback, event.last);
     else (event.after ??= []).push(callback as EventCallback);
   }
 
@@ -115,7 +115,7 @@ export class Emitter extends Diagnostics {
       if (event.active) event.listeners = new Map(event.listeners);
       event.listeners.set(fn, { description, once });
     }
-    if (event.last) this.invoke(name, fn, event.last);
+    if (event.last) void this.invoke(name, fn, event.last);
     return true;
   }
 

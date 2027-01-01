@@ -79,7 +79,7 @@ interface GuiScope {
   copyDiagnostics(): Promise<void>;
   isDEBUG(): boolean;
   typeLabel(type: ModuleType): string;
-  changeLanguage(): void;
+  changeLanguage(): Promise<void>;
   setDebug(enabled: boolean): void;
   selectModule(index: number, listType: 'enabled' | 'disabled'): void;
   toggleModule(action: 'enable' | 'disable'): void;

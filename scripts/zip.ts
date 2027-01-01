@@ -1,6 +1,5 @@
 import path from 'node:path';
 import { glob, readFile } from 'node:fs/promises';
-import { readPackageJSON } from 'pkg-types';
 import AdmZip from 'adm-zip';
 import { collectThirdPartyNotices } from './notices';
 
@@ -22,11 +21,11 @@ export interface PackageAsset {
 }
 
 export async function resolvePackageInfo(rootDir: string): Promise<PackageInfo> {
-  const pkg = await readPackageJSON(rootDir);
+  const pkg: typeof import('../package.json') = JSON.parse(await readFile(path.join(rootDir, 'package.json'), 'utf8'));
   if (!pkg?.name) throw new Error('package.json missing name');
   if (!pkg?.version) throw new Error('package.json missing version');
 
-  const scml = pkg.scml as Pick<PackageInfo, 'nickName' | 'dependenceInfo'> | undefined;
+  const { scml } = pkg;
   if (!scml) throw new Error('package.json missing scml');
   const alias: string[] = [];
   const dependenceInfo = [...scml.dependenceInfo];

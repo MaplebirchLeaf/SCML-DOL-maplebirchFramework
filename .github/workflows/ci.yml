@@ -26,9 +26,7 @@ jobs:
         run: bun install --frozen-lockfile
       - name: Verify framework
         run: bun run verify
-      - name: Build framework
-        run: bun run build
-      - name: Build types package
+      - name: Build framework and check types package
         run: bun run types:pack
       - name: Package mod
         run: bun run package:zip

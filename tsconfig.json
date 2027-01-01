@@ -9,6 +9,5 @@
     "strict": true,
     "noEmit": true
   },
-  "include": ["src/**/*.ts", "types/**/*.d.ts", "scripts/**/*.ts"],
-  "exclude": ["node_modules", "dist"]
+  "include": ["src/**/*.ts", "types/**/*.d.ts", "scripts/**/*.ts"]
 }

@@ -95,7 +95,7 @@ function serializeBsonDocument(value: object): Uint8Array {
   const entries: Array<[string, unknown]> = Object.entries(value);
   for (const [key, item] of entries) {
     if (item === undefined) continue;
-    let type = 0x00;
+    let type: number;
 
     if (typeof item === 'string') type = 0x02;
     else if (typeof item === 'number') type = 0x10;

@@ -110,7 +110,7 @@ function keys(file: string, pattern: RegExp, section?: RegExp): string[] {
 }
 
 function fields(file: string, ...names: string[]): string[] {
-  return names.flatMap(name => keys(`modules/DoL/${file}.ts`, /^  (\w+)\??:/gm, new RegExp(`interface ${name}\\b[^\\n{]*\\{([\\s\\S]+?)\\n\\}`)));
+  return names.flatMap(name => keys(`modules/DoL/${file}.ts`, /^ {2}(\w+)\??:/gm, new RegExp(`interface ${name}\\b[^\\n{]*\\{([\\s\\S]+?)\\n\\}`)));
 }
 
 const events = /^\s*'(:[\w:]+)':\s*\[/gm;
@@ -156,7 +156,7 @@ for (const file of documents) {
   const topic = path.relative(path.join(root, 'docs'), file).split(path.sep).slice(1).join('/');
   const missing = new Set(tables.get(topic));
   references.set(file, targets);
-  marked.walkTokens(tokens, token => {
+  void marked.walkTokens(tokens, token => {
     if (token.type === 'code') checkExample(file, token as Tokens.Code);
     if (token.type === 'paragraph' && /^\|.*\|\s*$/m.test(token.raw)) report(file, 'table rows outside a Markdown table: ' + token.raw.split('\n')[0]);
     if (token.type === 'table') {

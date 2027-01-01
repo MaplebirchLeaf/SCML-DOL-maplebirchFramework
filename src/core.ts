@@ -202,7 +202,7 @@ const MaplebirchCore = class MaplebirchCore {
   }
 };
 
-var maplebirch = new MaplebirchCore(window.modSC2DataManager, window.modLoaderGui) as MaplebirchCore;
+const maplebirch = new MaplebirchCore(window.modSC2DataManager, window.modLoaderGui) as MaplebirchCore;
 
 export { MaplebirchCore, type Extensions };
 export default maplebirch;

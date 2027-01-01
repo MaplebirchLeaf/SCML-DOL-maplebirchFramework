@@ -4,6 +4,5 @@
     "lib": ["es2022"],
     "types": ["@cloudflare/workers-types"]
   },
-  "include": ["cloudflare/**/*.ts"],
-  "exclude": ["node_modules", "dist"]
+  "include": ["cloudflare/**/*.ts"]
 }
