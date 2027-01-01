@@ -90,4 +90,4 @@ install them separately unless your project imports those packages directly.
 
 ## License
 
-Type declarations and code examples use MITNC-1.0. Documentation prose uses CC BY-NC-SA 4.0.
+Type declarations and code examples use MIT. Documentation prose uses CC BY-NC-SA 4.0.

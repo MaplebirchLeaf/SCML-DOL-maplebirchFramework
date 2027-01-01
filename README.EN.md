@@ -223,7 +223,7 @@ Add these fields as needed to `params` in the `addonPlugin` entry. See [Mod load
 
 ## License
 
-- Framework code, type declarations and code examples use [MITNC-1.0](LICENSE).
+- Framework code, type declarations and code examples use [MIT](LICENSE).
 - Artwork, in-game text, translations and documentation prose use [CC BY-NC-SA 4.0](LICENSE-CC-BY-NC-SA-4.0).
 
 ## Acknowledgements

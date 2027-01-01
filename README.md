@@ -238,7 +238,7 @@ npm install -D @scml-dol-maplebirch/types
 
 ## 许可
 
-- 框架代码、类型声明和示例代码采用 [MITNC-1.0](LICENSE)。
+- 框架代码、类型声明和示例代码采用 [MIT](LICENSE)。
 - 美术、游戏文本、翻译和文档正文采用 [CC BY-NC-SA 4.0](LICENSE-CC-BY-NC-SA-4.0)。
 
 ## 致谢
