@@ -41,7 +41,7 @@ flowchart LR
 ```
 
 > [!IMPORTANT]
-> Audio files must be listed in `additionFile` so ModLoader can provide them, then declare the folders to import in `maplebirchAddon` params.
+> List audio files in `additionFile` in `boot.json`. Music in folders listed under `params.audio` loads on demand. Play ambience and effects directly by their ZIP paths.
 
 ```json
 {
@@ -65,6 +65,8 @@ Multiple folders:
 ```
 
 #### Import and removal
+
+Use `audio.import()` to save music from a mod folder in the current browser, or `audio.addFile()` to save a file the player selects. For playback directly from the mod, `params.audio` is enough.
 
 ```javascript
 await maplebirch.audio.import('myMod', 'audio');
@@ -114,14 +116,14 @@ if (index >= 0) {
 }
 ```
 
-| Setting                                                       | Effect                                                                                                                                                                      |
-| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `getPlaylist(modName)` / `playlist(modName)`                  | The first loads tracks asynchronously. The second returns the in-memory list. Each entry in `tracks` has `audioName`, `modName`, `title`, `artist`, `format` and `duration` |
-| `select(index)`                                               | Select a zero-based entry without starting playback. `currentIndex` starts at `-1`. Read the list’s mode from `playlist.playMode`                                           |
-| `add(track)` / `remove(name)` / `removeAt(index)` / `clear()` | Edit the in-memory list. Use `audio.delete(modName, audioName)` to delete an imported record                                                                                |
-| `setModVolume(modName, value)`                                | Music volume for this mod, 0–1, default 1                                                                                                                                   |
-| `AutoNext`                                                    | Defaults to `true`. Set to `false` to stop at the end of the current track                                                                                                  |
-| `PlayMode`                                                    | Applies to the active playlist and defaults to `loop_all`. Use `playlist.setMode(mode)` before playback                                                                     |
+| Setting                                                       | Effect                                                                                                                                                                               |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `getPlaylist(modName)` / `playlist(modName)`                  | The first waits for the track list. The second immediately returns the in-memory list. Each entry in `tracks` has `audioName`, `modName`, `title`, `artist`, `format` and `duration` |
+| `select(index)`                                               | Select a zero-based entry without starting playback. `currentIndex` starts at `-1`. Read the list’s mode from `playlist.playMode`                                                    |
+| `add(track)` / `remove(name)` / `removeAt(index)` / `clear()` | Edit the in-memory list. Use `audio.delete(modName, audioName)` to delete an imported record                                                                                         |
+| `setModVolume(modName, value)`                                | Music volume for this mod, 0–1, default 1                                                                                                                                            |
+| `AutoNext`                                                    | Defaults to `true`. Set to `false` to stop at the end of the current track                                                                                                           |
+| `PlayMode`                                                    | Applies to the active playlist and defaults to `loop_all`. Use `playlist.setMode(mode)` before playback                                                                              |
 
 | Value        | Behavior               |
 | ------------ | ---------------------- |
@@ -269,7 +271,7 @@ maplebirch.on(
 ```
 
 > [!NOTE]
-> `clearCache()` stops current music and releases cached audio for all mods. Imported records remain available. For ordinary track changes, simply play the next track.
+> `clearCache()` stops the current track and clears the music playback cache. Imported records remain available. For ordinary track changes, simply play the next track.
 
 ## Troubleshooting
 

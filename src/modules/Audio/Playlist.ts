@@ -19,28 +19,36 @@ class Playlist {
 
   public constructor(readonly name: string) {}
 
-  public add(input: Track | Track[]): void {
+  public add(input: Track | Track[], sort = false): void {
     const tracks = Array.isArray(input) ? input : [input];
+    const initial = this.length;
+    const positions = tracks.length > 1 ? new Map(this.tracks.map((track, i) => [Track.key(track), i])) : null;
     for (const track of tracks) {
-      const index = this.tracks.findIndex(item => item.modName === track.modName && item.audioName === track.audioName);
-      if (index >= 0) {
-        this.tracks[index] = track;
-      } else {
+      const key = Track.key(track);
+      const index = positions ? (positions.get(key) ?? -1) : this.tracks.findIndex(item => item.modName === track.modName && item.audioName === track.audioName);
+      if (index >= 0) this.tracks[index] = track;
+      else {
+        positions?.set(key, this.length);
         this.tracks.push(track);
       }
+    }
+    if (this.length === initial) return;
+    if (sort) {
+      const selected = this.tracks[this.currentIndex];
+      this.tracks.sort((a, b) => indexedDB.cmp(a.audioName, b.audioName));
+      if (selected) this.currentIndex = this.tracks.indexOf(selected);
     }
     this.resetShuffle();
   }
 
   public removeAt(index: number): boolean {
-    if (index < 0 || index >= this.tracks.length) return false;
+    if (!Number.isInteger(index) || index < 0 || index >= this.tracks.length) return false;
     this.tracks.splice(index, 1);
     if (index < this.currentIndex) {
       this.currentIndex--;
     } else if (index === this.currentIndex) {
       this.currentIndex = Math.min(this.currentIndex, this.tracks.length - 1);
     }
-    if (this.tracks.length === 0) this.currentIndex = -1;
     this.resetShuffle();
     return true;
   }
@@ -63,7 +71,7 @@ class Playlist {
   }
 
   public select(index: number): Track | null {
-    if (index < 0 || index >= this.tracks.length) return null;
+    if (!Number.isInteger(index) || index < 0 || index >= this.tracks.length) return null;
     this.currentIndex = index;
     if (this.playMode === PlayMode.SHUFFLE) this.shuffleIndex = this.shuffleOrder.indexOf(index);
     return this.tracks[index] || null;

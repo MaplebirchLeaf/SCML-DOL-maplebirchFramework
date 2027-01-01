@@ -1,7 +1,6 @@
 import { Howler, type Howl, type HowlOptions } from 'howler';
 import Sound from './Sound';
 import type ModLoader from '../../host/ModLoader';
-import { bytesToBase64 } from '../../utils/binary';
 
 interface EffectOptions {
   volume?: number;
@@ -136,7 +135,7 @@ class Effects {
     return await new Promise<Howl | null>((resolve, reject) => {
       effect.cancel = () => resolve(null);
       effect.howl = this.create({
-        src: [`data:audio/${format};base64,${bytesToBase64(bytes)}`],
+        src: [Sound.source(bytes, format)],
         format: [format],
         loop: false,
         volume: 0,

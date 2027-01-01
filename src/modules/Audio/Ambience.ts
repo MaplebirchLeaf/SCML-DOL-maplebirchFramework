@@ -1,7 +1,6 @@
 import type { Howl, HowlOptions } from 'howler';
 import Sound from './Sound';
 import type ModLoader from '../../host/ModLoader';
-import { bytesToBase64 } from '../../utils/binary';
 
 interface Loop {
   key: string;
@@ -59,7 +58,7 @@ class Ambience {
     }
     if (this.channels.get(layer) !== channel || request !== channel.request) return false;
     const format = path.split('.').pop()?.toLowerCase() ?? '';
-    const src = `data:audio/${format};base64,${bytesToBase64(bytes)}`;
+    const src = Sound.source(bytes, format);
     let loading: Howl | undefined;
     let howl: Howl | undefined;
     const settled = () => {

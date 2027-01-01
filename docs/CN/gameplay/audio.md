@@ -41,7 +41,7 @@ flowchart LR
 ```
 
 > [!IMPORTANT]
-> 音频文件必须先写入 `boot.json` 的 `additionFile`，再在 `maplebirchAddon` 参数里声明要导入的 `audio` 目录。
+> 音频文件都要列入 `boot.json` 的 `additionFile`。音乐目录写入 `params.audio` 后，点击播放时才会读取曲目。环境音和音效直接用 ZIP 内路径播放。
 
 ```json
 {
@@ -65,6 +65,8 @@ flowchart LR
 ```
 
 #### 导入与移除
+
+要把音乐保存在当前浏览器里，用 `audio.import()` 导入模组目录，或用 `audio.addFile()` 保存玩家选择的文件。只想播放随模组分发的音乐，配置 `params.audio` 即可。
 
 ```javascript
 await maplebirch.audio.import('myMod', 'audio');
@@ -114,14 +116,14 @@ if (index >= 0) {
 }
 ```
 
-| 设置                                                          | 效果                                                                                                                  |
-| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `getPlaylist(modName)` / `playlist(modName)`                  | 前者异步读取曲目，后者返回内存列表。`tracks` 每项有 `audioName`、`modName`、`title`、`artist`、`format` 和 `duration` |
-| `select(index)`                                               | 从 0 开始，只选中曲目。`currentIndex` 未选中时为 `-1`。用 `playlist.playMode` 查询列表的播放模式                      |
-| `add(track)` / `remove(name)` / `removeAt(index)` / `clear()` | 修改内存列表。删除已导入的文件记录用 `audio.delete(modName, audioName)`                                               |
-| `setModVolume(modName, value)`                                | 当前模组的音乐音量，范围 0～1，默认 1                                                                                 |
-| `AutoNext`                                                    | 默认为 `true`。设为 `false` 后曲终停止，不自动进入下一首                                                              |
-| `PlayMode`                                                    | 作用于当前活动列表，默认 `loop_all`。播放前可用 `playlist.setMode(mode)`                                              |
+| 设置                                                          | 效果                                                                                                                          |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `getPlaylist(modName)` / `playlist(modName)`                  | 前者等待曲目目录就绪，后者立即返回内存列表。`tracks` 每项有 `audioName`、`modName`、`title`、`artist`、`format` 和 `duration` |
+| `select(index)`                                               | 从 0 开始，只选中曲目。`currentIndex` 未选中时为 `-1`。用 `playlist.playMode` 查询列表的播放模式                              |
+| `add(track)` / `remove(name)` / `removeAt(index)` / `clear()` | 修改内存列表。删除已导入的文件记录用 `audio.delete(modName, audioName)`                                                       |
+| `setModVolume(modName, value)`                                | 当前模组的音乐音量，范围 0～1，默认 1                                                                                         |
+| `AutoNext`                                                    | 默认为 `true`。设为 `false` 后曲终停止，不自动进入下一首                                                                      |
+| `PlayMode`                                                    | 作用于当前活动列表，默认 `loop_all`。播放前可用 `playlist.setMode(mode)`                                                      |
 
 播放模式列表如下。
 
@@ -269,7 +271,7 @@ maplebirch.on(
 ```
 
 > [!NOTE]
-> `clearCache()` 会停止当前音乐并释放所有模组的音频缓存，保留已导入记录。普通切歌直接播放下一首即可。
+> `clearCache()` 会停止当前音乐并释放音乐播放缓存，保留已导入记录。普通切歌直接播放下一首即可。
 
 ## 常见问题与排错
 
