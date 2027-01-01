@@ -337,7 +337,7 @@ To select this combination immediately for the PC, add the following `appearance
 ```
 
 > [!IMPORTANT]
-> Import accepts a root `appearance.json`, PNGs under `img/face/` and [static portraits under `img/ui/nnpc/`](../npc/appearance.md#static-portraits). The six built-in demeanours under the `default` face are reserved. Give new ones their own folder. Reuse a custom path to update an imported image. Leave out clothing, scripts and other mods' assets. Each import accepts up to 32 MiB of selected uncompressed files and 16,777,216 pixels per image.
+> Import accepts a root `appearance.json`, PNGs under `img/face/` and [static portraits under `img/ui/nnpc/`](../npc/appearance.md#static-portraits). The six built-in demeanours under the `default` face are reserved. Give new ones their own folder. Reuse a custom path to update an imported image. Leave out clothing, scripts and other mods' assets. Each file can be up to 32 MiB and each image up to 16,777,216 pixels. Framework exports can exceed 32 MiB. When packing many images yourself, choose **Store**. Compressed entries must total at most 32 MiB after decompression.
 
 | Location                       | Examples                                                                          | Purpose                            |
 | ------------------------------ | --------------------------------------------------------------------------------- | ---------------------------------- |

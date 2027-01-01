@@ -8,7 +8,7 @@ import Mask from './Canvas/Mask';
 
 export interface CanvasImage {
   path: string;
-  image: Uint8Array<ArrayBuffer>;
+  image: Blob | Uint8Array<ArrayBuffer>;
 }
 
 interface LayerEntry {
@@ -21,6 +21,8 @@ export default class Canvas {
   private static readonly formats: Record<number, string> = { 0x89: 'png', 0x52: 'webp', 0x47: 'gif', 0xff: 'jpeg' };
   public readonly images = new Map<string, string>();
   private readonly pending = new Map<string, Promise<HTMLCanvasElement>>();
+  private readonly decoded = new Map<string, number>();
+  private pixels = 0;
   private revision = 0;
   public readonly face: Face;
   public readonly hair = new Hair(this);
@@ -46,13 +48,14 @@ export default class Canvas {
 
   public async installImages(files: CanvasImage[]): Promise<void> {
     for (const { path, image } of files) {
-      const type = Canvas.formats[image[0]];
+      const bytes = image instanceof Blob ? new Uint8Array(await image.slice(0, 24).arrayBuffer()) : image;
+      const type = Canvas.formats[bytes[0]];
       if (!type || (path.startsWith('img/face/') && type !== 'png')) throw new Error('Invalid image: ' + path);
       if (type === 'png') {
-        const header = new DataView(image.buffer, image.byteOffset, image.byteLength);
+        const header = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
         if (header.getUint32(0) !== 0x89504e47 || header.getUint32(4) !== 0x0d0a1a0a || header.getUint32(16) * header.getUint32(20) > 16777216) throw new Error('Invalid PNG: ' + path);
       }
-      const bitmap = await createImageBitmap(new Blob([image], { type: 'image/' + type }));
+      const bitmap = await createImageBitmap(image instanceof Blob ? image : new Blob([image]));
       const pixels = bitmap.width * bitmap.height;
       bitmap.close();
       if (pixels > 16777216) throw new Error('Image too large: ' + path);
@@ -71,10 +74,7 @@ export default class Canvas {
     const prefix = `maplebirch:${++this.revision}/`;
     for (const path of paths) {
       const old = this.images.get(path);
-      if (old) {
-        delete dol.renderer.ImageCaches[old];
-        delete dol.renderer.ImageErrors[old];
-      }
+      if (old) this.evict(old);
       this.images.set(path, prefix + path);
       if (path.startsWith('img/face/')) this.face.index(path);
     }
@@ -82,6 +82,13 @@ export default class Canvas {
 
   public source(path: string): string {
     return this.images.get(path) ?? path;
+  }
+
+  private evict(src: string): void {
+    this.pixels -= this.decoded.get(src) ?? 0;
+    this.decoded.delete(src);
+    delete dol.renderer.ImageCaches[src];
+    delete dol.renderer.ImageErrors[src];
   }
 
   private bindImages(): void {
@@ -92,14 +99,25 @@ export default class Canvas {
     renderer.ImageLoader = {
       loadImage: (src: string, layer: LayerConfig, loaded: Loaded, failed: Failed) => {
         if (typeof src !== 'string' || !src.startsWith('maplebirch:')) return loader.loadImage(src, layer, loaded, failed);
+        const path = src.slice(src.indexOf('/') + 1);
         let task = this.pending.get(src);
         if (!task) {
-          task = this.decode(src.slice(src.indexOf('/') + 1), layer).finally(() => this.pending.delete(src));
+          task = this.decode(path, layer).finally(() => this.pending.delete(src));
           this.pending.set(src, task);
         }
         task.then(
-          image => loaded(src, layer, image),
-          error => failed(src, layer, error)
+          image => {
+            loaded(src, layer, image);
+            if (this.images.get(path) !== src) return this.evict(src);
+            this.pixels += image.width * image.height - (this.decoded.get(src) ?? 0);
+            this.decoded.set(src, image.width * image.height);
+            // 只回收导入图的渲染缓存。正在显示的图层仍持有自己的画布。
+            while (this.pixels > 4 * 1024 * 1024 && this.decoded.size > 1) this.evict(this.decoded.keys().next().value!);
+          },
+          error => {
+            failed(src, layer, error);
+            if (this.images.get(path) !== src) this.evict(src);
+          }
         );
       }
     };
@@ -107,7 +125,7 @@ export default class Canvas {
 
   private async decode(path: string, layer: LayerConfig): Promise<HTMLCanvasElement> {
     const [{ image }] = await this.read([path]);
-    const bitmap = await createImageBitmap(new Blob([image], { type: 'image/' + Canvas.formats[image[0]] }));
+    const bitmap = await createImageBitmap(image instanceof Blob ? image : new Blob([image]));
     try {
       const height = layer.scale ? layer.model!.height : bitmap.height;
       const ctx = dol.renderer.createCanvas((bitmap.width * height) / bitmap.height, height);

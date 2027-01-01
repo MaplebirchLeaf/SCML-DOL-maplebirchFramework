@@ -1,4 +1,4 @@
-import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
+import { strToU8, Unzip, UnzipInflate, Zip, ZipPassThrough } from 'fflate';
 import Hair from '../../Character/Canvas/Hair';
 import type { CanvasImage } from '../../Character/Canvas';
 import dol from '../../Host';
@@ -189,42 +189,80 @@ export default class Appearance {
     Appearance.prepare(text)();
   }
 
+  private static async stream(file: Blob, target: Unzip | ZipPassThrough): Promise<void> {
+    const step = 256 * 1024;
+    for (let offset = 0; offset < file.size; offset += step) {
+      const chunk = new Uint8Array(await file.slice(offset, offset + step).arrayBuffer());
+      target.push(chunk, offset + step >= file.size);
+    }
+  }
+
   public static async download(): Promise<void> {
     const vars = dol.variables;
     const { canvas } = maplebirch.char;
     const looks = [vars, ...vars.NPCName];
     const paths = [...canvas.images.keys()].filter(path => path.startsWith('img/ui/nnpc/') || canvas.face.matches(path, looks));
-    const images: Record<string, Uint8Array> = { 'appearance.json': strToU8(Appearance.export()) };
-    images['img/ui/nnpc/'] = new Uint8Array();
-    for (const name of dol.setup.NPCNameList) {
-      const folder = name.toLowerCase().replaceAll(' ', '_');
-      images['img/ui/nnpc/' + folder + '/'] = new Uint8Array();
+    const parts: BlobPart[] = [];
+    const zip = new Zip((error, chunk) => {
+      if (error) throw error;
+      parts.push(chunk.length > 65536 ? new Blob([chunk]) : chunk);
+    });
+    const add = (path: string) => {
+      const entry = new ZipPassThrough(path);
+      zip.add(entry);
+      return entry;
+    };
+    add('appearance.json').push(strToU8(Appearance.export()), true);
+    const empty = new Uint8Array();
+    add('img/ui/nnpc/').push(empty, true);
+    for (const name of dol.setup.NPCNameList) add('img/ui/nnpc/' + name.toLowerCase().replaceAll(' ', '_') + '/').push(empty, true);
+    for (let i = 0; i < paths.length; i += 8) {
+      for (const { path, image } of await canvas.read(paths.slice(i, i + 8))) {
+        const entry = add(path);
+        if (image instanceof Blob) await Appearance.stream(image, entry);
+        else entry.push(image, true);
+      }
     }
-    for (const { path, image } of await canvas.read(paths)) images[path] = image;
-    const zip = zipSync(images, { level: 0 });
-    saveAs(new Blob([zip], { type: 'application/zip' }), 'maplebirch-appearance.zip');
+    zip.end();
+    saveAs(new Blob(parts, { type: 'application/zip' }), 'maplebirch-appearance.zip');
   }
 
   public static async load(file: File): Promise<void> {
     if (!file.name.toLowerCase().endsWith('.zip')) return Appearance.import(await file.text());
     const { canvas } = maplebirch.char;
-    let total = 0;
-    const entries = unzipSync(new Uint8Array(await file.arrayBuffer()), {
-      filter: entry => {
-        const path = entry.name;
-        if (path !== 'appearance.json' && !canvas.face.accepts(path) && !Portraits.parse(path)) return false;
-        total += entry.originalSize;
-        if (total > 32 * 1024 * 1024) throw new Error('Appearance pack too large');
-        return true;
-      }
-    });
+    // 流式解包器允许残缺的 ZIP，先确认目录结束记录，避免只导入前几张图。
+    const tail = new DataView(await file.slice(-65557).arrayBuffer());
+    let end = tail.byteLength - 22;
+    while (end >= 0 && (tail.getUint32(end, true) !== 0x06054b50 || end + 22 + tail.getUint16(end + 20, true) !== tail.byteLength)) end--;
+    if (end < 0) throw new Error('Incomplete appearance ZIP');
     const files: CanvasImage[] = [];
-    for (const [path, bytes] of Object.entries(entries)) {
-      if (path === 'appearance.json') continue;
-      const portrait = Portraits.parse(path);
-      files.push({ path: portrait?.path ?? path, image: bytes });
-    }
-    const apply = entries['appearance.json'] && Appearance.prepare(strFromU8(entries['appearance.json']), files);
+    const limit = 32 * 1024 * 1024;
+    let config: Blob | undefined;
+    let inflated = 0;
+    const zip = new Unzip(entry => {
+      const portrait = Portraits.parse(entry.name);
+      if (!portrait && entry.name !== 'appearance.json' && !canvas.face.accepts(entry.name)) return;
+      const path = portrait?.path.replace(/^img\/ui\/nnpc\//i, 'img/ui/nnpc/') ?? entry.name;
+      const remaining = entry.compression ? limit - inflated : limit;
+      if ((entry.originalSize ?? 0) > remaining) throw new Error('Appearance pack too large');
+      const chunks: BlobPart[] = [];
+      let size = 0;
+      entry.ondata = (error, chunk, final) => {
+        if (error) throw error;
+        size += chunk.length;
+        if (size > remaining) throw new Error('Appearance pack too large');
+        chunks.push(chunk);
+        if (!final) return;
+        if (entry.compression) inflated += size;
+        const image = new Blob(chunks);
+        if (path === 'appearance.json') config = image;
+        else files.push({ path, image });
+      };
+      entry.start();
+    });
+    zip.register(UnzipInflate);
+    await Appearance.stream(file, zip);
+    const apply = config && Appearance.prepare(await config.text(), files);
     if (!files.length && !apply) throw new Error('No appearance data');
     if (files.length) {
       await canvas.installImages(files);

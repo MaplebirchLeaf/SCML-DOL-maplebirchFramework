@@ -186,7 +186,7 @@ export default class Layers {
 
   private static portrait(image: HTMLCanvasElement, layer: LayerConfig, { rects }: { rects: { subspriteWidth: number } }) {
     const width = rects.subspriteWidth;
-    const root = layer.npcRoot && dol.renderer.ImageCaches[layer.npcRoot];
+    const root = layer.npcRoot && (layer.npcRoot === layer.src ? layer.image : dol.renderer.ImageCaches[layer.npcRoot]);
     const shape = root && Layers.shape(root, width, layer.npcModel);
     if (shape && shape.face > 0 && shape.right >= 0) {
       const ctx = image.getContext('2d')!;
