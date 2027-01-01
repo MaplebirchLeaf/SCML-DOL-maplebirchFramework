@@ -1,3 +1,13 @@
+##### (v.5.7.8更新日志):
+
+- 音乐改为播放时加载，最多缓存三首曲目，减少大型音频包的内存占用。
+- 修复立绘数量较多时无法导出外观设置的问题，限制侧栏立绘的缓存占用。
+
+**English**
+
+- Load music on demand and cache up to three tracks to limit memory use with large audio packs.
+- Fix appearance exports with large portrait collections and limit sidebar portrait cache usage.
+
 ##### (v.5.7.7更新日志):
 
 - 导入的立绘和脸型图片改为按需加载，减少启动时的内存占用。已导入的图片无需重新导入。
