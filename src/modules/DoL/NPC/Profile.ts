@@ -64,8 +64,10 @@ export class Profile {
           const text = this.output.lastChild;
           if (text instanceof Text && text.previousSibling === before && text.data.trim()) {
             const profile = new Profile(manager, npc);
-            const person = $('<span class="tooltip-anchor" tabindex="0" tooltip></span>').text(text.data);
-            person.data('tooltip-settings', { position: 'bottom', message: () => profile.render(manager) });
+            const label = profile.known ? profile.name : text.data.trim().replace(/(?:'s|’s|的)$/, '');
+            const person = $('<span class="tooltip-anchor" tabindex="0"></span>').text(text.data);
+            person.tooltip({ position: 'bottom' });
+            person.data('tooltip-settings').message = () => profile.render(manager, label);
             person.on('focus click', () => person.tooltip('show'));
             person.on('blur', () => person.tooltip('hide'));
             person.on('keydown', event => {
@@ -80,7 +82,7 @@ export class Profile {
     }
   }
 
-  private render(manager: NPCManager): HTMLTableElement {
+  private render(manager: NPCManager, caption: string): HTMLTableElement {
     const { core } = manager;
     const text = (key: string) => core.t('npc.' + key);
     const male = this.pronoun === 'm';
@@ -90,7 +92,7 @@ export class Profile {
     const teen = typeof this.age === 'number' ? this.age < 18 : this.age === 'teen';
     const species = manager.types.get(this.type)?.name ?? this.type;
     const rows = [
-      [this.known ? 'name' : 'description', this.name, 'gold'],
+      [this.known ? 'name' : 'description', caption, 'gold'],
       ['gender', gender, male ? 'blue' : 'pink'],
       ['age', age, teen ? 'light-green' : 'green'],
       ['birth', birthday, 'lblue'],

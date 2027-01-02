@@ -523,7 +523,7 @@ declare global {
   }
 
   interface JQuery {
-    tooltip(action: 'show' | 'hide'): this;
+    tooltip(action: 'show' | 'hide' | { position: string }): this;
   }
 
   export interface JQueryAriaClickOptions {
