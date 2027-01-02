@@ -83,6 +83,7 @@ export abstract class FloatingPet {
     this.cleanupFloating = undefined;
     const box = this.container ?? document.getElementById(this.petConfig.elementId);
     if (box) this.clearBox(box);
+    if (this.model) delete dol.renderer.CanvasModelCaches[this.model.name]?.[this.petConfig.elementId];
     this.canvas = undefined;
     this.model = undefined;
     this.container = undefined;
@@ -92,15 +93,31 @@ export abstract class FloatingPet {
     if (!this.canvas || !this.model) return false;
     const context = this.canvas.getContext('2d');
     if (!context) return false;
+    this.stopAnimation();
     this.draw(this.model, context);
     return true;
   }
 
-  protected abstract draw(model: CanvasModel, context: CanvasRenderingContext2D): void;
+  protected draw(model: CanvasModel, context: CanvasRenderingContext2D, options = model.options): void {
+    if (this.options.animated) {
+      try {
+        model.animate(context, options, dol.renderer.defaultListener);
+        return;
+      } catch {
+        this.options.animated = false;
+      }
+    }
+    model.render(context, options, dol.renderer.defaultListener);
+  }
 
-  protected mount(container: HTMLElement, model: CanvasModel, canvas: HTMLCanvasElement): void {
-    const previousContainer = this.container;
+  protected mount(container: HTMLElement, name: string, options?: CanvasModelOptionsData): void {
     this.stopAnimation();
+    const model = dol.renderer.locateModel(name, this.petConfig.elementId);
+    const context = model.createCanvas(false);
+    if (model === this.model) model.reset();
+    this.draw(model, context, options);
+    const { canvas } = context;
+    const previousContainer = this.container;
     this.cleanupFloating?.();
     this.cleanupFloating = undefined;
     if (previousContainer && previousContainer !== container) this.clearBox(previousContainer);
@@ -129,7 +146,7 @@ export abstract class FloatingPet {
     if (this.options.floating) this.enableFloating(container);
   }
 
-  protected stopAnimation(): void {
+  private stopAnimation(): void {
     const context = this.canvas?.getContext('2d');
     const animation = context ? dol.renderer.getAnimatingCanvas?.(context) : null;
     animation?.stop?.();
@@ -239,39 +256,12 @@ export abstract class FloatingPet {
   }
 }
 
-const csv = (value: string): string[] =>
-  value
-    .split(',')
-    .map(item => item.trim())
-    .filter(Boolean);
+const sidebarOnly = new Set(['pet', 'nnpc', 'cold_breath', 'water_breath', 'water_back', 'water_front', 'fire_back', 'fire_front', 'wraithFlash', 'wraithFlashAccent', 'wraithMirror']);
+const sceneLayers = /^(?:follower|decoration|precipitation|petals)_/;
 
-const petLayers = {
-  exact: csv(`
-    base, basehead, breasts, belly, bellyLeft, bellyRight, leftarm, rightarm,
-    ears, eyes, sclera, left_iris, right_iris, eyelids, lashes, brows, mouth, blush, tears, toast, scars,
-    hair_sides, hair_fringe, hair_extra, pbhair, pbhair_strip, pbhair_balls,
-    penis, genitals, buttplug, vines
-  `),
-  prefixes: csv(`
-    freckles, makeup, nipples, breasts, tummy, penis, clit, ear_slime,
-    wolf, cat, cow, bird, fox, angel, fallen, demon,
-    writing, drip, cum,
-    upper, over_upper, lower, over_lower, under_lower, under_upper,
-    hands, handheld, prop, head, over_head, face, neck, legs, feet
-  `)
-};
-
-const ignoredOptions = csv(`
-  precipitation, precipitation_back, precipitation_front, temperature, cold_breath,
-  water, water_back, water_front, water_breath,
-  fire, fireFront, fire_back, fire_front, petals
-`);
-
-const isPetLayer = (name: string): boolean => petLayers.exact.includes(name) || petLayers.prefixes.some(prefix => name === prefix || name.startsWith(`${prefix}_`));
 class Pet extends FloatingPet {
   public readonly modelName = PET.model;
   private readonly layers: CanvasLayerMap[] = [];
-  private syncing = false;
   private rendering = false;
   private syncFrame = 0;
 
@@ -285,32 +275,20 @@ class Pet extends FloatingPet {
   }
 
   public sync(): boolean {
-    if (this.syncing) return false;
-
-    const settings = this.readSettings();
-    if (!settings.enabled) {
-      this.cancel();
+    if (!dol.variables.options?.maplebirch?.character?.pet?.enabled) {
       this.unmount();
       return false;
     }
-
-    this.cancel();
+    if (this.syncFrame) return true;
     this.syncFrame = requestAnimationFrame(() => {
-      this.syncFrame = 0;
-      if (this.syncing) return;
-      const current = this.readSettings();
-      if (!current.enabled) {
-        this.unmount();
-        return;
-      }
-      this.syncing = true;
       try {
-        this.render(`#${PET.elementId}`, current);
+        const current = this.readSettings();
+        if (current.enabled) this.render(`#${PET.elementId}`, current);
+        else this.unmount();
       } finally {
-        this.syncing = false;
+        this.syncFrame = 0;
       }
     });
-
     return true;
   }
 
@@ -323,7 +301,7 @@ class Pet extends FloatingPet {
     const models = dol.renderer.CanvasModels as Record<string, CanvasModelOptions | undefined>;
     if (!mainModel?.layers || models[PET.model]) return;
 
-    const layers = Object.fromEntries(Object.entries(mainModel.layers).filter(([name]) => isPetLayer(name))) as CanvasLayerMap;
+    const layers = Object.fromEntries(Object.entries(mainModel.layers).filter(([name]) => !sidebarOnly.has(name) && !sceneLayers.test(name)));
     for (const petLayerMap of this.layers) {
       for (const [name, layer] of Object.entries(petLayerMap)) layers[name] = { ...layers[name], ...layer };
     }
@@ -344,8 +322,6 @@ class Pet extends FloatingPet {
 
       this.configure(options);
 
-      this.stopAnimation();
-
       const models = dol.renderer.CanvasModels as Record<string, CanvasModelOptions | undefined>;
       if (!models[PET.model]) this.capture(models.main);
 
@@ -354,14 +330,7 @@ class Pet extends FloatingPet {
         return false;
       }
 
-      const model = dol.renderer.locateModel(PET.model);
-      const context = model.createCanvas(false);
-      const canvas = context.canvas;
-
-      model.reset();
-      this.draw(model, context);
-
-      this.mount(container, model, canvas);
+      this.mount(container, PET.model);
 
       return true;
     } finally {
@@ -370,14 +339,9 @@ class Pet extends FloatingPet {
   }
 
   public override unmount(): void {
-    this.cancel();
-    super.unmount();
-  }
-
-  private cancel(): void {
-    if (!this.syncFrame) return;
-    cancelAnimationFrame(this.syncFrame);
+    if (this.syncFrame) cancelAnimationFrame(this.syncFrame);
     this.syncFrame = 0;
+    super.unmount();
   }
 
   private readSettings(): PetSettings {
@@ -388,14 +352,14 @@ class Pet extends FloatingPet {
       enabled: !!settings.enabled,
       locked: !!options?.maplebirch?.petLocked,
       animated: !!options?.sidebarAnimations,
-      mask: Math.clamp(settings.mask ?? DEFAULT_OPTIONS.mask, -128, 128),
-      rotation: Math.clamp(settings.rotation ?? DEFAULT_OPTIONS.rotation, -90, 90),
-      scale: Math.clamp(settings.scale ?? DEFAULT_OPTIONS.scale, SCALE_RANGE.min, SCALE_RANGE.max),
+      mask: settings.mask ?? DEFAULT_OPTIONS.mask,
+      rotation: settings.rotation ?? DEFAULT_OPTIONS.rotation,
+      scale: settings.scale ?? DEFAULT_OPTIONS.scale,
       floating: true
     };
   }
 
-  protected draw(model: CanvasModel, context: CanvasRenderingContext2D): void {
+  protected override draw(model: CanvasModel, context: CanvasRenderingContext2D): void {
     const sidebar = dol.renderer.CanvasModelCaches?.main?.sidebar as CanvasModel | undefined;
     const source = sidebar?.options ?? model.defaultOptions();
     const options = { ...(source ?? { filters: {} }) };
@@ -408,21 +372,7 @@ class Pet extends FloatingPet {
       })
     );
 
-    for (const key of ignoredOptions) options[key] = '';
-
-    this.stopAnimation();
-
-    try {
-      if (this.options.animated) {
-        model.animate(context, options, dol.renderer.defaultListener);
-      } else {
-        model.render(context, options, dol.renderer.defaultListener);
-      }
-    } catch (error) {
-      if (!this.options.animated) throw error;
-      this.options.animated = false;
-      model.render(context, options, dol.renderer.defaultListener);
-    }
+    super.draw(model, context, options);
   }
 }
 
