@@ -35,7 +35,7 @@ jobs:
 
       - name: Build matrix
         id: matrix
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         env:
           RELEASE_TAG: ${{ steps.release.outputs.TAG_NAME }}
           RELEASE_VERSION: ${{ steps.release.outputs.VERSION }}
@@ -96,7 +96,7 @@ jobs:
       matrix: ${{ fromJSON(needs.prepare.outputs.build_matrix) }}
     steps:
       - name: Checkout ${{ matrix.ref }}
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ matrix.ref }}
           fetch-depth: 0
@@ -127,7 +127,7 @@ jobs:
         run: bun run build:all
 
       - name: Upload package artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: package-${{ matrix.label }}
           path: package/*.zip
@@ -140,13 +140,13 @@ jobs:
       contents: write
     steps:
       - name: Checkout release tag
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ needs.prepare.outputs.tag_name }}
           fetch-depth: 0
 
       - name: Download package artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: release-assets
 
