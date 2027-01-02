@@ -1,3 +1,13 @@
+##### (v.5.7.9更新日志):
+
+- PC桌宠沿用PC模型的服装图层，修复 DoLX 围巾和手臂遮挡报错。同一帧内多次刷新桌宠时只绘制一次。
+- 浏览器限制跨域图片读取时，NPC 立绘保留基础遮罩和镜像。修复切换立绘时沿用上一张图的裁剪范围的问题。
+
+**English**
+
+- Player pets now use the player model’s clothing layers, fixing scarf and arm rendering in DoLX. Multiple pet updates in a frame now trigger a single redraw.
+- NPC portraits retain their basic mask and mirroring when the browser blocks pixel access. Switching portraits now updates the crop to match the current model.
+
 ##### (v.5.7.8更新日志):
 
 - 音乐改为播放时加载，最多缓存三首曲目，减少大型音频包的内存占用。
