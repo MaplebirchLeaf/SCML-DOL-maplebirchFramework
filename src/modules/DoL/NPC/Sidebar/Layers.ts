@@ -15,6 +15,8 @@ import legs from './Layers/Legs';
 import feet from './Layers/Feet';
 import transformation from './Layers/Transformation';
 
+type Sprite = HTMLCanvasElement | HTMLImageElement | ImageBitmap;
+
 const modelLayers = {
   ...base,
   ...fluids,
@@ -130,24 +132,29 @@ export default class Layers {
     }
   }
 
-  private static readonly shapes = new WeakMap<HTMLCanvasElement, { width: number; model: boolean; axis: number; right: number; face: number }>();
-  private static readonly masks = new WeakMap<HTMLCanvasElement, { width: number; right: number; face: number; path: Path2D }>();
-  private static readonly unreadable = new WeakSet<HTMLCanvasElement>();
+  private static readonly shapes = new WeakMap<Sprite, { width: number; model: boolean; axis: number; right: number; face: number }>();
+  private static readonly masks = new WeakMap<Sprite, { width: number; right: number; face: number; path: Path2D }>();
+  private static readonly unreadable = new WeakSet<Sprite>();
 
-  private static pixels(source: HTMLCanvasElement, x: number, width: number) {
+  private static reader(source: Sprite) {
     if (Layers.unreadable.has(source)) return;
-    try {
-      return source.getContext('2d')!.getImageData(x, 0, width, source.height).data;
-    } catch (error) {
-      if (!(error instanceof DOMException && error.name === 'SecurityError')) throw error;
-      Layers.unreadable.add(source);
-    }
+    const canvas: HTMLCanvasElement = dol.renderer.ensureCanvas(source);
+    const context = canvas.getContext('2d');
+    if (!context) return;
+    return (x: number, width: number) => {
+      try {
+        return context.getImageData(x, 0, width, canvas.height).data;
+      } catch (error) {
+        if (!(error instanceof DOMException && error.name === 'SecurityError')) throw error;
+        Layers.unreadable.add(source);
+      }
+    };
   }
 
-  private static shape(root: HTMLCanvasElement, width: number, model: boolean) {
+  private static shape(root: Sprite, width: number, model: boolean) {
     const cached = Layers.shapes.get(root);
     if (cached && cached.width === width && cached.model === model) return cached;
-    const pixels = Layers.pixels(root, 0, width);
+    const pixels = Layers.reader(root)?.(0, width);
     if (!pixels) return;
     const used = new Uint8Array(width);
     for (let i = 3; i < pixels.length; i += 4) if (pixels[i]) used[(i >> 2) % width] = 1;
@@ -161,15 +168,17 @@ export default class Layers {
     return shape;
   }
 
-  private static closeUp(source: HTMLCanvasElement, width: number, right: number, face: number) {
+  private static closeUp(source: Sprite, width: number, right: number, face: number) {
     const cached = Layers.masks.get(source);
     if (cached && cached.width === width && cached.right === right && cached.face === face) return cached.path;
+    const read = Layers.reader(source);
+    if (!read) return;
     const path = new Path2D();
     const size = face - right;
     const height = source.height;
     for (let frame = 0; frame < source.width; frame += width) {
       path.rect(frame + face, 0, width - face, height);
-      const data = Layers.pixels(source, frame + right + 1, size);
+      const data = read(frame + right + 1, size);
       if (!data) return;
       const spans: number[] = [];
       const scan = (y: number, from: number, to: number) => {
