@@ -1,3 +1,13 @@
+##### (v.5.7.10更新日志):
+
+- 修复部分图包在 DoLX 中使侧栏人物消失、进入战斗后立绘不再刷新的问题。匿名 NPC 和具名 NPC 均可正常裁切和翻转。
+- 修复 DoLX 中 NPC 名称提示为空的问题。匿名 NPC 的提示沿用正文中的称呼。
+
+**English**
+
+- Fixed an issue with some image packs in DoLX that could blank the sidebar or freeze portraits during combat. Cropping and mirroring now work for both named and unnamed NPCs.
+- Fixed empty NPC tooltips in DoLX. Unnamed NPCs now use their in-story descriptions.
+
 ##### (v.5.7.9更新日志):
 
 - PC桌宠沿用PC模型的服装图层，修复 DoLX 围巾和手臂遮挡报错。同一帧内多次刷新桌宠时只绘制一次。
