@@ -130,13 +130,25 @@ export default class Layers {
     }
   }
 
-  private static readonly shapes = new WeakMap<HTMLCanvasElement, { axis: number; right: number; face: number }>();
-  private static readonly masks = new WeakMap<HTMLCanvasElement, Path2D>();
+  private static readonly shapes = new WeakMap<HTMLCanvasElement, { width: number; model: boolean; axis: number; right: number; face: number }>();
+  private static readonly masks = new WeakMap<HTMLCanvasElement, { width: number; right: number; face: number; path: Path2D }>();
+  private static readonly unreadable = new WeakSet<HTMLCanvasElement>();
+
+  private static pixels(source: HTMLCanvasElement, x: number, width: number) {
+    if (Layers.unreadable.has(source)) return;
+    try {
+      return source.getContext('2d')!.getImageData(x, 0, width, source.height).data;
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === 'SecurityError')) throw error;
+      Layers.unreadable.add(source);
+    }
+  }
 
   private static shape(root: HTMLCanvasElement, width: number, model: boolean) {
     const cached = Layers.shapes.get(root);
-    if (cached) return cached;
-    const pixels = root.getContext('2d')!.getImageData(0, 0, width, root.height).data;
+    if (cached && cached.width === width && cached.model === model) return cached;
+    const pixels = Layers.pixels(root, 0, width);
+    if (!pixels) return;
     const used = new Uint8Array(width);
     for (let i = 3; i < pixels.length; i += 4) if (pixels[i]) used[(i >> 2) % width] = 1;
 
@@ -144,20 +156,21 @@ export default class Layers {
     const face = model && !used[middle] ? used.indexOf(1, middle) : -1;
     const left = used.indexOf(1);
     const right = used.lastIndexOf(1, face > 0 ? middle : width - 1);
-    const shape = { axis: right >= 0 ? left + right + 1 : width, right, face };
+    const shape = { width, model, axis: right >= 0 ? left + right + 1 : width, right, face };
     Layers.shapes.set(root, shape);
     return shape;
   }
 
-  private static closeUp(source: HTMLCanvasElement, width: number, right: number, face: number): Path2D {
+  private static closeUp(source: HTMLCanvasElement, width: number, right: number, face: number) {
     const cached = Layers.masks.get(source);
-    if (cached) return cached;
+    if (cached && cached.width === width && cached.right === right && cached.face === face) return cached.path;
     const path = new Path2D();
     const size = face - right;
     const height = source.height;
     for (let frame = 0; frame < source.width; frame += width) {
       path.rect(frame + face, 0, width - face, height);
-      const data = source.getContext('2d')!.getImageData(frame + right + 1, 0, size, height).data;
+      const data = Layers.pixels(source, frame + right + 1, size);
+      if (!data) return;
       const spans: number[] = [];
       const scan = (y: number, from: number, to: number) => {
         const row = y * size;
@@ -180,7 +193,7 @@ export default class Layers {
         if (y + 1 < height) scan(y + 1, from, to);
       }
     }
-    Layers.masks.set(source, path);
+    Layers.masks.set(source, { width, right, face, path });
     return path;
   }
 
@@ -188,10 +201,11 @@ export default class Layers {
     const width = rects.subspriteWidth;
     const root = layer.npcRoot && (layer.npcRoot === layer.src ? layer.image : dol.renderer.ImageCaches[layer.npcRoot]);
     const shape = root && Layers.shape(root, width, layer.npcModel);
-    if (shape && shape.face > 0 && shape.right >= 0) {
+    const mask = shape && shape.face > 0 && shape.right >= 0 && Layers.closeUp(layer.image, width, shape.right, shape.face);
+    if (mask) {
       const ctx = image.getContext('2d')!;
       ctx.save();
-      ctx.clip(Layers.closeUp(layer.image, width, shape.right, shape.face));
+      ctx.clip(mask);
       ctx.clearRect(0, 0, image.width, image.height);
       ctx.restore();
     }
